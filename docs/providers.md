@@ -20,7 +20,14 @@ ${XDG_CONFIG_HOME:-~/.config}/rocketide/model.json      (override: ROCKET_MODEL_
 ```
 
 It is written by the app's **Settings → Model provider** panel and read by
-`rocket_fuel/scripts/model_config.py`. The conceptual settings are:
+`rocket_fuel/scripts/model_config.py`. Saving does not contact the provider: the
+configuration is validated and stored locally, then the first message checks the
+key, model and protocol through OpenCode. A bad key or an unknown model is
+reported in the assistant, and the common cases get an actionable message. That
+keeps saving free and lets a transient provider outage or rate limit pass without
+blocking a valid setup.
+
+The conceptual settings are:
 
 ```json
 {"provider_id": "openai", "model_id": "gpt-5.1", "provider_type": "native", "base_url": null}
