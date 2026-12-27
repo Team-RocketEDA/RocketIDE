@@ -2,7 +2,7 @@
 # new-job.sh <folder>: an empty chip job — the example chip's schematic, no Verilog, layout or netlist.
 set -eu
 app="$(cd "$(dirname "$0")/.." && pwd)"
-job="$1"
+job="$(realpath -m -- "$1")" # absolute: the copy below runs from another folder
 [ ! -e "$job" ] || { echo "new-job: $job exists" >&2; exit 1; }
 mkdir -p "$job/source/bench" "$job/layout" "$job/netlist" "$job/out"
 (cd "$app/examples/chip" && for f in *; do
