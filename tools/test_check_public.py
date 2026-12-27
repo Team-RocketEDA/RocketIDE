@@ -75,6 +75,44 @@ class Rules(unittest.TestCase):
     def test_an_author_address_not_yet_public(self):
         self.red("author or committer", author="new@example.com")
 
+    def merged(self, extra):
+        """A merge that brings in a listed upstream commit, plus whatever `extra` slips into the merge itself."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            root.mkdir()
+            git = lambda *a: run(root, "git", "-c", "user.name=t", "-c", "user.email=t@example.com", *a)
+
+            def commit(name, text):
+                (root / name).parent.mkdir(exist_ok=True)
+                (root / name).write_text(text)
+                git("add", "-A")
+                git("commit", "-qm", name.replace("/", " "))
+
+            git("init", "-q", "-b", "trunk")
+            commit("base", "base\n")
+            git("update-ref", "refs/remotes/origin/main", "HEAD")
+            git("checkout", "-qb", "side")
+            commit("ours", "ours\n")
+            git("checkout", "-q", "trunk")
+            commit("up.md", "made for SecretName\n")
+            upstream = git("rev-parse", "HEAD").stdout.strip()
+            commit("tools/pristine-commits.txt", f"{upstream} upstream, unmodified\n")
+            git("checkout", "-q", "side")
+            git("merge", "-q", "--no-commit", "--no-ff", "trunk")
+            commit("merge/note", extra)
+            listed = Path(tmp) / "words"
+            listed.write_text("secretname\n")
+            return run(root, str(CHECK), CHECK_WORDS=str(listed))
+
+    def test_a_merge_is_not_blamed_for_what_it_brings_in(self):
+        done = self.merged("fine\n")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_what_a_merge_itself_adds_is_checked(self):
+        done = self.merged("for SecretName\n")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("private word", done.stdout)
+
     def test_design_file(self):
         self.red("design file", files={"b.kicad_pcb": "(kicad_pcb)\n"})
 
