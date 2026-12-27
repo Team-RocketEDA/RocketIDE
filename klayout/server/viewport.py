@@ -375,6 +375,7 @@ class Project:
     def __init__(self, root: Path) -> None:
         self.root = root.resolve()
         self.session: ChipSession | None = None
+        self.wanted: object = None
         self.read: tuple[Path, str] | None = None  # the open file as it was read or written
         self.size: tuple[int, int] | None = None
         self.marks: list[list[float]] = []
@@ -408,6 +409,7 @@ class Project:
 
     def open(self, name: object) -> str | None:
         """Show this file. Returns a warning when unsaved edits are kept instead of reading it."""
+        self.wanted = name  # asked for before it is built: refresh opens it when it appears
         path = self.gds(name, must_exist=True)
         # The same file again keeps the unsaved edits and the history, unless it changed on disk.
         found = stamp(path)
@@ -436,7 +438,16 @@ class Project:
 
     def refresh(self) -> str | None:
         """Read the open file again if somebody else wrote it. Returns what to tell the person."""
-        if self.session is None or self.read is None or not self.read[0].is_file():
+        if self.session is None:
+            if self.wanted is None:
+                return None
+            try:
+                db.Layout().read(str(self.gds(self.wanted, must_exist=True)))
+                self.open(self.wanted)
+            except (demo.EditError, RuntimeError):  # not there yet, or half written
+                return None
+            return f"{self.session.path.name} is built and shown"
+        if self.read is None or not self.read[0].is_file():
             return None
         path = self.read[0]
         found = stamp(path)
@@ -449,8 +460,14 @@ class Project:
         except RuntimeError:
             return None
         size = self.session.view.viewport_width(), self.session.view.viewport_height()
+        name, was = self.session.top.name, self.session.top.dbbox()
         self.session.reread()
         self.session.view.resize(*(self.size or size))
+        now = self.session.top.dbbox()
+        # another design (top cell or size): its whole is shown; the same one keeps the zoom
+        if self.session.top.name != name or any(abs(a - b) > 0.25 * max(b, 1) for a, b in
+                                                ((now.width(), was.width()), (now.height(), was.height()))):
+            self.session.view.zoom_fit()
         self.read, self.marks = found, []
         return f"{path.name} changed on disk and was reloaded"
 
@@ -557,6 +574,13 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
         """Our messages; kweb's reader does the rest."""
         msg = js["msg"]
         project, session = self.project, self.project.session
+        if msg == "changed":  # the app saw a file change in the project
+            if said := project.refresh():
+                self.marker_group.clear()
+                for editor in list(project.editors):
+                    await editor.show()
+                await self.toast(said)
+            return
         if msg == "open":
             warning = project.open(js["file"])
             self.marker_group.clear()
@@ -580,13 +604,6 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
                 self.drawn[id(session.view)] += 1
             return
         if session is None:
-            return
-        if msg == "changed":  # the app saw a file change in the project
-            if said := project.refresh():
-                self.marker_group.clear()
-                for editor in list(project.editors):
-                    await editor.show()
-                await self.toast(said)
             return
         self.layout_view = view = session.view
         if msg == "view":  # the page has already moved there: draw it

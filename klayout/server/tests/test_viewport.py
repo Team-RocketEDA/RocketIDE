@@ -159,6 +159,29 @@ class ViewportTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(session.dirty)
         self.assertIsNone(session.layout.cell("while_editing"))
 
+    def test_a_new_layout_appears_whatever_its_cell_and_size(self) -> None:
+        import viewport
+
+        root = Path(tempfile.mkdtemp(prefix="s1-new-"))
+        self.addCleanup(shutil.rmtree, root, True)
+        project = viewport.Project(root)
+
+        def build(top: str, um: int) -> None:
+            layout = db.Layout()
+            layout.create_cell(top).shapes(layout.layer(68, 20)).insert(db.Box(0, 0, um * 1000, um * 1000))
+            layout.write(str(root / "chip.gds"))
+
+        with self.assertRaises(Exception):
+            project.open("chip.gds")  # nothing built yet
+        build("first", 10)
+        self.assertIn("chip.gds", project.refresh() or "")
+        self.assertEqual(project.session.top.name, "first")
+        build("second", 500)
+        self.assertIn("reloaded", project.refresh() or "")
+        self.assertEqual(project.session.top.name, "second")
+        box = project.session.view.box()
+        self.assertTrue(box.left <= 0 and box.right >= 500 and box.top >= 500, str(box))  # all of it shown
+
     def test_drc_looks_for_the_engine_in_the_repository(self) -> None:
         import viewport
 
