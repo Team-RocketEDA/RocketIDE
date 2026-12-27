@@ -3479,6 +3479,39 @@ export function PcbEditor({
     };
   }, [openNonce, fileName, emptyBoard, shown]);
 
+  // [ours] A board someone else wrote on disk (designer/src/rocket/disk.ts): swapped in where it is, so
+  // the zoom and the visible layers stay.
+  const loadedBoard = boardRef.current !== null && board === boardRef.current;
+  useEffect(() => {
+    const changed = (event: Event) => {
+      const sent = (event as CustomEvent<{ file: string; text: string; open: boolean }>).detail;
+      const frame = frameRef.current;
+      const was = boardRef.current;
+      const name = was?.fileName;
+      if (!frame || name?.split('/').pop() !== sent.file.split('/').pop()) return;
+      let kb: ReturnType<typeof ParseBoard>;
+      try {
+        kb = ParseBoard(sent.text);
+      } catch {
+        return; // half written: the next change brings it
+      }
+      kb.SetFileName(name!);
+      const next: BoardHandle = { k: kb, fileName: name };
+      boardRef.current = next;
+      frame.Clear_Pcb();
+      frame.SetBoard(kb, false);
+      kb.BuildConnectivity();
+      syncProjectSettingsIntoBoard(frame, panelRef.current, projectFilesNow(), rootPro, false, projectDirRef.current);
+      setBoard(next);
+      sent.open = true;
+    };
+    window.addEventListener('rocket:board', changed);
+    return () => window.removeEventListener('rocket:board', changed);
+  });
+  useEffect(() => {
+    if (loadedBoard) window.dispatchEvent(new CustomEvent('rocket:board-ready'));
+  }, [loadedBoard]);
+
   /**
    * The `.kicad_pro` / `.kicad_dru` content Board Setup is derived from.
    *
