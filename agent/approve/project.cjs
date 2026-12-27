@@ -12,6 +12,22 @@ const DRAWING = /\.kicad_(sch|pcb|pro|dru|sym|wks)$|^(fp|sym)-lib-table$/;
 const SOURCE = /\.(v|sv|py)$|^code-map\.json$/; // what the Code window opens
 const NOT_THE_DESIGN = new Set(["approvals", "node_modules", "build", "__pycache__"]);
 
+// The example `run` sets up: only it has the shared simulation results and these open points.
+const EXAMPLES = ["work/chip", "examples/chip"].map((name) => path.resolve(__dirname, "../..", name));
+
+/** @param {string} project */
+const isExample = (project) => EXAMPLES.includes(path.resolve(project));
+
+/** What this project's own checks left open. @param {string} project @returns {string[]} */
+function ownOpen(project) {
+  try {
+    const checks = JSON.parse(fs.readFileSync(path.join(project, "out/check.json"), "utf8"));
+    return checks.filter((c) => c.verdict !== "PASS" || c.outdated).map((c) => `${c.title}: ${c.outdated ? "outdated" : c.verdict}`);
+  } catch {
+    return ["No design rule or netlist check has run on this project."];
+  }
+}
+
 const OPEN = [
   "No simulation here is extracted from the layout.",
   "In the schematic the digital gates are named blocks, and the wires from them to the converter are in no source file.",
@@ -34,9 +50,12 @@ function gdsOf(project) {
 }
 
 /** @param {string} project the KiCad project's folder @param {string} layout the GDS the layout editor writes
- * @param {string} [sims] the folder the simulations keep their results in */
-function tab(project, layout, sims) {
-  const results = sims ? ["sims/chip.json", "recorded"].map((name) => path.join(sims, name)).filter((full) => fs.existsSync(full)) : [];
+ * @param {string} [sims] the folder the simulations keep the example's results in */
+function tab(project, layout, sims, example = isExample(project)) {
+  const results = (
+    example ? (sims ? ["sims/chip.json", "recorded"].map((name) => path.join(sims, name)) : [])
+      : ["out/check.json", "out/stages.json"].map((name) => path.join(project, name))
+  ).filter((full) => fs.existsSync(full));
   const names = approvals
     .expand(project)
     .map((full) => path.relative(project, full))
@@ -45,10 +64,10 @@ function tab(project, layout, sims) {
     id: "chip",
     title: "Chip",
     schematic: { files: names.filter((name) => DRAWING.test(path.basename(name))) },
-    layout: { files: layout ? [path.relative(project, layout)] : [] },
+    layout: { files: layout && fs.existsSync(layout) ? [path.relative(project, layout)] : [] },
     sims: { files: results.map((full) => path.relative(project, full)) },
     code: { files: names.filter((name) => SOURCE.test(path.basename(name))) },
-    open: OPEN,
+    open: example ? OPEN : ownOpen(project),
   };
 }
 
@@ -72,11 +91,11 @@ function refusal(page, layout, sims) {
 }
 
 /** One line for where the project stands.
- * @param {string} project @param {string} layout @param {string} [sims] */
-function standing(project, layout, sims) {
+ * @param {string} project @param {string} layout @param {string} [sims] @param {boolean} [example] */
+function standing(project, layout, sims, example = isExample(project)) {
   try {
     if (!fs.existsSync(project)) return "no project yet";
-    const now = approvals.status(project, tab(project, layout, sims));
+    const now = approvals.status(project, tab(project, layout, sims, example));
     if (now.state === "none") return "not approved";
     if (now.state === "changed") return "CHANGED since approval";
     return `approved by ${now.approver}`;
@@ -85,4 +104,4 @@ function standing(project, layout, sims) {
   }
 }
 
-module.exports = { tab, refusal, standing, gdsOf };
+module.exports = { tab, refusal, standing, gdsOf, isExample };

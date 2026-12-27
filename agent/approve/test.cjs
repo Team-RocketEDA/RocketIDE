@@ -57,14 +57,31 @@ test("covers drawings, code and layout; an edit shows as changed since approval"
 test("covers the test results once there are any, and an approval sees a new run", () => {
   const { root, folder, layout } = throwaway();
   const sims = path.join(root, "sims");
-  assert.deepEqual(approvals.shown(folder, project.tab(folder, layout, sims)).not_covered, ["sims"]);
+  assert.deepEqual(approvals.shown(folder, project.tab(folder, layout, sims, true)).not_covered, ["sims"]);
   fs.mkdirSync(path.join(sims, "sims"), { recursive: true });
   fs.writeFileSync(path.join(sims, "sims/chip.json"), "first run");
-  const seen = approvals.shown(folder, project.tab(folder, layout, sims));
+  const seen = approvals.shown(folder, project.tab(folder, layout, sims, true));
   assert.deepEqual(seen.not_covered, []);
-  approvals.approve(folder, project.tab(folder, layout, sims), "Test Person", seen);
+  approvals.approve(folder, project.tab(folder, layout, sims, true), "Test Person", seen);
   fs.writeFileSync(path.join(sims, "sims/chip.json"), "second run");
-  assert.equal(project.standing(folder, layout, sims), "CHANGED since approval");
+  assert.equal(project.standing(folder, layout, sims, true), "CHANGED since approval");
+});
+
+test("a project of one's own lists its own results and open points, never the example's", () => {
+  const { root, folder, layout } = throwaway();
+  const sims = path.join(root, "sims");
+  fs.mkdirSync(path.join(sims, "sims"), { recursive: true });
+  fs.writeFileSync(path.join(sims, "sims/chip.json"), "the example's run");
+  const before = project.tab(folder, path.join(folder, "layout/none.gds"), sims);
+  assert.deepEqual([before.sims.files, before.layout.files], [[], []]);
+  assert.deepEqual(before.open, ["No design rule or netlist check has run on this project."]);
+  fs.mkdirSync(path.join(folder, "out"));
+  fs.writeFileSync(path.join(folder, "out/check.json"), JSON.stringify([
+    { title: "Design rules (DRC)", verdict: "PASS" }, { title: "Layout matches its netlist (LVS)", verdict: "FAIL" },
+  ]));
+  const after = project.tab(folder, layout, sims);
+  assert.deepEqual(after.sims.files, ["out/check.json"]);
+  assert.deepEqual(after.open, ["Layout matches its netlist (LVS): FAIL"]);
 });
 
 test("refuses unsaved edits, a check in flight and silence", () => {

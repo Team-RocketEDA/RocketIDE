@@ -52,7 +52,8 @@ function install(window, where, electron = require("electron")) {
   async function list() {
     const tab = tabNow();
     listed = approvals.shown(folder, tab);
-    const note = (await simsNow())?.note; // what the test results say a person should know
+    // what the example's test results say a person should know; they say nothing of another project
+    const note = project.isExample(folder) ? (await simsNow())?.note : "";
     items = [...(typeof note === "string" && note ? [note] : []), ...tab.open];
     return {
       title: tab.title,
