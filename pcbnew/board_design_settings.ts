@@ -122,7 +122,6 @@ import {
   DEFAULT_VIASMINSIZE,
   MAXIMUM_CLEARANCE,
 } from './board_design_settings_defaults.js';
-import { chip } from '@rocket/klayout/chip/chip.js';
 
 export * from './board_design_settings_defaults.js';
 
@@ -1849,7 +1848,6 @@ export class BOARD_DESIGN_SETTINGS extends NESTED_SETTINGS {
   }
 
   GetLineThickness(aLayer: PCB_LAYER_ID): number {
-    if (chip.on) return 0; // [ours] a chip's shape is its area: no stroke around it
     return this.m_LineThickness[this.GetLayerClass(aLayer)]!;
   }
 

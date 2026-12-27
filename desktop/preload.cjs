@@ -47,7 +47,8 @@ window.addEventListener("DOMContentLoaded", () => {
   // In the toolbar of the editor on screen, as KiCad's own buttons are (docs/IDE-SHELL.md). A window
   // with no toolbar (the Project Manager) keeps it in the title row.
   const place = () => {
-    const bar = [...document.querySelectorAll(".ze-toolbar.horizontal")].find((e) => /** @type {HTMLElement} */ (e).offsetParent);
+    // a hidden editor keeps its toolbars laid out (visibility), so having a place is not being seen
+    const bar = [...document.querySelectorAll(".ze-toolbar.horizontal")].find((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
     const home = bar || document.documentElement; // outside the page's own root, which redraws itself
     if (button.parentElement === home) return;
     Object.assign(

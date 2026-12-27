@@ -168,10 +168,55 @@ test('edits made by hand in a drawn sheet are kept the same way when the Verilog
   // the example's own sheet and our own untouched drawing are replaced without a word
   assert.deepEqual([copies(project), said], [[], []]);
   const sheet = path.join(project, 'sine_rom.kicad_sch');
-  fs.appendFileSync(sheet, '\n');
+  fs.writeFileSync(sheet, fs.readFileSync(sheet, 'utf8').replace('(dnp no)', '(dnp yes)'));
   const edited = fs.readFileSync(sheet, 'utf8');
   touch(project);
   await drawDigital(project, say);
   assert.equal(said.length, 1);
   assert.equal(fs.readFileSync(path.join(project, copies(project)[0]), 'utf8'), edited);
+});
+
+/** What the app's Save does to a drawn sheet nobody touched: its own defaults, and straight wires joined or split. */
+function asSaved(text) {
+  return text
+    .replace('(generator "rocket-digital")', '(generator "ziroeda")')
+    .replace(/\(dnp no\)/g, '(in_pos_files yes) (dnp no)')
+    .replace(/\(diameter 0\)/g, '(diameter 0) (color 0 0 0 0)')
+    .replace(/\(property "Reference"/g, '(property "Datasheet" "" (at 0 0 0))\n(property "Reference"')
+    .replace(/\(wire\s+\(pts\s+\(xy ([\d.]+) ([\d.]+)\)\s+\(xy ([\d.]+) \2\)/,
+      (_, x1, y, x2) => `(wire (pts (xy ${x1} ${y}) (xy ${(Number(x1) + Number(x2)) / 2} ${y})))\n(wire (pts (xy ${(Number(x1) + Number(x2)) / 2} ${y}) (xy ${x2} ${y})`)
+    .replace(/\n\s*/g, '\n');
+}
+
+test('a Save that changes only how a drawn sheet is written keeps no copy; a change to what is drawn does', async () => {
+  const project = chipProject('saved');
+  const said = [];
+  const say = (note) => said.push(note);
+  await drawDigital(project, say);
+  const sheets = ['digital.kicad_sch', 'sine_rom.kicad_sch'].map((name) => path.join(project, name));
+  const save = () => {
+    for (const sheet of sheets) fs.writeFileSync(sheet, asSaved(fs.readFileSync(sheet, 'utf8')));
+  };
+  for (let round = 0; round < 4; round++) {
+    save();
+    touch(project);
+    await drawDigital(project, say);
+  }
+  assert.deepEqual([copies(project), said], [[], []]);
+  const changes = {
+    'a moved symbol': (t) => t.replace(/(\(lib_id "[^"]+"\)\s*\(at )([\d.]+)/, '$1 2.54'),
+    'a new name': (t) => t.replaceAll('"add"', '"my adder"'),
+    'a removed wire': (t) => t.replace(/\(wire\b.*?\(uuid "[^"]+"\)\s*\)/s, ''),
+    'a note': (t) => t.replace(/\)\s*$/, '(text "mine" (at 10 10 0)))'),
+  };
+  for (const [what, change] of Object.entries(changes)) {
+    const before = said.length;
+    const was = fs.readFileSync(sheets[0], 'utf8');
+    const edited = change(asSaved(was));
+    assert.notEqual(edited, asSaved(was), `${what}: the test changed nothing`);
+    fs.writeFileSync(sheets[0], edited);
+    touch(project);
+    await drawDigital(project, say);
+    assert.equal(said.length, before + 1, `${what}: no copy was kept`);
+  }
 });
