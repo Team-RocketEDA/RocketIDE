@@ -1,4 +1,4 @@
-# RocketIDE
+# RocketEDA
 
 One app to design a chip and the board that carries it: KiCad's workflow in the browser or a desktop window, with a chip
 layout drawn by KLayout and checks run by rocket-engine. Early prototype.
@@ -17,4 +17,4 @@ For DRC, LVS, lint and testbenches set `ROCKET_ENGINE` to the rocket-engine fold
 ## Licence
 GPL-3.0-or-later for the app ([LICENSE](LICENSE)). Sources and other notices: [NOTICE.md](NOTICE.md), [docs/UPSTREAM.md](docs/UPSTREAM.md).
 
-Built on ZiroEDA, which is not affiliated with or endorsed by the KiCad project.
+Based on ZiroEDA (GPL-3.0-or-later). Not affiliated with or endorsed by the KiCad project.

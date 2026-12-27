@@ -1,4 +1,4 @@
-# designer/ : the ZiroEDA app shell (Vite + React)
+# designer/ : the RocketEDA app shell (Vite + React)
 
 Launcher, menus and toolbars, editor frames (`designer/src/editors/`), preferences, sign-in and cloud sync. Engine logic lives in `eeschema/`, `pcbnew/`, `common/`.
 
