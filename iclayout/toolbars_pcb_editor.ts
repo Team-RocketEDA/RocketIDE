@@ -13,7 +13,7 @@ import { browserSafeKey } from '@ziroeda/common/browser_reserved.js';
 import type { ToolbarDefaults } from '@ziroeda/common/tool/ui/toolbar_configuration.js';
 import type { ToolEntry } from '@ziroeda/common/tool/action_toolbar_types.js';
 import { type EdaUnits, pcbIUScale, toUserUnit, unitLabelText } from '@ziroeda/common/eda_units.js';
-import type { BOARD_DESIGN_SETTINGS } from './board_design_settings.js';
+import type { BOARD_DESIGN_SETTINGS } from '@ziroeda/pcbnew/board_design_settings.js';
 import { _ } from '@ziroeda/wx/translation.js';
 import { _HKI } from '@ziroeda/include/i18n_utility.js';
 import { wxFormat } from '@ziroeda/wx/wxstring.js';

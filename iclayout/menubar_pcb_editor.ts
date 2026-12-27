@@ -204,7 +204,7 @@ export function buildPcbMenus(
         },
         { label: _('Plot...'), icon: 'plot', action: () => h.action('plot') },
         { sep: true },
-        addQuitOrClose(_('PCB Editor'), () => h.action('close')),
+        addQuitOrClose(_('IC Layout Editor'), () => h.action('close')),
       ],
     },
     {
