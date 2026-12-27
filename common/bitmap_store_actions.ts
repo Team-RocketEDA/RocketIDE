@@ -17,6 +17,11 @@
  */
 export const BITMAP: Record<string, string> = {
   showPcbNew: 'icon_pcbnew_24',
+  // chip projects (RocketEDA): no board artwork where there is no board
+  showIcLayout: 'ic_layout',
+  icLvs: 'ic_lvs',
+  icCell: 'ic_cell',
+  icFill: 'ic_layers',
   // pcb editor (icons per PCB_ACTIONS/ACTIONS .Icon() in pcb_actions.cpp)
   boardSetup: 'options_board',
   threeDViewer: 'three_d',

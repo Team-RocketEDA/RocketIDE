@@ -27,15 +27,15 @@ export const IC_TOP: ToolEntry[] = [
   tool('mirror', 'mirrorH', 'Mirror the selection'),
   sep,
   tool('runDRC', 'runDRC', 'Design rules check (DRC)'),
-  tool('lvs', 'updatePcbFromSch', 'Layout versus schematic (LVS)'),
+  tool('lvs', 'icLvs', 'Layout versus schematic (LVS)'),
   sep,
   tool('showEeschema', 'showEeschema', 'Open the schematic'),
 ];
 
 export const IC_LEFT: ToolEntry[] = [
-  tool('filled', 'zoneDisplayFilled', 'Filled shapes (off: outlines)', true),
+  tool('filled', 'icFill', 'Filled shapes (off: outlines)', true),
   tool('labels', 'placeText', 'Show labels', true),
-  tool('cellContents', 'padDisplayMode', 'Show cell contents (off: outlines)', true),
+  tool('cellContents', 'icCell', 'Show cell contents (off: outlines)', true),
   sep,
   tool('panels', 'showLayersManager', 'Layers and Cells panels', true),
 ];
@@ -50,7 +50,7 @@ export const IC_RIGHT: ToolEntry[] = [
   tool('polygon', 'drawPolygon', 'Polygon'),
   tool('label', 'placeText', 'Label'),
   sep,
-  tool('placeCell', 'placeFootprint', 'Place the cell picked in the Cells panel'),
+  tool('placeCell', 'icCell', 'Place the cell picked in the Cells panel'),
   sep,
   tool('delete', 'deleteTool', 'Delete the selection (Del)'),
   tool('ruler', 'measureTool', 'Ruler'),

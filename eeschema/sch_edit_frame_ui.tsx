@@ -221,6 +221,8 @@ import {
 import { Toolbar } from '@ziroeda/common/tool/action_toolbar.js';
 import { kicadSchematicWildcard } from '@ziroeda/common/wildcards_and_files_ext.js';
 import { RIGHT_TOOLBAR_COMMANDS, SCH_DEFAULT_TOOLBARS } from './toolbars_sch_editor.js';
+import { chipMenus, chipToolbar } from '@rocket/designer/src/rocket/chip_art.js';
+import { projectType } from '@rocket/klayout/chip/chip.js';
 import { MenuBar, ContextMenu, type Menu } from '@ziroeda/wx/menu_ui.js';
 import { buildMenus } from './menubar.js';
 import {
@@ -1406,7 +1408,10 @@ export function SchematicEditor({
    * never reads `DefaultToolbarConfig` itself, which is what lets Preferences >
    * Toolbars change what is drawn.
    */
-  const schTopBar = useToolbarEntries('eeschema', 'TOP_MAIN', SCH_DEFAULT_TOOLBARS);
+  // RocketEDA: a chip project has no board, so none of its commands or artwork (chip_art.ts).
+  const chipProject = projectType(projectName) === 'chip';
+  const topEntries = useToolbarEntries('eeschema', 'TOP_MAIN', SCH_DEFAULT_TOOLBARS);
+  const schTopBar = useMemo(() => (chipProject ? chipToolbar(topEntries) : topEntries), [chipProject, topEntries]);
   const schLeftBar = useToolbarEntries('eeschema', 'LEFT', SCH_DEFAULT_TOOLBARS);
   const schRightBar = useToolbarEntries('eeschema', 'RIGHT', SCH_DEFAULT_TOOLBARS);
   const theme = app.useSchematicTheme();
@@ -5118,7 +5123,7 @@ export function SchematicEditor({
         );
       } else if (id === 'importSheet') runLiveAction(SCH_ACTIONS.importSheet);
       else if (id === 'importGraphics') runLiveAction(SCH_ACTIONS.importGraphics);
-      else if (id === 'showPcbNew') onShowPcb?.();
+      else if (id === 'showPcbNew' || id === 'showIcLayout') onShowPcb?.();
       else if (id === 'updatePcbFromSch') onUpdatePcb?.();
       else if (id === 'updateSchFromPcb') runLiveAction(ACTIONS.updateSchematicFromPcb);
       else if (id === 'symbolEditor') onShowSymbolEditor?.();
@@ -5371,8 +5376,8 @@ export function SchematicEditor({
     ],
   );
   const menus = useMemo(
-    () => applyHotkeyOverrides(menusRaw, hotkeyOverrides),
-    [menusRaw, hotkeyOverrides, applyHotkeyOverrides],
+    () => applyHotkeyOverrides(chipProject ? chipMenus(menusRaw) : menusRaw, hotkeyOverrides),
+    [chipProject, menusRaw, hotkeyOverrides, applyHotkeyOverrides],
   );
 
   /**

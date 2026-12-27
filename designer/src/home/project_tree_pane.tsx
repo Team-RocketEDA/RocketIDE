@@ -16,6 +16,8 @@
 import { useEffect, useMemo, useState, type JSX } from 'react';
 import type { PickedHomeFile } from './files.js';
 import { basename, isHiddenTreeNode, treeIconFor, type DirNode } from './project_tree.js';
+import { ROCKET_ICONS } from '@rocket/designer/src/rocket/windows.js';
+import { projectType } from '@rocket/klayout/chip/chip.js';
 import { treeFileType } from './file_activation.js';
 import {
   type TreeMenu,
@@ -274,7 +276,12 @@ export function ProjectTreePane({
           ) : (
             <span className="ze-tree-state" />
           ))}
-        <TreeIcon name={treeIconFor(node.name)} />
+        {/* RocketEDA: a chip project's layout file wears the chip, not a board */}
+        {/\.kicad_pcb$/i.test(node.name) && projectType(node.name.replace(/\.kicad_pcb$/i, '')) === 'chip' ? (
+          <img src={ROCKET_ICONS.iclayout} alt="" />
+        ) : (
+          <TreeIcon name={treeIconFor(node.name)} />
+        )}
         <span className="ze-tree-name">{node.name}</span>
       </div>
     );
