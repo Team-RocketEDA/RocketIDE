@@ -189,7 +189,7 @@ type Changed = { name: string; version: string | null };
 window.addEventListener('rocket:files', (event) => void reload((event as CustomEvent<{ files: Changed[] }>).detail.files));
 
 async function reload(changed: Changed[]): Promise<void> {
-  const names = changed.filter((f) => f.version && f.name.endsWith('.kicad_sch') && !f.name.includes('.kept-')).map((f) => f.name);
+  const names = changed.filter((f) => f.version && /\.kicad_(sch|pcb)$/.test(f.name) && !f.name.includes('.kept-')).map((f) => f.name);
   const book = disk.book(first);
   if (!names.length || !book) return;
   const project = await read(first);
@@ -210,16 +210,20 @@ async function reload(changed: Changed[]): Promise<void> {
 
 /** Changes no editor has been there to take yet. */
 const later = new Map<string, string>();
-window.addEventListener('rocket:sheet-ready', () => {
-  for (const [name, text] of [...later]) show(name, text);
-});
+for (const ready of ['rocket:sheet-ready', 'rocket:board-ready'])
+  window.addEventListener(ready, () => {
+    for (const [name, text] of [...later]) show(name, text);
+  });
 
 /** Hands a sheet to the editor. It is the base of a Save only once the editor is seen to hold it. */
 function show(name: string, text: string): void {
   const sheet = { file: name, text, open: false };
-  window.dispatchEvent(new CustomEvent('rocket:sheet', { detail: sheet }));
+  const board = name.endsWith('.kicad_pcb');
+  window.dispatchEvent(new CustomEvent(board ? 'rocket:board' : 'rocket:sheet', { detail: sheet }));
   if (!sheet.open) return void later.set(name, text);
   later.delete(name);
+  // the board window has swapped its board by now: it holds the text
+  if (board) return disk.fresh(first, name, text);
   setTimeout(() => {
     report();
     if (disk.book(first)?.reported.get(name) === asEditorWrites(text)) disk.fresh(first, name, text);
