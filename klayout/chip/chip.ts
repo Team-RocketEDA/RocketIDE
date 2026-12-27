@@ -30,6 +30,9 @@ export async function loadProjectType(doc: string): Promise<void> {
   told.set(doc, { type: answer.type === 'chip' ? 'chip' : 'board', gds: answer.gds ?? '' });
 }
 
+/** The type of a project already read from disk, for the home page's tiles. */
+export const projectType = (doc: string | undefined): ProjectType => told.get(doc ?? '')?.type ?? 'board';
+
 /** Called by the editor as it mounts: the project it shows is the one asked about from here on. */
 export function showProject(doc: string | undefined): void {
   const found = told.get(doc ?? '') ?? { type: 'board' as const, gds: '' };

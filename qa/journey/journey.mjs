@@ -83,24 +83,23 @@ const PARTS = [
     want(/IC Layout/.test(await page.title()), `the tile did not open an IC Layout window: ${await page.title()}`);
     const board = await page.evaluate(() => {
       const names = /\b(footprint|zone|via size|track width|diff pair|length tun|3d viewer|gerber|board setup|ratsnest|drill|update pcb|route single)/i;
-      const found = [...document.querySelectorAll('[title], [aria-label], [data-tooltip], option, button')]
+      const found = [...document.querySelectorAll('button, [role=button], [role=menuitem], [data-tool-id], option, input')]
         .filter((e) => e.checkVisibility?.() !== false && e.getClientRects().length)
         .map((e) => e.getAttribute('title') || e.getAttribute('aria-label') || e.getAttribute('data-tooltip') || e.textContent.trim())
         .filter((name) => names.test(name) || /^(Track|Via):|^Override locks/.test(name));
       return [...new Set(found)];
     });
     want(board.length === 0, `board-only controls on the IC Layout page: ${board.slice(0, 6).join(', ')}`);
-    await tool(page, 'Inspect');
-    await seen(page.getByText(/Design Rules Checker/)).click();
+    await tool(page, 'Verify'); // the IC menu bar: File, Edit, View, Draw, Verify
+    await seen(page.getByText('DRC', { exact: true })).click();
     await wait(page, 1500);
     await seen(page.getByRole('button', { name: /Run DRC/ })).click();
     await page.waitForFunction(() => /Engine DRC: (PASS|FAIL|ERROR)/.test(document.body.innerText), null, { timeout: 40000 });
     await shot('drc');
     want((await bodyText(page)).includes('Engine DRC: PASS'), 'the untouched demo layout does not pass the engine DRC');
     await page.keyboard.press('Escape');
-    const lvs = button(page, 'Compare Layout with Schematic'); // its title goes on with the key or (LVS)
-    want((await lvs.count()) > 0, 'no LVS button in the layout (pcb-icm-2)');
-    await lvs.click();
+    await tool(page, 'Verify');
+    await seen(page.getByText('LVS', { exact: true })).click();
     await seen(page.getByRole('button', { name: 'Run LVS' })).click();
     // a first extraction of the layout takes a minute or two
     await page.waitForFunction(() => /LVS:?\s*(PASS|FAIL|ERROR)/.test(document.body.innerText), null, { timeout: 300000 });

@@ -5,6 +5,11 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 uv sync --locked --group dev --group layout --no-install-project
 uv pip install --python .venv/bin/python --no-deps .
 .venv/bin/python -B -c 'import klayout.db, rocket_engine'
-if [[ -n "${PDK_SOURCE:-}" ]]; then
-    bash scripts/install.sh --pdk-only
+# sky130: copied into the engine's store (about 12 GB). ./setup leaves this out; run engine/setup for it.
+if [[ -z "${ENGINE_NO_PDK:-}" ]]; then
+    if [[ -d "${PDK_SOURCE:-$HOME/.local/share/pdk/sky130A}" ]]; then
+        bash scripts/install.sh --pdk-only
+    else
+        echo "sky130 files not installed: DRC, LVS and the chip's simulation need them (README.md)"
+    fi
 fi

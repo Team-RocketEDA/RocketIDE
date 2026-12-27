@@ -164,6 +164,8 @@ import { KiStatusBar } from '@ziroeda/common/widgets/kistatusbar.js';
 import { buttonTooltipFor, tooltipFor } from '@ziroeda/common/widgets/tooltip.js';
 import { ProjectTreePane, mgrUrl } from './project_tree_pane.js';
 import { type MgrAction, MGR_TOOLS, TILES, tileIcon } from './launcher_tiles.js';
+import { projectType } from '@rocket/klayout/chip/chip.js';
+import { FEATURES } from '@rocket/designer/src/rocket/features.js';
 import { learnEnabled, setLearn, useLearn } from '../learn/learn_flag.js';
 import { WelcomeBanner } from './WelcomeBanner.js';
 import { LocalHistoryPane } from './LocalHistoryPane.js';
@@ -2529,7 +2531,9 @@ export function HomePage({
           )}
           <div className="ze-launchers">
             <div className="ze-tiles">
-              {TILES.map((t) => {
+              {TILES.filter(
+                (t) => !FEATURES[projectType(projectKey?.split('/').pop()?.replace(/\.kicad_pro$/i, ''))].noTiles.includes(t.id),
+              ).map((t) => {
                 // Every tile is lit, always. `addLauncher`'s `enabled` defaults to
                 // true and only the plugin manager is ever passed otherwise
                 // (panel_kicad_launcher.cpp:104, 171-174), so what a launcher does
