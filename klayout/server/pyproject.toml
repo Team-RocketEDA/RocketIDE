@@ -6,9 +6,13 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "klayout==0.30.14",
     "mcp>=1.20,<2",
-    "starlette",
+    "starlette<1",  # kweb uses add_websocket_route
     "uvicorn",
     "websockets",
+    # kweb/ (the base the layout server grows onto)
+    "fastapi",
+    "jinja2",
+    "pydantic_extra_types>=2.6.0",
 ]
 
 [dependency-groups]
