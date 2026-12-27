@@ -38,19 +38,22 @@ class Stages:
         self.run = run
         self.inputs: dict[str, str] = {}  # what this run read, so a later edit marks its results old
         self.stages: list[dict[str, object]] = []
-        self.started = time.monotonic()
+        self.began: dict[str, float] = {}
 
     def start(self, name: str) -> None:
-        self.started = time.monotonic()
+        self.began[name] = time.monotonic()
         self.stages.append({"name": name, "state": "running", "seconds": 0, "detail": ""})
         self.write()
         print(f"STAGE {name}: running", flush=True)
 
-    def end(self, state: str, detail: str = "") -> None:
-        last = self.stages[-1]
-        last.update(state=state, seconds=round(time.monotonic() - self.started), detail=detail[:400])
+    def end(self, state: str, detail: str = "", name: str | None = None) -> None:
+        """End this stage; without a name the latest still running. A failure ends every running stage."""
+        running = [s for s in self.stages if s["state"] == "running" and name in (None, s["name"])]
+        for stage in reversed(running if state == "FAIL" else running[-1:]):
+            took = round(time.monotonic() - self.began[str(stage["name"])])
+            stage.update(state=state, seconds=took, detail=detail[:400])
+            print(f"STAGE {stage['name']}: {state} ({took} s) {detail}", flush=True)
         self.write()
-        print(f"STAGE {last['name']}: {state} ({last['seconds']} s) {detail}", flush=True)
 
     def write(self) -> None:
         part = self.file.with_suffix(".part")
@@ -120,21 +123,28 @@ def place_and_route(job: Path, run: str, stages: Stages) -> Path:
     command = [tool, str(fixed), "--manual-pdk", "--pdk-root", env["PDK_ROOT"], "-p", "sky130A",
                "-s", "sky130_fd_sc_hd", "--condensed", "--run-tag", run]
     folder = fixed.parent / "runs" / run
-    told: set[str] = set()
+    told: list[str] = []
+
+    def look() -> None:
+        for step in sorted(folder.glob("[0-9]*"), key=lambda p: int(p.name.split("-")[0])):
+            name = FLOW_STAGES.get(step.name.split("-", 1)[1])
+            if name and name not in told:
+                if told:
+                    stages.end("done", name=told[-1])
+                told.append(name)
+                stages.start(name)
+
     with log.open("w") as out:
         flow = subprocess.Popen(command, env=env, cwd=fixed.parent, stdout=out, stderr=subprocess.STDOUT)
         limit = threading.Timer(1800, flow.kill)
         limit.start()
         while flow.poll() is None:
-            for step in sorted(folder.glob("[0-9]*"), key=lambda p: int(p.name.split("-")[0])):
-                name = FLOW_STAGES.get(step.name.split("-", 1)[1])
-                if name and name not in told:
-                    told.add(name)
-                    if stages.stages[-1]["state"] == "running":
-                        stages.end("done")
-                    stages.start(name)
+            look()
             time.sleep(1)
         limit.cancel()
+    look()  # steps made since the last look
+    if told and not flow.returncode:
+        stages.end("done", name=told[-1])
     if flow.returncode:
         raise Failed(f"the flow stopped with exit {flow.returncode}:\n" + log.read_text(errors="replace")[-1500:])
     return folder / "final"
@@ -187,8 +197,7 @@ def main() -> int:
         stages.end("done", sheets(job))
         stages.start("place and route")
         final = place_and_route(job, run, stages)
-        if stages.stages[-1]["state"] == "running":
-            stages.end("done")
+        stages.end("done", name="place and route")
         stages.start("built")
         stages.end("done", take(job, run, final, before))
     except (Failed, OSError, ValueError, KeyError, subprocess.TimeoutExpired) as error:

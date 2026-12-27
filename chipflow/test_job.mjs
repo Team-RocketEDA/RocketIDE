@@ -67,3 +67,22 @@ test('the digital sheet starts as ports only, and the build draws it without kee
   assert.deepEqual(notes, []);
   assert.deepEqual(fs.readdirSync(job).filter((f) => f.includes('.kept-')), []);
 });
+
+test('"place and route" is done only when the whole flow is, and every sub-step is named', () => {
+  const job = newJob('stages');
+  for (const f of ['waveform_gen.v', 'sine_rom.v']) fs.copyFileSync(path.join(app, 'examples/chip/source', f), path.join(job, 'source', f));
+  fs.copyFileSync(path.join(app, 'examples/chip/source/bench/tb_waveform_gen.v'), path.join(job, 'source/bench/tb_waveform_gen.v'));
+  const flow = path.join(tmp, 'fake-flow.sh'); // no place and route: folders only, then a failure
+  fs.writeFileSync(flow, `#!/bin/sh
+while [ "$1" != "--run-tag" ]; do shift; done
+mkdir -p "runs/$2/06-yosys-synthesis"; sleep 2; mkdir "runs/$2/13-openroad-floorplan"; sleep 2
+cp stages.json mid.json; mkdir "runs/$2/70-netgen-lvs"; exit 1
+`, { mode: 0o755 });
+  assert.throws(() => execFileSync(path.join(job, 'build'), { env: { ...process.env, ROCKET_LIBRELANE: flow }, stdio: 'pipe' }));
+  const states = (file) => Object.fromEntries(JSON.parse(fs.readFileSync(path.join(job, 'out', file))).stages.map((s) => [s.name, s.state]));
+  assert.equal(states('mid.json')['place and route'], 'running');
+  assert.equal(states('mid.json').synthesis, 'done');
+  const end = states('stages.json');
+  assert.equal(end['place and route'], 'FAIL');
+  assert.ok("the flow's LVS" in end, Object.keys(end).join());
+});
