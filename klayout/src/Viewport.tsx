@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The viewport contract drawn by KLayout: pictures from server.py on a canvas, input back to it.
 // No bar, menu or button here: KiCad's shell sends the commands (action() takes KiCad's tool ids).
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export interface ViewportLayer {
   name: string;
@@ -73,6 +73,8 @@ export default function KLayoutViewport(props: Props) {
   const marks = useRef<SVGSVGElement>(null);
   const latest = useRef(props);
   latest.current = props;
+  // Said over the drawing area until there is a picture to trust: never an empty canvas as the chip.
+  const [problem, setProblem] = useState('Opening the layout...');
 
   useEffect(() => {
     const stage = host.current!;
@@ -81,6 +83,7 @@ export default function KLayoutViewport(props: Props) {
     let socket: WebSocket;
     let state: ViewportState | null = null;
     let closed = false;
+    const gone = "KLayout's layout server is not running, so this layout cannot be shown or edited. See rocket-view.log in the temporary folder, then start the app again.";
     let seq = 0;
     // One view change in flight: wheel and drag events that arrive meanwhile are added up.
     let waiting = 0;
@@ -149,6 +152,7 @@ export default function KLayoutViewport(props: Props) {
     };
 
     const connect = () => {
+      if (!latest.current.url) return setProblem(gone);
       socket = new WebSocket(latest.current.url);
       socket.binaryType = 'blob';
       socket.onopen = () => {
@@ -158,7 +162,10 @@ export default function KLayoutViewport(props: Props) {
         latest.current.onReady?.(api);
       };
       socket.onclose = () => {
-        if (!closed) setTimeout(connect, 1000);
+        state = null;
+        if (closed) return;
+        setProblem(gone);
+        setTimeout(connect, 1000);
       };
       socket.onmessage = async (event) => {
         if (typeof event.data !== 'string') {
@@ -169,9 +176,13 @@ export default function KLayoutViewport(props: Props) {
           return;
         }
         const message = JSON.parse(event.data);
-        if (message.type === 'toast') latest.current.onMessage?.(message.text);
+        if (message.type === 'toast') {
+          latest.current.onMessage?.(message.text);
+          if (!state) setProblem(message.text); // it could not open the file
+        }
         if (message.type !== 'state') return;
         state = message as ViewportState;
+        setProblem('');
         surface.dataset.selected = state.selection.map((s) => s.layer).join(' '); // for tests
         surface.dataset.dirty = String(state.dirty);
         drawMarks();
@@ -289,6 +300,11 @@ export default function KLayoutViewport(props: Props) {
     >
       <canvas ref={canvas} style={{ width: '100%', height: '100%', display: 'block', cursor: 'crosshair' }} />
       <svg ref={marks} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
+      {problem && (
+        <div role="alert" style={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', padding: 24, textAlign: 'center', background: '#001023', color: '#e8e8e8' }}>
+          {problem}
+        </div>
+      )}
     </div>
   );
 }

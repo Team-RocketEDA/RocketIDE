@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What the PCB editor asks when KLayout draws its drawing area. ZIRO's own file imports only this
-// (pcbnew/pcb_edit_frame_ui.tsx). The project's type and GDS are the shell's (klayout/chip/chip.ts);
-// ?klayout=<port> says a viewport server runs, and without it KiCad's own canvas draws.
+// What the PCB editor asks when KLayout draws its drawing area: every chip project, no flag.
+// ZIRO's own file imports only this (pcbnew/pcb_edit_frame_ui.tsx). The project's type and GDS are
+// the shell's (klayout/chip/chip.ts); the port of the viewport server comes with the page.
 import { chip } from '../chip/chip.js';
 
-// The app rewrites the address before this module loads: ask for the one the page was opened with.
-const opened = performance.getEntriesByType('navigation')[0]?.name ?? window.location.href;
-const port = Number(new URL(opened).searchParams.get('klayout'));
+declare const __ROCKET_VIEW__: number;
 
-/** Asked once by each PCB editor, after the shell has told it which project it shows. */
-export const klayoutFor = () => (chip.on && port ? { url: `ws://127.0.0.1:${port}/ws`, gds: chip.gds } : null);
+/** Asked once by each PCB editor, after the shell has told it which project it shows. No port gives
+    an empty address, and the drawing area then says the server is not running. */
+export const klayoutFor = () =>
+  chip.on ? { url: __ROCKET_VIEW__ ? `ws://127.0.0.1:${__ROCKET_VIEW__}/ws` : '', gds: chip.gds } : null;
 
 /** KiCad's right strip, keeping the tools KLayout has; move and partial edit are KLayout's own. */
 export const KLAYOUT_RIGHT_BAR = [
