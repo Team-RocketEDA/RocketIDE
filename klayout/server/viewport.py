@@ -85,6 +85,8 @@ class ChipSession(demo.Session):
                 unused.append(iterator.dup())
             else:
                 node.name = demo.STYLES[key][0] if key in demo.STYLES else ""
+                if key not in demo.STYLES:
+                    node.dither_pattern = demo.HOLLOW  # boundaries and markers must not cover the chip
                 self.patterns[node.id()] = node.dither_pattern
             iterator.next()
         for entry in reversed(unused):
