@@ -58,7 +58,7 @@ predictive-only and must render below any measured-silicon row.
 RED (tests only, no profile/fixture docs), 2026-10-31:
 
 ```sh
-cd /home/alrida-ismail/github/rocketEDA/rocket-engine
+cd <engine>
 .venv/bin/pytest tests/pdk_asap7 -q
 # 19 failed in 0.11s — every test on FileNotFoundError for
 # docs/pdk/asap7/profile.yaml (nothing else ran).

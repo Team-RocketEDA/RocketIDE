@@ -81,7 +81,7 @@ skipped by design (see recipe.md §1).
 RED (empty lane — profile + fixture absent):
 
 ```sh
-cd /home/alrida-ismail/github/rocketEDA/rocket-engine
+cd <engine>
 MPLCONFIGDIR=/tmp/mpl .venv/bin/pytest tests/pdk_sky130gf -q
 # 16 failed in 0.09s — every test FileNotFoundError on
 # docs/pdk/sky130gf/profile.yaml; no solver touched.

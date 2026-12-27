@@ -91,14 +91,14 @@ def test_netlist_normalize_strips_checkout_paths():
     from rocket_engine.adapters.xschem import normalize_netlist
 
     raw = (
-        "** sch_path: /home/user/proj/xschem/mini.sch\n"
+        "** sch_path: /fixture/home/proj/xschem/mini.sch\n"
         "**.subckt mini\n"
-        "** sym_path: /home/user/proj/xschem/elem.sym\n"
+        "** sym_path: /fixture/home/proj/xschem/elem.sym\n"
         "R1 a b 1k\n"
         "**.ends\n"
     )
     out = normalize_netlist(raw)
-    assert "/home/user/proj" not in out
+    assert "/fixture/home/proj" not in out
     assert "mini.sch" in out
     assert "R1 a b 1k" in out
 

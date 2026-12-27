@@ -22,7 +22,7 @@ FIXTURES = Path(__file__).parent / "fixtures" / "meow"
 # lands on stdout, ahead of the driver envelope (FIND-05).
 TIDY3D_CHATTER = (
     "23:03:19 +04 WARNING: Unable to write to "
-    "'/home/alrida-ismail/.config/tidy3d'; falling back to temporary "
+    "'/fixture/home/.config/tidy3d'; falling back to temporary "
     "directory.\n"
 )
 

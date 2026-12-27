@@ -38,7 +38,7 @@
 RED (empty lane: tests only, no profile/fixture), 2026-10-31:
 
 ```sh
-cd /home/alrida-ismail/github/rocketEDA/rocket-engine
+cd <engine>
 .venv/bin/pytest tests/pdk_ubc -q
 # 13 failed in 1.73s — every test on FileNotFoundError for
 # docs/pdk/ubc/profile.yaml (nothing else ran).

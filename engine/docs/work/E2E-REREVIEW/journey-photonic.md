@@ -35,7 +35,7 @@ quarantined). J6/J9 failures are deterministic per-environment
 - `MEOW-STDOUT` native (matched.yml, direct `MeowAdapter().execute`):
   `exit_code 0`, stdout =
   `23:03:19 +04 WARNING: Unable to write to
-  '/home/alrida-ismail/.config/tidy3d'; falling back to temporary
+  '$HOME/.config/tidy3d'; falling back to temporary
   directory.` + `{"ok": true, "meow_version": "0.15.0", …}` envelope.
   Engine verdict on identical job: `{"status": "NOT_RUN", "reason":
   "runner_unavailable: meow driver printed no JSON envelope."}`

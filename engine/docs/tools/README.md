@@ -104,5 +104,5 @@ its internal engine (`docs/tool-frontends-review.md`).
 
 ## Evidence refs
 
-Handoff index: /home/alrida-ismail/.local/share/muse/sessions/2026/10/28/01a1810f-c750-7420-b6df-aabebe100b2a/tool-outputs/workflow-results/handoff-e0fe429174068eade6486406e134e250e3b501568f1d91149fc4fed0f094fbb5-61a947f6378a6cceb2420ca9b682c9dfd23bda0e684d7bfe7dcb49a709a7342b.txt
+Handoff index: $HOME/.local/share/muse/sessions/2026/10/28/01a1810f-c750-7420-b6df-aabebe100b2a/tool-outputs/workflow-results/handoff-e0fe429174068eade6486406e134e250e3b501568f1d91149fc4fed0f094fbb5-61a947f6378a6cceb2420ca9b682c9dfd23bda0e684d7bfe7dcb49a709a7342b.txt
 Per-tool text/summary filenames are recorded at the top of each report.

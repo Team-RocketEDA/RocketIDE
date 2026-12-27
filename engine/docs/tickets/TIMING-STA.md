@@ -63,5 +63,5 @@ the earlier "missing swig" remedy is stale) and the opensta-857316f
 + cudd sources already cloned — re-running
 scripts/provision_toolchain.sh --install on the host should
 complete the build where it stalled before. Sandbox cannot write
-/home/alrida-ismail/tools (read-only) and CUDD is unbuilt there,
+$HOME/tools (read-only) and CUDD is unbuilt there,
 so this step must run on the host, not here.*

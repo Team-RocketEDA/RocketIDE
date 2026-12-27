@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-OSS = Path("/home/alrida-ismail/tools/oss-cad-suite/bin")
+OSS = Path(shutil.which("slang") or "/nonexistent/slang").parent
 needs_slang = pytest.mark.skipif(
     shutil.which("slang") is None and not (OSS / "slang").is_file(),
     reason="slang not installed",

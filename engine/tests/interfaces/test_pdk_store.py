@@ -12,7 +12,7 @@ Policy under test (docs/tickets/PDK-STORE.md + docs/storage-policy.md):
   silent substitute); decks resolve to manifest-hashed paths.
 
 Committed tests use a tiny synthetic PDK tree only. The 12G
-user tree (/home/alrida-ismail/.local/share/pdk/sky130A) is proven
+user tree (/fixture/home/.local/share/pdk/sky130A) is proven
 once by hand, never copied in the suite.
 """
 

@@ -34,7 +34,7 @@ sprint lands.
   copy (sprint children own it). Focused + neighbor suites
   green before reporting.
 - Commit the merge on `merge/fuel-mcp`; never push; never
-  touch `/home/alrida-ismail/github/rocketEDA/rocket-engine`
+  touch `<engine>`
   or the GREEN-the-tests branch. Final integration onto
   post-sprint HEAD happens separately.
 

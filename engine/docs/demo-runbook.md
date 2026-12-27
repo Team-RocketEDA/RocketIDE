@@ -123,7 +123,7 @@ Installed 42 packages in 164ms
  + pytest-cov==7.1.0
  + python-multipart==0.0.32
  + referencing==0.37.0
- + rocket-engine==0.0.1 (from file:///home/alrida-ismail/github/rocketEDA/rocket-engine)
+ + rocket-engine==0.0.1 (from file://<engine>)
  + rpds-py==2026.9.1
  + ruamel-yaml==0.19.1
  + sse-starlette==3.6.0
@@ -138,16 +138,16 @@ ok
 pdk sky130a@5f09001e4b975ba35d27d99a10ecdf45054a9bd5: already registered, reverified (15007 files, /tmp/rocketeda-demo/pdks/sky130a/5f09001e4b975ba35d27d99a10ecdf45054a9bd5)
 ==> tool capability probe (engine = batch-capable only)
 TOOL       STATE     VERSION
-bwrap      present   No permissions to create a new namespace [/home/alrida-ismail/tools/oss-cad-suite/bin/bwrap]
+bwrap      present   No permissions to create a new namespace [$HOME/tools/oss-cad-suite/bin/bwrap]
 magic      present   8.3.685 [/usr/local/bin/magic]
 klayout    present   KLayout 0.28.16 [/usr/bin/klayout]
-iverilog   present   Icarus Verilog version 14.0 (devel) (s20260301-670-g2b8d42dc0-dirty) [/home/alrida-ismail/tools/oss-cad-suite/bin/iverilog]
-vvp        present   Icarus Verilog runtime version 14.0 (devel) (s20260301-670-g2b8d42dc0-di [/home/alrida-ismail/tools/oss-cad-suite/bin/vvp]
-verilator  present   Verilator 5.053 devel rev v5.052-586-g1838b6ed0 (mod) [/home/alrida-ismail/tools/oss-cad-suite/bin/verilator]
-slang      present   slang version 12.0.0+545f88b2e [/home/alrida-ismail/tools/oss-cad-suite/bin/slang]
-yosys      present   Yosys 0.70+219 (git sha1 5053d0e26, Release, Clang /usr/bin/clang++ 21.1 [/home/alrida-ismail/tools/oss-cad-suite/bin/yosys]
-ghdl       present   GHDL 7.0.0-dev (6.0.0.r554.ga977191e7.dirty) [Dunoon edition] [/home/alrida-ismail/tools/oss-cad-suite/bin/ghdl]
-sby        present   SBY v0.70-9-g79fc9ed [/home/alrida-ismail/tools/oss-cad-suite/bin/sby]
+iverilog   present   Icarus Verilog version 14.0 (devel) (s20260301-670-g2b8d42dc0-dirty) [$HOME/tools/oss-cad-suite/bin/iverilog]
+vvp        present   Icarus Verilog runtime version 14.0 (devel) (s20260301-670-g2b8d42dc0-di [$HOME/tools/oss-cad-suite/bin/vvp]
+verilator  present   Verilator 5.053 devel rev v5.052-586-g1838b6ed0 (mod) [$HOME/tools/oss-cad-suite/bin/verilator]
+slang      present   slang version 12.0.0+545f88b2e [$HOME/tools/oss-cad-suite/bin/slang]
+yosys      present   Yosys 0.70+219 (git sha1 5053d0e26, Release, Clang /usr/bin/clang++ 21.1 [$HOME/tools/oss-cad-suite/bin/yosys]
+ghdl       present   GHDL 7.0.0-dev (6.0.0.r554.ga977191e7.dirty) [Dunoon edition] [$HOME/tools/oss-cad-suite/bin/ghdl]
+sby        present   SBY v0.70-9-g79fc9ed [$HOME/tools/oss-cad-suite/bin/sby]
 ngspice    absent    -
 netgen     absent    -
 pins: B10-owned (tests/installed asserts them when B10 lands).
@@ -204,7 +204,7 @@ GATE FAIL: 1/4 flows green (28 pass, 0 fail, 16 quarantined)
   digital: PASS
   mixed: FAIL:blocked-env
   photonic: FAIL:blocked-env
-report: /home/alrida-ismail/github/rocketEDA/rocket-engine/tmp/correctness/report.json
+report: <engine>/tmp/correctness/report.json
 demo stage gate: FAIL
 next: open tmp/correctness/report.md: quarantines cite refs, failures link artifacts
 ================================================================

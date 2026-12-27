@@ -48,7 +48,7 @@ clone), gplugins 1.4.2 via `PYTHONPATH=/tmp/gplugins`.
 RED (empty lane — tests written first, profile/recipe/fixtures absent):
 
 ```sh
-cd /home/alrida-ismail/github/rocketEDA/rocket-engine
+cd <engine>
 LXT_LIVE=1 .venv/bin/python -m pytest tests/pdk_lxt -p no:cacheprovider -q
 # 17 failed in 0.12s — profile tests on missing profile.yaml, live
 # proofs on missing provision (LXT_LIVE=1 fails instead of skipping),

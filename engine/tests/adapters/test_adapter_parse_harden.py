@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 
 PREFIX = (
     "23:03:19 +04 WARNING: Unable to write to "
-    "'/home/alrida-ismail/.config/tidy3d'; "
+    "'/fixture/home/.config/tidy3d'; "
     "falling back to temporary directory.\n"
 )
 SUFFIX = "solver progress: 100% done\n"
