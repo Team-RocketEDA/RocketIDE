@@ -2974,6 +2974,11 @@ export function SchematicEditor({
     window.addEventListener('rocket:sheet', changed);
     return () => window.removeEventListener('rocket:sheet', changed);
   }, [applySheetDocument]);
+  // changes that arrived before this editor had its sheets
+  const hasSheets = doc !== null && currentFile !== DEFAULT_FILE;
+  useEffect(() => {
+    if (hasSheets) window.dispatchEvent(new CustomEvent('rocket:sheet-ready'));
+  }, [hasSheets]);
 
   // Apply a queued remote sheet-text update (designer/src/sync/). Reuses
   // applySheetDocument, the same primitive Increment Annotations/Sync Sheet
