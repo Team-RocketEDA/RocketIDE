@@ -319,6 +319,9 @@ class ViewportTest(unittest.IsolatedAsyncioTestCase):
                 await view.command("rotate")
                 after = view.state["selection"][0]["bbox_nm"]
                 self.assertEqual((after[2] - after[0], after[3] - after[1]), (before[3] - before[1], before[2] - before[0]))
+                await view.command("rotateCW")  # and back
+                self.assertEqual(view.state["selection"][0]["bbox_nm"], before)
+                await view.command("mirrorV")
                 await view.command("mirror")
                 await view.command("zoomSelection")
                 self.assertLess(view.state["box"][2] - view.state["box"][0], 30)

@@ -59,6 +59,8 @@ MOUSE = {
     "mouse_released": ("release", "send_mouse_release_event"),
     "mouse_dblclick": ("double", "send_mouse_double_clicked_event"),
 }
+# rotate counterclockwise and clockwise, mirror left-right and top-bottom
+TURNS = {"rotate": db.Trans.R90, "rotateCW": db.Trans.R270, "mirror": db.Trans.M90, "mirrorV": db.Trans.M0}
 QUIET = ("mouse_move", "mouse_enter", "mouse_leave")  # change nothing to report
 PAN_BUTTONS = 2 | 4  # right and middle drags go straight to KLayout
 
@@ -461,8 +463,8 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
             await self.toast(f"Redone: {session.redo().text}")
         elif msg == "delete":
             session.delete_selected()
-        elif msg in ("rotate", "mirror"):
-            session.turn(db.Trans.R90 if msg == "rotate" else db.Trans.M90)
+        elif msg in TURNS:
+            session.turn(TURNS[msg])
         elif msg == "zoomSelection":
             session.zoom_selection()
         elif msg in ("width", "grid", "depth", "fill", "labels", "labelText", "cellName"):

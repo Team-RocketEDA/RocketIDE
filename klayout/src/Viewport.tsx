@@ -70,7 +70,15 @@ const ACTIONS: Record<string, string> = {
   save: 'save',
   refresh: 'refresh',
   rotate: 'rotate',
+  rotateCCW: 'rotate',
+  rotateCW: 'rotateCW',
   mirror: 'mirror',
+  mirrorH: 'mirror',
+  mirrorV: 'mirrorV',
+  placeText: 'text',
+  placeFootprint: 'instance',
+  zoomTool: 'zoomSelection',
+  zoomRedraw: 'redraw',
   zoomIn: 'zoomIn',
   zoomOut: 'zoomOut',
   zoomFit: 'zoomFit',
@@ -142,6 +150,8 @@ export default function KLayoutViewport(props: Props) {
         case 'open':
         case 'save':
           return send(name, { file: arg });
+        case 'redraw':
+          return send('resize', { width: surface.width, height: surface.height });
         case 'escape':
           return send('keydown', { k: 27 });
         case 'refresh':
