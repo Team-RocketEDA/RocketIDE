@@ -23,6 +23,9 @@ from pathlib import Path
 import klayout.db as db
 import websockets
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import viewport
+
 HERE = Path(__file__).resolve().parent
 GDS = Path(os.environ.get("ROCKET_TEST_GDS", HERE.parent / "work/waveform_gen.gds"))
 PORT = int(os.environ.get("S1_TEST_PORT", "8377"))
@@ -92,13 +95,28 @@ class Viewport:
 
 class ViewportTest(unittest.IsolatedAsyncioTestCase):
     def test_the_endpoint_is_kwebs(self) -> None:
-        sys.path.insert(0, str(HERE.parent))
-        import viewport
         from kweb.layout_server import LayoutViewServerEndpoint
 
         app = viewport.build_app(Path(tempfile.gettempdir()), PORT, [])
         (route,) = app.routes
         self.assertTrue(issubclass(route.endpoint, LayoutViewServerEndpoint), route.endpoint)
+
+    def test_the_quick_png_holds_klayouts_pixels(self) -> None:
+        import klayout.lay as lay
+        from kweb.layout_server import quick_png
+
+        view = lay.LayoutView(False)
+        view.load_layout(str(GDS))
+        view.add_missing_layers()
+        view.max_hier()
+        view.resize(301, 200)  # an odd width: rows are packed by hand
+        view.zoom_fit()
+        pixels = view.get_screenshot_pixels()
+        ours = lay.PixelBuffer.from_png_data(quick_png(pixels))
+        self.assertEqual((ours.width(), ours.height()), (301, 200))
+        for x in range(0, 301, 7):
+            for y in range(0, 200, 7):
+                self.assertEqual(ours.pixel(x, y) & 0xFFFFFF, pixels.pixel(x, y) & 0xFFFFFF, (x, y))
 
     async def test_contract_on_the_waveform_generator(self) -> None:
         root = Path(tempfile.mkdtemp(prefix="s1-viewport-"))
@@ -126,6 +144,11 @@ class ViewportTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(view.state["file"], "chip.gds")
                 self.assertTrue(view.frame.startswith(b"\x89PNG"))
                 self.assertIn("met1", view.layers())
+                if viewport.LYP.is_file():  # the process's own colours and fill patterns
+                    met1_look = view.layers()["met1"]
+                    self.assertEqual(met1_look["c"] & 0xFFFFFF, 0x0000FF)
+                    self.assertGreater(met1_look["dp"], 5)
+                    self.assertLess(len(view.state["layers"]), 60)
                 met1_id = view.layers()["met1"]["id"]
                 before_hide = view.frame
 
@@ -216,6 +239,105 @@ class ViewportTest(unittest.IsolatedAsyncioTestCase):
                 self.assertLess(statistics.median(times), 0.2)
             with self.assertRaises(websockets.InvalidStatus):
                 await websockets.connect(f"ws://127.0.0.1:{PORT}/ws", origin="http://evil.example")
+        finally:
+            server.terminate()
+            server.wait()
+            shutil.rmtree(root)
+
+
+    async def test_every_drawing_tool_lands_in_the_gds(self) -> None:
+        root = Path(tempfile.mkdtemp(prefix="s1-tools-"))
+        shutil.copyfile(GDS, root / "chip.gds")
+        server = subprocess.Popen(
+            [sys.executable, str(HERE.parent / "viewport.py"), "--root", str(root), "--port", str(PORT + 1)],
+            stdout=subprocess.PIPE, text=True,
+        )
+        try:
+            assert server.stdout
+            self.assertIn("ready", server.stdout.readline())
+            for _ in range(100):
+                with socket_module.socket() as probe:
+                    if probe.connect_ex(("127.0.0.1", PORT + 1)) == 0:
+                        break
+                await asyncio.sleep(0.05)
+            origin = f"http://127.0.0.1:{PORT + 1}"
+            async with websockets.connect(f"ws://127.0.0.1:{PORT + 1}/ws", origin=origin, max_size=None) as socket:
+                view = Viewport(socket)
+                await view.command("resize", width=1000, height=800)
+                await view.command("open", file="chip.gds")
+                layout = db.Layout()
+                layout.read(str(root / "chip.gds"))
+                top = layout.top_cell()
+                name = next(c.name for c in layout.each_cell() if c.cell_index() != top.cell_index())
+                # an empty area right of the chip, 40 um wide
+                x0 = top.dbbox().right + 10.0
+                await view.command("goto", box=[x0, 0, x0 + 40, 32])
+                await view.command("activeLayer", name="met1")
+                await view.command("width", value=0.3)
+                await view.command("grid", value=0.01)
+                self.assertEqual((view.state["widthUm"], view.state["gridUm"]), (0.3, 0.01))
+
+                async def draw(mode: str, *points: tuple[float, float], double: bool = False) -> None:
+                    await view.command("mode_select", mode=mode)
+                    for x, y in points:
+                        await view.click(x0 + x, y)
+                    if double:
+                        left, bottom, right, high = view.state["box"]
+                        wide, tall = view.state["size"]
+                        x, y = points[-1]
+                        await view.send(msg="mouse_dblclick", b=1, k=0,
+                                        x=(x0 + x - left) / (right - left) * wide, y=(high - y) / (high - bottom) * tall)
+
+                await draw("box", (4, 4), (10, 8))
+                await draw("path", (14, 4), (20, 4), double=True)
+                await draw("polygon", (24, 4), (30, 4), (27, 10), double=True)
+                await view.command("labelText", value="OUT")
+                await draw("text", (6, 20))
+                await view.command("cellName", value=name)
+                await draw("instance", (20, 20))
+                await view.command("save", file="drawn.gds")
+
+                new = shapes(root / "drawn.gds") - shapes(root / "chip.gds")
+                self.assertFalse(shapes(root / "chip.gds") - shapes(root / "drawn.gds"))
+                kinds = sorted(("cell" if "info" not in key and key[0] == top.name and key[1].startswith(name)
+                                else key[1].split()[0]) for key in new.elements())
+                self.assertEqual(kinds, ["box", "cell", "path", "simple_polygon", "text"], new)
+                drawn = db.Layout()
+                drawn.read(str(root / "drawn.gds"))
+                met1 = drawn.find_layer(68, 20)
+                widths = [s.path.width * drawn.dbu for s in drawn.top_cell().shapes(met1).each() if s.is_path()]
+                self.assertIn(0.3, [round(w, 3) for w in widths])
+
+                # rotate, mirror, delete act on what is selected
+                await view.command("mode_select", mode="select")
+                await view.click(x0 + 7, 6)
+                before = view.state["selection"][0]["bbox_nm"]
+                await view.command("rotate")
+                after = view.state["selection"][0]["bbox_nm"]
+                self.assertEqual((after[2] - after[0], after[3] - after[1]), (before[3] - before[1], before[2] - before[0]))
+                await view.command("mirror")
+                await view.command("zoomSelection")
+                self.assertLess(view.state["box"][2] - view.state["box"][0], 30)
+                await view.command("delete")
+                self.assertEqual(view.state["selection"], [])
+                await view.command("goto", box=[x0, 0, x0 + 40, 32])
+                await view.click(x0 + 20.5, 20.5)  # the placed cell can be picked
+                self.assertEqual([s["layer"] for s in view.state["selection"]], [name])
+                await view.command("delete")
+
+                # look and navigate
+                await view.command("depth", value=0)
+                self.assertEqual(view.state["depth"], 0)
+                outlines = view.frame
+                await view.command("depth", value=99)
+                self.assertNotEqual(view.frame, outlines)
+                await view.command("fill", value=False)
+                await view.command("labels", value=False)
+                await view.command("save", file="drawn.gds")
+                await view.command("goCell", value=name)
+                self.assertEqual(view.state["cell"], name)
+                await view.command("up")
+                self.assertEqual(view.state["cell"], top.name)
         finally:
             server.terminate()
             server.wait()

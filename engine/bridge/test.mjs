@@ -9,8 +9,8 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { engineVitePlugin } from './server.mjs';
 
-const engine = process.env.ROCKET_ENGINE;
-const skip = !engine && 'set ROCKET_ENGINE to run';
+const engine = process.env.ROCKET_ENGINE || path.resolve(import.meta.dirname, '..');
+const skip = !fs.existsSync(path.join(engine, '.venv/bin/python')) && 'run engine/setup first';
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-test-'));
 const hosts = [];
 let server;
@@ -104,8 +104,10 @@ test('LVS passes matching netlists and fails a wrong connection', { skip }, asyn
   assert.ok(bad.findings.length >= 1, bad.log);
 });
 
-test("one file named: the demo chip's sources and its bench are found, and both checks pass", { skip }, async () => {
-  const source = path.resolve(import.meta.dirname, '../../examples/chip/source');
+const demoSource = path.resolve(import.meta.dirname, '../../examples/chip/source');
+test("one file named: the demo chip's sources and its bench are found, and both checks pass",
+  { skip: skip || (!fs.existsSync(demoSource) && 'demo chip sources unavailable') }, async () => {
+  const source = demoSource;
   fs.cpSync(source, path.join(work, 'source'), { recursive: true });
   for (const op of ['lint', 'hdl_test']) {
     const answer = await run({ op, target: 'source/waveform_gen.v' });
@@ -136,7 +138,7 @@ good = flatten_spice(Path(asset('spice/sky130_fd_sc_hd.spice')).read_text(), '${
 assert good.count('X3 Y A VPWR VPB ') == 1
 Path('match.spice').write_text(good)
 Path('mismatch.spice').write_text(good.replace('X3 Y A VPWR VPB ', 'X3 Y A VPWR VPB_BAD '))
-`], { cwd: work, env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
+`], { cwd: work, env: { ...process.env, ROCKET_ENGINE: engine, PYTHONDONTWRITEBYTECODE: '1' } });
 
   for (const [schematic, expected] of [['match.spice', 'PASS'], ['mismatch.spice', 'FAIL']]) {
     const start = performance.now();
@@ -147,8 +149,9 @@ Path('mismatch.spice').write_text(good.replace('X3 Y A VPWR VPB ', 'X3 Y A VPWR 
   }
 });
 
-test('LVS compares the waveform-generator macro against the supplied DAC netlists', { skip }, async (t) => {
-  const analog = path.resolve(engine, '../projects/waveform-generator/design/analog');
+const analog = process.env.ROCKET_DAC_ANALOG;
+test('LVS compares the waveform-generator macro against the supplied DAC netlists',
+  { skip: skip || (!analog && 'set ROCKET_DAC_ANALOG to test the DAC fixture') }, async (t) => {
   const cell = 'r2r_dac8_macro';
   const target = `${cell}.gds`;
   fs.copyFileSync(path.join(analog, 'gds', target), path.join(work, target));
@@ -167,4 +170,47 @@ test('LVS compares the waveform-generator macro against the supplied DAC netlist
     assert.ok(result.findings.length, result.log);
     t.diagnostic(`${schematic} → ${result.verdict} in ${Math.round(performance.now() - start)} ms · ${result.findings[0].message}`);
   }
+});
+
+const poweredGds = process.env.ROCKET_WAVEFORM_GDS;
+const poweredReference = process.env.ROCKET_WAVEFORM_PNL;
+test('digital GDS matches powered Verilog, finds a pin swap, and reuses only the same GDS', {
+  skip: skip || (!(poweredGds && poweredReference) && 'set ROCKET_WAVEFORM_GDS and ROCKET_WAVEFORM_PNL'),
+}, async (t) => {
+  const target = 'waveform_gen.gds';
+  const original = fs.readFileSync(poweredGds);
+  fs.writeFileSync(path.join(work, target), original);
+  const source = fs.readFileSync(poweredReference, 'utf8');
+  const connection = /(_574_\s*\(\.CLK\(clknet_1_1__leaf_clk\),\s*)\.D\(_000_\),(\s*)\.RESET_B\(net71\)/g;
+  assert.equal([...source.matchAll(connection)].length, 1);
+  fs.writeFileSync(path.join(work, 'reference.pnl.v'), source);
+  fs.writeFileSync(path.join(work, 'swapped.pnl.v'), source.replace(connection, '$1.D(net71),$2.RESET_B(_000_)'));
+  fs.writeFileSync(path.join(work, 'unreadable.pnl.v'), Buffer.from([0xff, 0xfe, 0xff]));
+
+  async function compare(schematic, verdict) {
+    const started = performance.now();
+    const result = await run({ op: 'lvs', target, options: { cell: 'waveform_gen', schematic } });
+    assert.equal(result.verdict, verdict, result.log);
+    t.diagnostic(`${schematic} → ${result.verdict} in ${Math.round(performance.now() - started)} ms`);
+    return result;
+  }
+
+  const match = await compare('reference.pnl.v', 'PASS');
+  assert.deepEqual(match.findings, []);
+  const mismatch = await compare('swapped.pnl.v', 'FAIL');
+  for (const net of ['_000_', 'net71']) {
+    assert.ok(mismatch.findings.some((finding) => finding.message === `Net: ${net}`),
+      JSON.stringify(mismatch.findings));
+  }
+  await compare('unreadable.pnl.v', 'ERROR');
+  assert.equal(JSON.parse(match.log).extraction_cache_hit, false);
+  assert.equal(JSON.parse(mismatch.log).extraction_cache_hit, true);
+
+  // Change the BGNLIB modification timestamp in place without changing any geometry or connectivity.
+  assert.equal(original.readUInt32BE(6), 0x001c0102);
+  const changed = Buffer.from(original);
+  changed.writeUInt16BE((original.readUInt16BE(20) + 1) % 60, 20);
+  fs.writeFileSync(path.join(work, target), changed);
+  const rechecked = await compare('reference.pnl.v', 'PASS');
+  assert.equal(JSON.parse(rechecked.log).extraction_cache_hit, false);
 });

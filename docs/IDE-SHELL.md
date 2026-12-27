@@ -9,8 +9,10 @@ Do not reopen it; only the user changes it.
    options), right strip (drawing tools), Appearance panel, Properties panel, message panel and status bar.
    A new feature becomes a button, menu entry or panel in one of those places.
    Never a bar, floating button or side panel of our own.
-2. **The IC layout editor is the PCB editor with substitutions.** Same shell, same canvas, same tools.
-   What changes is the layers, the files, the checks and a few buttons.
+2. **IC Layout is its own editor, made from a copy of the PCB editor** (user, 27 Dec, replaces "the PCB
+   editor with substitutions"). Its own window, home tile and dock icon, in KiCad's frame and with
+   KiCad-style icons. It has no board-only buttons: IC drawing tools stand in their place, and KLayout draws.
+   A chip project shows no PCB Editor, a board project no IC Layout. See "Method" below.
 3. **The project type picks the features.** A project is a `board` or a `chip`. One table lists what each
    type loads. This is composition: editors are assembled from lists. No chip subclass of the board editor,
    and no `if (chip)` scattered through the code.
@@ -20,7 +22,20 @@ Do not reopen it; only the user changes it.
 
 Before building anything ask: does KiCad have a place for this? If yes, it goes there.
 
-## What gets substituted in IC layout
+## Method
+
+The user, 27 Dec: "Im only telling you to copy paste the pcb editor IN the repo and edit it to be the IC editor. Record this."
+
+1. Copy the PCB editor inside the repository, into `iclayout/` beside `pcbnew/`. Commit the plain copy first, naming the files and
+   the commit they came from.
+2. Edit the copy: delete what is for boards, put the IC tools in, KLayout as the drawing area. Small commits; the app starts after
+   each one.
+3. A file that is not changed stays imported from `pcbnew/`. One that must change is copied first. `pcbnew/` is never changed for
+   the chip.
+
+Nothing is designed from scratch.
+
+## What takes the place of what
 
 | PCB editor | IC layout editor |
 |---|---|
@@ -38,10 +53,12 @@ Before building anything ask: does KiCad have a place for this? If yes, it goes 
 | DRC button, dialog and markers | Same button, dialog and markers; the process's rules run behind them |
 | Millimetres, mils | Micrometres, nanometres |
 
-Kept as they are: select, move, rotate, mirror, group, lock, undo, redo, find, zoom, grid, measure, line,
-rectangle, polygon, text, delete, Appearance, Properties and selection filter.
-Hidden in a chip project: footprint editor and browser, 3D viewer, length and skew tuning, zones, tables,
-barcode, drill origin, Gerbers.
+| Board layer list, Appearance | Layers panel (the process's colours and fill patterns) and Cells panel (the cell tree) |
+
+Drawing tools, right strip: select, move, stretch edges, box, wire, polygon, label, place cell, delete, ruler.
+Gone from this page: track width, via size, layer pairs, override locks, board setup, footprints, zones, ratsnest, router, length
+tuning, drill origin, 3D viewer, update from schematic, Gerbers, millimetres and mils. A tool that does not work yet is not shown:
+no dead buttons.
 
 KLayout stays behind the screen: it reads and writes GDS and runs layout checks. The user never sees its
 interface, or our earlier web page around it (`klayout/server/static`), which goes away.
@@ -90,8 +107,7 @@ const FEATURES = {
 type LayoutProfile = { toolbars; menus; layers; units; open; save; runChecks };
 ```
 
-- Copy the small list files (toolbars, menus) and edit the copies. Pass them to the shared editor;
-  do not duplicate its 13,000 lines, or every fix has to be made twice.
+- The IC layout editor's own files are the copies in `iclayout/` (see "Method").
 - A button that is not in the list is not there. Its code is not loaded where that is practical.
 - The project type is stored once, in the project, and read once.
 

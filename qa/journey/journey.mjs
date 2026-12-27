@@ -76,10 +76,20 @@ const PARTS = [
     want(text.includes('PASS lint (rocket-engine)') && text.includes('PASS testbench (rocket-engine)'), 'engine lint or testbench did not pass');
   }],
   ['layout, DRC, LVS', 'pcb-icm-20', async (page, shot) => {
-    await tool(page, 'PCB Editor'); // in a chip project the PCB editor is the IC layout
+    await tool(page, 'IC Layout'); // its own home tile and window (docs/IDE-SHELL.md rule 2)
     await wait(page, 4000);
     await shot('layout');
-    want((await page.locator('iframe').count()) === 0, "the layout is our own web page in a frame, not KiCad's shell");
+    want((await page.locator('iframe:visible').count()) === 0, "IC Layout is still our own web page in a frame, not KiCad's shell");
+    want(/IC Layout/.test(await page.title()), `the tile did not open an IC Layout window: ${await page.title()}`);
+    const board = await page.evaluate(() => {
+      const names = /\b(footprint|zone|via size|track width|diff pair|length tun|3d viewer|gerber|board setup|ratsnest|drill|update pcb|route single)/i;
+      const found = [...document.querySelectorAll('[title], [aria-label], [data-tooltip], option, button')]
+        .filter((e) => e.checkVisibility?.() !== false && e.getClientRects().length)
+        .map((e) => e.getAttribute('title') || e.getAttribute('aria-label') || e.getAttribute('data-tooltip') || e.textContent.trim())
+        .filter((name) => names.test(name) || /^(Track|Via):|^Override locks/.test(name));
+      return [...new Set(found)];
+    });
+    want(board.length === 0, `board-only controls on the IC Layout page: ${board.slice(0, 6).join(', ')}`);
     await tool(page, 'Inspect');
     await seen(page.getByText(/Design Rules Checker/)).click();
     await wait(page, 1500);

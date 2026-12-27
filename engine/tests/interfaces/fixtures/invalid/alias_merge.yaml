@@ -1,0 +1,12 @@
+schema: rocketeda/v0.1
+kind: component
+id: &arm merged_arm
+revision: "r1"
+scope: project
+description: *arm
+parameters:
+  defaults: &defaults
+    width: 1
+  variant:
+    <<: *defaults
+    extra: 2
