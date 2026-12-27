@@ -471,8 +471,8 @@ export function AiChatPane(): JSX.Element {
         <div className="ze-ai-list" ref={listRef}>
           {msgs.length === 0 && (
             <div className="ze-ai-empty">
-              Describe a circuit or a change. The assistant edits the open schematic and board,
-              checks its work with ERC and DRC, and every edit is one undo.
+              Ask about the schematic, or ask for a change. The assistant edits the schematic only (not
+              the board, layout or code yet). Each edit is one undo step.
             </div>
           )}
           {msgs.map((m, i) =>
@@ -588,7 +588,8 @@ export function AiChatPane(): JSX.Element {
               Spec
             </button>
             <span className="ze-ai-head-fill" />
-            {speechRecognition() && (
+            {/* off: browser dictation sends the audio to the browser maker's service */}
+            {false && speechRecognition() && (
               <button
                 type="button"
                 className={`ze-ai-roundbtn${listening ? ' live' : ''}`}

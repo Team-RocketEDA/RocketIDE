@@ -1145,7 +1145,14 @@ export class SCH_POINT_EDITOR extends SCH_TOOL_BASE<SCH_BASE_FRAME> {
           return 0; // wxCHECK( false, 0 )
         }
 
-        if (!this.m_editPoints || evt.IsSelectionEvent()) break;
+        // RocketEDA: undo took the points away. This event is not ours: a Ctrl+Y right after
+        // Ctrl+Z was swallowed here.
+        if (!this.m_editPoints) {
+          evt.SetPassEvent();
+          break;
+        }
+
+        if (evt.IsSelectionEvent()) break;
 
         if (!inDrag) this.updateEditedPoint(evt);
 

@@ -26,8 +26,8 @@ function storedWidth(): number {
 }
 
 export function AiDock(): JSX.Element {
-  // Open whenever the app loads; the title-bar icon brings it back once closed.
-  const [open, setOpen] = useState(true);
+  // RocketEDA: closed until its title-bar button is pressed.
+  const [open, setOpen] = useState(false);
   const [width, setWidth] = useState(storedWidth);
 
   useEffect(() => {

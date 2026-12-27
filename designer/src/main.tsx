@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 ZiroEDA and contributors.
 // Portions derived from KiCad, copyright The KiCad Developers. See NOTICE.md.
+import { openFromDisk } from '@rocket/disk.js';
 import {
   InstallErrorPresenter,
   InstallInfoPresenter,
@@ -161,6 +162,12 @@ if (missing.length > 0) {
     .catch((aError: unknown) => console.error('wxInitAllImageHandlers:', aError))
     // ...and the interface language, so the first frame is painted in it.
     .then(() => languageReady())
+    // RocketEDA: the project folder on disk is read in, and is what opens first.
+    .then(() => openFromDisk())
+    .then((at) => {
+      if (at && location.pathname === '/') history.replaceState(null, '', at);
+    })
+    .catch((aError: unknown) => console.error('openFromDisk:', aError))
     .then(() => {
       createRoot(root).render(
         <StrictMode>
@@ -199,3 +206,9 @@ if (missing.length > 0) {
       );
     });
 }
+
+// RocketEDA: double-click on a block of the schematic (app/ziro/src/code/blocks.ts).
+import '@rocket/code/blocks.js';
+
+// RocketEDA: the digital sheets made from Verilog (app/ziro/src/digital).
+import '@rocket/digital/open.js';

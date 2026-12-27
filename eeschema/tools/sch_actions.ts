@@ -837,6 +837,18 @@ export class SCH_ACTIONS extends ACTIONS {
       .Parameter(SHAPE_T.RECTANGLE),
   );
 
+  /** RocketEDA: a text box that becomes a live plot (app/ziro/src/plot). */
+  static readonly placePlot = new TOOL_ACTION(
+    new TOOL_ACTION_ARGS()
+      .Name('eeschema.InteractiveDrawing.placePlot')
+      .Scope(TOOL_ACTION_SCOPE.AS_GLOBAL)
+      .FriendlyName(_HKI('Place Plot'))
+      .ToolbarState(TOOLBAR_STATE.TOGGLE)
+      .Icon(BITMAPS.simulator)
+      .Flags(TOOL_ACTION_FLAGS.AF_ACTIVATE)
+      .Parameter(SHAPE_T.RECTANGLE),
+  );
+
   static readonly drawTable = new TOOL_ACTION(
     new TOOL_ACTION_ARGS()
       .Name('eeschema.InteractiveDrawing.drawTable')

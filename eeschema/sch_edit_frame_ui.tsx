@@ -560,6 +560,7 @@ const SCH_TOOL_MSGS: Record<string, string> = {
   sheetPin: _HKI('Place Pins from Sheet'),
   placeText: _HKI('Draw Text'),
   textBox: _HKI('Draw Text Boxes'),
+  placePlot: _HKI('Place Plot'),
   table: _HKI('Draw Tables'),
   rectangle: _HKI('Draw Rectangles'),
   circle: _HKI('Draw Circles'),
@@ -662,6 +663,13 @@ function resolveToken(aResolver: TextVarResolverFn | undefined, aName: string): 
 
 /** DIALOG_IMPORT_GFX_SCH's importer: a fresh GRAPHICS_IMPORTER_SCH for each import. */
 const newSchGraphicsImporter = (): GRAPHICS_IMPORTER_SCH => new GRAPHICS_IMPORTER_SCH();
+
+/** The live editor's undo list as documents: see liveSteps below. */
+type LiveSteps = {
+  count: number;
+  before: Map<string, Schematic>[];
+  after: Map<string, Schematic>[];
+};
 
 export function SchematicEditor({
   app,
@@ -1075,6 +1083,10 @@ export function SchematicEditor({
   const selectionRef = useRef<ReadonlySet<string>>(selection);
   selectionRef.current = selection;
   const history = useRef(new ProjectHistory());
+  // A record edit (runProject) makes the live editor reopen, which empties its undo list. So what
+  // each commit on that list replaced is kept here (and what each undo there replaced, for redo),
+  // and moved onto `history` before such an edit.
+  const liveSteps = useRef<LiveSteps>({ count: 0, before: [], after: [] });
   const [activeTool, setActiveTool] = useState('select');
   /** The current tool, for callbacks that must not re-run when it changes. */
   const activeToolRef = useRef(activeTool);
@@ -1268,7 +1280,7 @@ export function SchematicEditor({
   // and aui.show_properties default true, aui.show_search and aui.show_net_nav_panel false
   // (eeschema_settings.cpp:246-247, 318-319, 297-301). [data]
   const [localToggles, setLocalToggles] = useState<Set<string>>(
-    new Set(['showHierarchy', 'showProperties']),
+    new Set(['showHierarchy']), // RocketEDA: Properties starts closed
   );
   // The frame's user units (UNITS_PROVIDER::GetUserUnits), read back after every units action.
   const [frameUnits, setFrameUnits] = useState<StatusUnits>(
@@ -2229,7 +2241,10 @@ export function SchematicEditor({
       if (persist || saveRequestedRef.current) pendingPersist.current = true;
       // The one status whose undo navigates; see `EditCommand.pageSettings`.
       if (step.showSheet && step.showSheet !== here) pendingShowSheet.current = step.showSheet;
-      return step.docs.get(here) ?? fallback;
+      // A step on other sheets only must still render: with the same document React skips it,
+      // and the change is neither reported nor taken up by the live editor, whose Save then
+      // writes the sheet as it was.
+      return step.docs.get(here) ?? (changed.length ? { ...fallback } : fallback);
     },
     [],
   );
@@ -2266,6 +2281,7 @@ export function SchematicEditor({
     if (pendingClearHistory.current) {
       pendingClearHistory.current = false;
       history.current.clear();
+        liveSteps.current = { count: 0, before: [], after: [] };
     }
     if (pendingProjectChange.current.length === 0) return;
     const files = pendingProjectChange.current;
@@ -2306,6 +2322,10 @@ export function SchematicEditor({
       // applyingRemoteRef is what lets a remote update still land on a
       // Viewer's own tab while refusing a local edit.
       if (!applyingRemoteRef.current && myRoleRef.current === 'viewer') return;
+      if (!applyingRemoteRef.current) {
+        for (const before of liveSteps.current.before) history.current.pushApplied(before);
+        liveSteps.current = { count: 0, before: [], after: [] };
+      }
       setDoc((d) => {
         if (!d) return d;
         const staged = new Map<string, EditCommand>();
@@ -2375,16 +2395,29 @@ export function SchematicEditor({
     });
   }, [registerScriptApi]);
 
-  const undo = useCallback(
-    () => setDoc((d) => (d ? foldStep(history.current.undo(docsWith(d)), d) : d)),
-    [foldStep],
-  );
+  const undo = useCallback(() => {
+    // Taking a record edit back reopens the editor too: its redo list moves here first.
+    for (const after of liveSteps.current.after) history.current.pushUndone(after);
+    liveSteps.current = { count: 0, before: [], after: [] };
+    setDoc((d) => (d ? foldStep(history.current.undo(docsWith(d)), d) : d));
+  }, [foldStep]);
   const undoRef = useRef(undo);
   undoRef.current = undo;
   const redo = useCallback(
     () => setDoc((d) => (d ? foldStep(history.current.redo(docsWith(d)), d) : d)),
     [foldStep],
   );
+  // Undo and Redo land here when the live editor's own list is empty (sch_editor_control).
+  useEffect(() => {
+    const onUndo = () => undoRef.current();
+    const onRedo = () => redo();
+    window.addEventListener('ze:sch-window-undo', onUndo);
+    window.addEventListener('ze:sch-window-redo', onRedo);
+    return () => {
+      window.removeEventListener('ze:sch-window-undo', onUndo);
+      window.removeEventListener('ze:sch-window-redo', onRedo);
+    };
+  }, [redo]);
 
   // The schematic hierarchy (SCH_SHEET_LIST): rebuilt from the live documents so
   // sheet edits (adding/renaming sheets) reflect immediately.
@@ -3672,6 +3705,7 @@ export function SchematicEditor({
         const file = name ?? 'untitled.kicad_sch';
         project.current = { docs: new Map([[file, next]]), root: file };
         history.current.clear();
+        liveSteps.current = { count: 0, before: [], after: [] };
         setCurrentFile(file);
         setCurrentPath('/');
         setDoc(next);
@@ -3818,6 +3852,7 @@ export function SchematicEditor({
             `root schematic ${wantRoot} is not in the selection, opened ${root} instead`,
           );
         history.current.clear();
+        liveSteps.current = { count: 0, before: [], after: [] };
         setCurrentFile(start);
         // A sub-sheet opened from the project tree: the root opens and MAIL_SCH_NAVIGATE_TO_SHEET
         // changes to the first instance of that file (project_tree_item.cpp:274-299), so the
@@ -4332,7 +4367,10 @@ export function SchematicEditor({
     // A rebuild of the live model zooms to fit (initScreenZoom); after the first showing, keep
     // where the user was.
     const view = panel.GetView();
-    const had = schShownRef.current ? { scale: view.GetScale(), center: view.GetCenter() } : null;
+    // RocketEDA: a view still at its default centre was never placed (an empty sheet showed
+    // before the files were read): putting it back would undo the load's fit.
+    const at = view.GetCenter();
+    const had = schShownRef.current && (at.x || at.y) ? { scale: view.GetScale(), center: at } : null;
     if (!syncLiveRef.current()) return;
     schShownRef.current = true;
     // The instance the window shows, not merely the first one using its file.
@@ -4362,7 +4400,7 @@ export function SchematicEditor({
     if (had) {
       view.SetScale(had.scale);
       view.SetCenter(had.center);
-    }
+    } else frame.GetToolManager()?.RunAction(ACTIONS.zoomFitObjects); // RocketEDA: the first showing
     panel.ForceRefresh();
   };
   useEffect(() => {
@@ -4392,7 +4430,18 @@ export function SchematicEditor({
     frame.ActivateGalCanvas();
     syncFrameUnits(); // LoadSettings has read system.units
     showLiveRef.current();
+    // RocketEDA: fit the drawing again when the tile changes size, as when a window opens beside it.
+    let refit = 0;
+    const resized = new ResizeObserver(() => {
+      clearTimeout(refit);
+      refit = window.setTimeout(() => {
+        if (canvas.clientWidth > 50 && canvas.clientHeight > 50) frame.GetToolManager()?.RunAction(ACTIONS.zoomFitObjects);
+      }, 200);
+    });
+    resized.observe(canvas);
     return () => {
+      resized.disconnect();
+      clearTimeout(refit);
       panel.Destroy();
       schPanelRef.current = null;
       frame.SetCanvas(null);
@@ -4435,6 +4484,28 @@ export function SchematicEditor({
     const dir = `/${name ?? project.current.root.replace(/\.[^.]*$/, '')}`;
     const docs = liveScreensToRecords(frame, screens, dir);
     const here = currentFileRef.current;
+    // The editor saves its undo entry before it reports a change: a longer list is a new commit,
+    // a shorter one is its own undo.
+    const count = frame.GetUndoCommandCount();
+    const steps = liveSteps.current;
+    const replaced = new Map<string, Schematic>();
+    for (const [file, next] of docs) {
+      const was = file === here ? docRef.current : project.current.docs.get(file);
+      if (was && was !== next) replaced.set(file, was);
+    }
+    if (count > steps.count) {
+      steps.before.push(replaced);
+      // the editor's redo of its own undo, or a new edit, which ends every redo
+      if (frame.GetRedoCommandCount() > 0) steps.after.pop();
+      else {
+        steps.after = [];
+        history.current.clearRedo();
+      }
+    } else if (count < steps.count) {
+      steps.before.pop();
+      steps.after.push(replaced);
+    }
+    steps.count = count;
     const changed: PickedFile[] = [];
     for (const [file, d] of docs) {
       if (file === here) continue;
@@ -5867,7 +5938,8 @@ export function SchematicEditor({
             // `updateSelectionFilterVisbility` ORs the other three and writes
             // the answer every time it runs, so a close only holds until the
             // next recompute — which is exactly what the latch below does.
-            selectionFilter: schSelectionFilterShown(growShown) && !selectionFilterClosed,
+            // RocketEDA: it comes and goes with Properties
+            selectionFilter: growShown.properties && !selectionFilterClosed,
           };
           // One `wxAuiManager::Update()`: sort the shown panes by `dock_pos`,
           // draw them in that order, and renumber them for the next time. The

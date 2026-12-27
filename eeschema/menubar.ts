@@ -263,6 +263,7 @@ export function buildMenus(h: MenuHandlers, checks: MenuChecks = {}): Menu[] {
         SEP,
         tool(_('Draw Text'), 'text', 'placeText', 'T'),
         tool(_('Draw Text Boxes'), 'textBox', 'textBox'),
+        tool(_('Place Plot'), 'simulator', 'placePlot'),
         tool(_('Draw Tables'), 'table', 'table'),
         tool(_('Draw Rectangles'), 'rectangle', 'rectangle'),
         tool(_('Draw Circles'), 'circle', 'circle'),

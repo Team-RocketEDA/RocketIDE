@@ -749,14 +749,38 @@ export class SCH_SELECTION_TOOL extends SELECTION_TOOL {
 
         const item = this.m_selection.Front();
 
-        if (item && item.Type() === KICAD_T.SCH_SHEET_T)
-          this.m_toolMgr!.PostAction(SCH_ACTIONS.enterSheet);
+        // RocketEDA: a symbol drawn from Verilog opens its line (app/ziro/src/digital/open.ts).
+        const verilog =
+          item?.Type() === KICAD_T.SCH_SYMBOL_T
+            ? (item as unknown as SCH_SYMBOL).GetFields().find((f) => f.GetName() === 'Rocket_Source')?.GetText()
+            : undefined;
+        const openSource = (globalThis as { __rocketedaOpenSource?: (source: string) => void }).__rocketedaOpenSource;
+
+        // a digital block is a sheet like any other: the same canvas goes into it
+        if (item && item.Type() === KICAD_T.SCH_SHEET_T) this.m_toolMgr!.PostAction(SCH_ACTIONS.enterSheet);
+        else if (verilog && openSource) openSource(verilog);
         else if (
           this.m_selection.GetSize() === 1 &&
           this.m_selection.at(0)!.Type() === KICAD_T.SCH_GROUP_T
         )
           this.EnterGroup();
-        else this.m_toolMgr!.PostAction(SCH_ACTIONS.properties);
+        // RocketEDA: a plot's text box opens the plot's form (app/ziro/src/plot).
+        else if (
+          item?.Type() === KICAD_T.SCH_TEXTBOX_T &&
+          (globalThis as { __rocketedaPlotEdit?: (box: unknown) => boolean }).__rocketedaPlotEdit?.(item)
+        ) {
+          // done: the form is up
+        }
+        // RocketEDA: a named block with a source opens it in the Code window (app/ziro/src/code/blocks.ts).
+        else if (
+          !(
+            item?.Type() === KICAD_T.SCH_SYMBOL_T &&
+            (globalThis as { __rocketedaOpenBlock?: (name: string) => boolean }).__rocketedaOpenBlock?.(
+              (item as unknown as SCH_SYMBOL).GetValueProp(),
+            )
+          )
+        )
+          this.m_toolMgr!.PostAction(SCH_ACTIONS.properties);
       } else if (evt.IsDblClick(BUT_MIDDLE)) {
         this.m_disambiguateTimer.Stop();
 

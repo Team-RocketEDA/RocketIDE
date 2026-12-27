@@ -30,6 +30,7 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { ROCKET_ICONS } from '@rocket/windows.js';
 import { TILES } from '../home/launcher_tiles.js';
 import { ZiroLogo } from '../ui/ZiroLogo.js';
 import {
@@ -62,6 +63,9 @@ const ICON: Record<WindowKind, string> = {
   symviewer: 'library_browser',
   simulator: 'simulator',
   '3d': 'icon_3d',
+  iclayout: '',
+  plots: '',
+  code: '',
 };
 
 /** The frame's name: the launcher's for the eight it launches, the frame title for the browsers. */
@@ -71,6 +75,8 @@ export function windowName(aKind: WindowKind | 'home'): string {
   if (aKind === 'symviewer') return _('Symbol Library Browser');
   if (aKind === 'simulator') return _('Simulator');
   if (aKind === '3d') return _('3D Viewer');
+  // RocketEDA's plot tab has no home tile to take a name from
+  if (aKind === 'plots') return 'Plots';
   const tile = TILES.find((t) => t.id === aKind);
   return tile ? _(tile.name) : aKind;
 }
@@ -341,7 +347,7 @@ export function WindowDock({
           {isHome ? (
             <ZiroLogo size={28} />
           ) : (
-            <img src={svgUrl('toolbar', ICON[k])} alt="" draggable={false} />
+            <img src={ROCKET_ICONS[k] ?? svgUrl('toolbar', ICON[k])} alt="" draggable={false} />
           )}
         </WxBitmapButton>
         {!isHome && (

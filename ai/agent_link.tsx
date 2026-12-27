@@ -92,15 +92,14 @@ export function AgentStatus({ agent }: { agent: AgentState }): JSX.Element {
   if (!agent.connected)
     return (
       <div className="ze-ai-agent ze-ai-agent-off" data-testid="ai-agent-status">
-        Connect your AI: run <code>npx ziroeda-agent</code> in a terminal.
+        The chat needs Claude Code installed on this computer and signed in.
       </div>
     );
 
   return (
     <div className="ze-ai-agent ze-ai-agent-on" data-testid="ai-agent-status">
       Connected
-      {agent.engine ? `: ${agent.engine === 'claude-code' ? 'Claude Code' : agent.engine}` : ''}.{' '}
-      From your own AI app, add the MCP server <code>npx ziroeda-agent --mcp</code>.
+      {agent.engine ? `: ${agent.engine === 'claude-code' ? 'Claude Code' : agent.engine}` : ''}.
     </div>
   );
 }

@@ -1617,7 +1617,8 @@ export class SCH_DRAWING_TOOLS extends SCH_TOOL_BASE<SCH_EDIT_FRAME> {
     const schematic = this.schematic();
     const sch_settings = schematic.Settings();
     let item: SCH_SHAPE | null = null;
-    const isTextBox = aEvent.IsAction(SCH_ACTIONS.drawTextBox);
+    const isPlot = aEvent.IsAction(SCH_ACTIONS.placePlot);
+    const isTextBox = isPlot || aEvent.IsAction(SCH_ACTIONS.drawTextBox);
     const type = aEvent.Parameter<SHAPE_T>();
     let description = '';
 
@@ -1776,10 +1777,17 @@ export class SCH_DRAWING_TOOLS extends SCH_TOOL_BASE<SCH_EDIT_FRAME> {
               controls.CaptureCursor(false);
 
               // DIALOG_TEXT_PROPERTIES: QuasiModal required for syntax help and Scintilla auto-complete
+              // RocketEDA: a plot asks for its run, X and Y in place of the text dialog
+              const askPlot = (
+                globalThis as { __rocketedaPlotPlaced?: (box: SCH_TEXTBOX) => Promise<boolean> }
+              ).__rocketedaPlotPlaced;
+
               if (
-                (yield* this.RunMainStackModal(() =>
-                  this.m_frame!.ShowModalDialog('DIALOG_TEXT_PROPERTIES', [textbox]),
-                )) !== wxID_OK
+                isPlot
+                  ? !(yield* this.RunMainStackModal(() => askPlot!(textbox)))
+                  : (yield* this.RunMainStackModal(() =>
+                      this.m_frame!.ShowModalDialog('DIALOG_TEXT_PROPERTIES', [textbox]),
+                    )) !== wxID_OK
               ) {
                 cleanup();
                 continue;
@@ -3668,6 +3676,7 @@ export class SCH_DRAWING_TOOLS extends SCH_TOOL_BASE<SCH_EDIT_FRAME> {
     this.Go(this.DrawShape, SCH_ACTIONS.drawArc.MakeEvent());
     this.Go(this.DrawShape, SCH_ACTIONS.drawBezier.MakeEvent());
     this.Go(this.DrawShape, SCH_ACTIONS.drawTextBox.MakeEvent());
+    this.Go(this.DrawShape, SCH_ACTIONS.placePlot.MakeEvent());
     this.Go(this.DrawRuleArea, SCH_ACTIONS.drawRuleArea.MakeEvent());
     this.Go(this.DrawTable, SCH_ACTIONS.drawTable.MakeEvent());
     this.Go(this.PlaceSymbol, SCH_ACTIONS.placeSymbol.MakeEvent());

@@ -200,6 +200,9 @@ const TILE_FRAMES: readonly WindowKind[] = [
   'image',
   'drawingsheet',
   '3d',
+  'iclayout',
+  'code',
+  'plots',
 ];
 
 /**

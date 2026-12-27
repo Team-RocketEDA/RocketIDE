@@ -129,6 +129,7 @@ import { applyMixins } from '@ziroeda/core/mixins.js';
 import { _ } from '@ziroeda/wx/translation.js';
 import { _HKI } from '@ziroeda/include/i18n_utility.js';
 import { wxFormat } from '@ziroeda/wx/wxstring.js';
+import { chip } from '@rocket/layout/chip.js';
 
 // `class FOOTPRINT : public BOARD_ITEM_CONTAINER, public EMBEDDED_FILES`
 // biome-ignore lint/suspicious/noUnsafeDeclarationMerging: TS multiple inheritance (EMBEDDED_FILES mixin)
@@ -1048,6 +1049,14 @@ export class FOOTPRINT extends BOARD_ITEM_CONTAINER {
 
   /** `GetBoundingBox()` and `GetBoundingBox( bool aIncludeText )`. */
   override GetBoundingBox(aIncludeText = true): BOX2I {
+    // [ours] A chip's placed cell is its shapes: KiCad's 0.5 mm minimum and its texts are
+    // bigger than the chip, which would break zoom to fit and clicking.
+    if (chip.on && this.m_drawings.length > 0) {
+      const cell = new BOX2I();
+      for (const item of this.m_drawings) cell.Merge(item.GetBoundingBox());
+      return cell;
+    }
+
     const board = this.GetBoard();
 
     if (board) {

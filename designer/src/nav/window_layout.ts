@@ -25,6 +25,10 @@ export type WindowKind =
   | 'fpviewer'
   | 'symviewer'
   | 'simulator'
+  /** RocketEDA's own: the chip layout and the code editor. */
+  | 'iclayout'
+  | 'code'
+  | 'plots'
   /**
    * EDA_3D_VIEWER_FRAME: a KIWAY_PLAYER of its own upstream (parented to the board editor), so a
    * window of its own here, though the board editor still owns it and shows it.

@@ -686,7 +686,8 @@ export class SCH_EDIT_FRAME extends SCH_BASE_FRAME implements SCHEMATIC_HOLDER {
 
   /** `SCH_EDIT_FRAME::initScreenZoom` (sch_edit_frame.cpp:1866). */
   initScreenZoom(): void {
-    this.m_toolManager?.RunAction(ACTIONS.zoomFitScreen);
+    // RocketEDA: a sheet opens on its drawing, not on the whole page.
+    this.m_toolManager?.RunAction(ACTIONS.zoomFitObjects);
 
     const screen = this.GetScreen();
 

@@ -74,6 +74,11 @@ export function composeCommands(label: string, cmds: readonly EditCommand[]): Ed
   };
 }
 
+/** Put a whole document back as it was; its inverse puts back what it replaced. */
+function restore(to: Schematic): EditCommand {
+  return { label: 'Hand edit', apply: () => to, invert: (seen) => restore(seen) };
+}
+
 /**
  * One undo entry: the command to run on each document it touches, by file.
  *
@@ -190,6 +195,20 @@ export class ProjectHistory {
 
   clear(): void {
     this.undoStack = [];
+    this.redoStack = [];
+  }
+
+  /** An edit already made (a commit on the live editor): push the entry that takes it back. */
+  pushApplied(before: ReadonlyMap<string, Schematic>): void {
+    this.undoStack.push(new Map([...before].map(([file, doc]) => [file, restore(doc)])));
+  }
+
+  /** The same for an edit already undone there: push the entry that makes it again. */
+  pushUndone(after: ReadonlyMap<string, Schematic>): void {
+    this.redoStack.push(new Map([...after].map(([file, doc]) => [file, restore(doc)])));
+  }
+
+  clearRedo(): void {
     this.redoStack = [];
   }
 

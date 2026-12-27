@@ -506,6 +506,7 @@ import {
   gridSizesIU,
 } from '@ziroeda/common/settings/grid_settings_ui.js';
 import { PCB_CONTROL, PCB_DEFAULT_TOOLBARS } from './toolbars_pcb_editor.js';
+import { chip, showProject } from '@rocket/layout/chip.js';
 import '@ziroeda/common/widgets/shell.css';
 import { ShowAboutDialog } from '@ziroeda/common/dialog_about/AboutDialog_main.js';
 import {
@@ -518,6 +519,7 @@ import type { ProgressSnapshot } from '@ziroeda/common/widgets/progress_reporter
 import { showHotkeyList } from '@ziroeda/common/hotkeys_basic.js';
 import { ABOUT_TITLES } from '@ziroeda/common/eda_base_frame_about_titles.js';
 import { DialogShim } from '@ziroeda/common/dialog_shim.js';
+import { LvsDialog } from '@rocket/engine/LvsDialog.js';
 import { UNITS_PROVIDER } from '@ziroeda/common/units_provider.js';
 import { dispatchMenuHotkey, frameKeyBlocked } from '@ziroeda/common/tool/action_menu_hotkeys.js';
 import {
@@ -1258,6 +1260,7 @@ export function PcbEditor({
   // Unsaved-changes flag: '*' in the title while modified, Save greys when
   // clean (KiCad's IsContentModified / m_infoBar save affordance).
   const [dirty, setDirty] = useState(false);
+  useEffect(() => void (chip.unsaved = dirty), [dirty]); // [ours]
   const [error, setError] = useState<string | null>(null);
   const [visible, setVisible] = useState<ReadonlySet<string>>(
     () => new Set(enabledLayerNames(emptyBoard.k)),
@@ -1740,7 +1743,9 @@ export function PcbEditor({
   // which is what carries the choice across a reload: `COMMON_TOOLS::GridPreset`
   // takes an `int&` straight into the settings object and mutates it in place
   // (`common_tools.cpp:536`), so upstream never writes it explicitly either.
-  const [gridIU, setGridIU] = useState(() => storedPcbGridIU(pcbCfg));
+  // [ours] A chip project: decided once, before anything reads it.
+  useState(() => showProject(projectName));
+  const [gridIU, setGridIU] = useState(() => chip.profile.gridNm ?? storedPcbGridIU(pcbCfg));
   const gridIURef = useRef(gridIU);
   gridIURef.current = gridIU;
   /** {@link setGridIU}, plus the write-back that makes the choice survive. */
@@ -2767,6 +2772,7 @@ export function PcbEditor({
     library: Map<string, FOOTPRINT>;
   } | null>(null);
   const [updatePcbBusy, setUpdatePcbBusy] = useState(false);
+  const [lvsOpen, setLvsOpen] = useState(false);
   // File > Import > Netlist... (DIALOG_IMPORT_NETLIST): the path it opens on is
   // `GetLastPath( LAST_PATH_NETLIST )`, null while the dialog is closed.
   const [importNetlistName, setImportNetlistName] = useState<string | null>(null);
@@ -4127,6 +4133,10 @@ export function PcbEditor({
    * LoadFootprintWithOptionalNickname does.
    */
   const openUpdatePcb = useCallback(async (): Promise<void> => {
+    if (chip.on) {
+      setLvsOpen(true);
+      return;
+    }
     setUpdatePcbError(null);
     const files = projectFilesNow();
 
@@ -4483,7 +4493,9 @@ export function PcbEditor({
   // `GetBoardBoundingBox` fallback it ports. Before it, an empty board's null
   // scene box returned here and the button did nothing.
   const zoomToFitImpl = useCallback(
-    (fitType: 'all' | 'objects') => {
+    (asked: 'all' | 'objects') => {
+      // [ours] A chip is a few micrometres and has no page: every fit is a fit to its shapes.
+      const fitType = chip.on ? 'objects' : asked;
       const box = pcbZoomFitBox(boardItemsBox(), {
         paper: (() => {
           const page = frameRef.current?.GetBoard()?.GetPageSettings();
@@ -7090,7 +7102,11 @@ export function PcbEditor({
         }
       />
       <Toolbar
-        entries={pcbTopBar}
+        entries={chip.on ? pcbTopBar.map((entry) =>
+          typeof entry !== 'string' && 'id' in entry && entry.id === 'updatePcbFromSch'
+            ? { ...entry, title: 'Compare Layout with Schematic… (F8)' }
+            : entry
+        ) : pcbTopBar}
         orientation="horizontal"
         disabledIds={withSaveEnablement(topDisabled, dirty)}
         onActivate={onTopAction}
@@ -7366,8 +7382,10 @@ export function PcbEditor({
             showed while the canvas was still empty. The column gives the bar
             its own height and leaves everything inside the wrap positioned
             against the wrap exactly as before. */}
+        {/* RocketEDA: beside other windows the side panes would squeeze the board canvas to 0 px, and
+            a canvas of no width is never fitted, so Load PCB stayed up for good. */}
         <div
-          style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}
+          style={{ flex: 1, minWidth: 240, minHeight: 0, display: 'flex', flexDirection: 'column' }}
         >
           {readOnlyNotice}
           {frameInfoBar !== null && (
@@ -8124,6 +8142,15 @@ export function PcbEditor({
         label={jobProgress?.snap ?? null}
         onCancel={() => jobReporterRef.current?.Cancel()}
       />
+      {lvsOpen && chip.on && (
+        <LvsDialog
+          key={chip.gds}
+          gds={chip.gds}
+          unsaved={dirty}
+          onClose={() => setLvsOpen(false)}
+          onStatus={(status) => frameRef.current?.SetMsgPanel('LVS', status)}
+        />
+      )}
       {updatePcbError && (
         <DialogShim
           title="Update PCB from Schematic"

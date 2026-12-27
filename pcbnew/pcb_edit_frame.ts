@@ -3848,8 +3848,7 @@ export const DEFAULT_TOGGLES: ReadonlySet<string> = new Set([
   'crosshairSmall',
   'lineModeFree',
   'zoneDisplayFilled',
-  'showLayersManager',
-  'showProperties',
+  // RocketEDA: the side panes start closed (View > Panels).
 ]);
 
 /**

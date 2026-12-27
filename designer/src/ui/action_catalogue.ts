@@ -1352,6 +1352,11 @@ export const ACTION_CATALOGUE: readonly CatalogueAction[] = [
     icon: 'table',
   },
   {
+    name: 'eeschema.InteractiveDrawing.placePlot',
+    label: 'Place Plot',
+    icon: 'simulator',
+  },
+  {
     name: 'eeschema.InteractiveDrawing.drawTextBox',
     label: 'Draw Text Boxes',
     icon: 'add_textbox',
@@ -4256,6 +4261,7 @@ const OUR_ID_BY_ACTION: Readonly<Record<string, string>> = {
   'eeschema.InteractiveDrawing.drawSheet': 'drawSheet',
   'eeschema.InteractiveDrawing.drawTable': 'table',
   'eeschema.InteractiveDrawing.drawTextBox': 'textBox',
+  'eeschema.InteractiveDrawing.placePlot': 'placePlot',
   'eeschema.InteractiveDrawing.placeBusWireEntry': 'busEntry',
   'eeschema.InteractiveDrawing.placeClassLabel': 'placeClassLabel',
   'eeschema.InteractiveDrawing.placeGlobalLabel': 'placeGlobalLabel',

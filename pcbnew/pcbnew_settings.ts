@@ -99,8 +99,8 @@ export class AUI_PANELS {
   search_panel_height = -1;
   search_panel_width = -1;
   search_panel_dock_direction = 3;
-  show_layer_manager = true;
-  show_properties = true;
+  show_layer_manager = false; // RocketEDA: side panes start closed (View > Panels)
+  show_properties = false;
   show_search = false;
   show_net_inspector = false;
   design_blocks_show = false;

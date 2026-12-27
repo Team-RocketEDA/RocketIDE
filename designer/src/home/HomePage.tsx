@@ -237,6 +237,7 @@ export function HomePage({
   onOpenDrawingSheetEditor,
   onOpenImageConverter,
   onOpenGerberViewer,
+  onOpenRocket,
   initialFiles,
   activePro,
   activeDemo,
@@ -293,6 +294,8 @@ export function HomePage({
    *  `file` is a gerber, gerber job or drill file to load straight away -
    *  KICAD_MANAGER_ACTIONS::viewGerbers, which upstream runs with the file. */
   onOpenGerberViewer?: (file?: PickedHomeFile) => void;
+  /** RocketEDA's own windows. */
+  onOpenRocket?: (kind: 'iclayout' | 'code') => void;
   /**
    * Which project is open, as its local key, or null when none is.
    *
@@ -2531,7 +2534,9 @@ export function HomePage({
                 // without a project is refuse - see show_player.ts - not go grey.
                 const tip = tooltipFor(t.tip, t.hotkey);
                 const launch =
-                  t.id === 'pcb'
+                  t.id === 'iclayout' || t.id === 'code'
+                    ? (): void => onOpenRocket?.(t.id as 'iclayout' | 'code')
+                    : t.id === 'pcb'
                     ? launchPcb
                     : t.id === 'symbols'
                       ? (): void => onOpenSymbolEditor?.(picked ?? undefined)

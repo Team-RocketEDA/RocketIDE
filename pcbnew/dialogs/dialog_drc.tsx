@@ -48,6 +48,7 @@ import { DRC_ITEM, DRC_ITEMS_PROVIDER, PCB_DRC_CODE } from '../drc/drc_item.js';
 import { DRC_REPORT } from '../drc/drc_report.js';
 import { PAD } from '../pad.js';
 import { PCB_MARKER } from '../pcb_marker.js';
+import { chip, drc, markers, statusLine } from '@rocket/layout/chip.js';
 import { PCB_TRACK } from '../pcb_track.js';
 import { ZONE } from '../zone.js';
 import { PCB_ACTIONS } from '../tools/pcb_actions.js';
@@ -473,7 +474,35 @@ export class DIALOG_DRC extends PROGRESS_REPORTER_BASE {
     return false;
   }
 
+  // [ours] A chip project's rules are the process's, run by the engine; its answer fills this dialog.
+  private runChipDrc(): void {
+    this.deleteAllMarkers(true);
+    this.Raise();
+    this.m_runningResultsBook = 0;
+    this.m_messages = [];
+    this.m_running = true;
+    this.m_cancelled = false;
+    this.m_okEnabled = false;
+    this.m_drcStartTime = performance.now();
+    this.m_statusText = 'Running the engine\u2019s DRC...';
+    this.notify();
+    void drc().then((answer) => {
+      const board = this.m_frame.GetBoard()!;
+      for (const found of markers(answer)) {
+        const layer = [0, 4, 6, 8, 10, 2].find((id) => found.layer && board.GetLayerName(id).startsWith(found.layer));
+        const item = DRC_ITEM.Create(PCB_DRC_CODE.DRCE_GENERIC_ERROR)!;
+        item.SetErrorMessage(found.text);
+        board.Add(new PCB_MARKER(item, { x: found.x, y: found.y }, layer ?? 0));
+      }
+      this.UpdateData();
+      this.finishRun();
+      this.m_statusText = `${statusLine(answer)}. ${this.m_statusText}`;
+      this.notify();
+    });
+  }
+
   OnRunDRCClick(): void {
+    if (chip.on) return this.runChipDrc();
     const toolMgr = this.m_frame.GetToolManager()!;
     const drcTool = toolMgr.GetTool(DRC_TOOL)!;
     const zoneFillerTool = toolMgr.FindTool(

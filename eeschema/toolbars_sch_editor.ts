@@ -194,6 +194,7 @@ export const RIGHT_TOOLBAR: ToolEntry[] = [
   // triangle KiCad never draws.
   { id: 'placeText', icon: 'text' },
   { id: 'textBox', icon: 'textBox' },
+  { id: 'placePlot', icon: 'simulator' },
   { id: 'table', icon: 'table' },
   { id: 'rectangle', icon: 'rectangle' },
   { id: 'circle', icon: 'circle' },
@@ -232,6 +233,7 @@ export const GAL_TOOLBAR_ACTIONS: Readonly<Record<string, TOOL_ACTION>> = {
   circle: SCH_ACTIONS.drawCircle,
   rectangle: SCH_ACTIONS.drawRectangle,
   textBox: SCH_ACTIONS.drawTextBox,
+  placePlot: SCH_ACTIONS.placePlot,
   table: SCH_ACTIONS.drawTable,
   busEntry: SCH_ACTIONS.placeBusWireEntry,
   junction: SCH_ACTIONS.placeJunction,

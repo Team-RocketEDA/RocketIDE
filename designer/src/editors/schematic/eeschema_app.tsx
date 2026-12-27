@@ -131,6 +131,8 @@ const registerAiScriptApi = (api: SchScriptApi) => {
   const offAi = registerAiBridge(schBridge(api));
   // The Learn guide reads the same frame: what is on the sheet and which tool is on.
   const offLearn = registerLearnSch(api);
+  // RocketEDA: the Code window keeps the block's pins in step with its Verilog through this.
+  (globalThis as { __rocketedaSch?: SchScriptApi }).__rocketedaSch = api;
   return () => {
     offAi();
     offLearn();

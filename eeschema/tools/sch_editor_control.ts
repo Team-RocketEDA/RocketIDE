@@ -2310,7 +2310,11 @@ export class SCH_EDITOR_CONTROL extends SCH_TOOL_BASE<SCH_EDIT_FRAME> {
   Undo(_aEvent: TOOL_EVENT): number {
     if (!this.m_frame) return 0; // wxCHECK
 
-    if (this.m_frame.GetUndoCommandCount() <= 0) return 0;
+    if (this.m_frame.GetUndoCommandCount() <= 0) {
+      // An edit made as a record command (the chat's) is on the window's history, not here.
+      globalThis.window?.dispatchEvent(new CustomEvent('ze:sch-window-undo'));
+      return 0;
+    }
 
     // Inform tools that undo command was issued
     this.m_toolMgr!.ProcessEvent(new TOOL_EVENT(TC_MESSAGE, TA_UNDO_REDO_PRE, AS_GLOBAL));
@@ -2337,7 +2341,10 @@ export class SCH_EDITOR_CONTROL extends SCH_TOOL_BASE<SCH_EDIT_FRAME> {
   Redo(_aEvent: TOOL_EVENT): number {
     if (!this.m_frame) return 0; // wxCHECK
 
-    if (this.m_frame.GetRedoCommandCount() === 0) return 0;
+    if (this.m_frame.GetRedoCommandCount() <= 0) {
+      globalThis.window?.dispatchEvent(new CustomEvent('ze:sch-window-redo'));
+      return 0;
+    }
 
     // Inform tools that undo command was issued
     this.m_toolMgr!.ProcessEvent(new TOOL_EVENT(TC_MESSAGE, TA_UNDO_REDO_PRE, AS_GLOBAL));

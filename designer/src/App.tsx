@@ -27,6 +27,8 @@ import type { SYMBOL_EDITOR_REQUEST } from '@ziroeda/eeschema/symbol_editor/symb
 import { HomePage } from './home/HomePage.js';
 import type { PickedFile } from '@ziroeda/eeschema/sch_edit_frame_ui.js';
 import { placeEditorFiles } from './home/editor_files.js';
+// [rocket]
+import { beforeSave } from '@rocket/disk.js';
 import { cloudRetryDelay } from './cloud/push_retry.js';
 import { EMPTY_PCB } from './home/new_project.js';
 import { DisplayErrorMessage, IsOK } from '@ziroeda/common/confirm.js';
@@ -123,6 +125,8 @@ import { LIBRARY_TABLE_TYPE } from '@ziroeda/common/libraries/library_table.js';
 import { mountUserLibraryTables } from './prefs/user_library_tables.js';
 import { warmLibraryIndexes } from './libraryHosts.js';
 import '@ziroeda/common/widgets/shell.css';
+import { onOpenRequest } from '@rocket/windows.js';
+import { noteChange, saveToDisk } from '@rocket/disk.js';
 import { isBinaryBytes } from './home/files.js';
 import { isToolingPath } from './home/project_picker.js';
 import { _ } from '@ziroeda/wx/translation.js';
@@ -176,6 +180,10 @@ const SymbolEditor = lazy(() =>
     default: m.SymbolEditorMount,
   })),
 );
+/** RocketEDA's windows (app/ziro/src). */
+const IcLayoutWindow = lazy(() => import('@rocket/iclayout/IcLayoutWindow.js'));
+const CodeWindow = lazy(() => import('@rocket/code/CodeWindow.js'));
+const PlotsWindow = lazy(() => import('@rocket/plot/PlotsWindow.js'));
 const LibraryTableHost = lazy(() =>
   import('./widgets/library_table_host.js').then((m) => ({ default: m.LibraryTableHost })),
 );
@@ -585,6 +593,9 @@ export function App(): JSX.Element {
     | 'symviewer'
     | 'simulator'
     | '3d'
+    | 'iclayout'
+    | 'code'
+    | 'plots'
   >('home');
   /**
    * The address bar, and the open project's identity -- the two halves of
@@ -647,6 +658,9 @@ export function App(): JSX.Element {
   /** Open a project: replace the file set, drop the previous one's edits, and
    *  tell the editors this is an open and not just a state change. */
   const openProjectFiles = useCallback((files: PickedFile[] | null) => {
+    // [rocket] going to another project: what the editors hold goes to this one first
+    const held = projectFilesRef.current;
+    if (held && (!files || projectNameOf(files) !== projectNameOf(held))) void flushSavesRef.current();
     liveEdits.current.clear();
     // "Simulator must be closed before loading another schematic" (files-io.cpp:1711)
     closeSimulatorRef.current();
@@ -791,6 +805,9 @@ export function App(): JSX.Element {
   const [fpvMounted, setFpvMounted] = useState(false);
   const [symvMounted, setSymvMounted] = useState(false);
   const [simMounted, setSimMounted] = useState(false);
+  const [icMounted, setIcMounted] = useState(false);
+  const [codeMounted, setCodeMounted] = useState(false);
+  const [plotsMounted, setPlotsMounted] = useState(false);
   /** The simulator while it is open: its window closes through `SIMULATOR_FRAME::Close()`. */
   const simFrameRef = useRef<SIMULATOR_FRAME | null>(null);
   /**
@@ -915,6 +932,9 @@ export function App(): JSX.Element {
     else if (v === 'fpviewer') setFpvMounted(true);
     else if (v === 'symviewer') setSymvMounted(true);
     else if (v === 'simulator') setSimMounted(true);
+    else if (v === 'iclayout') setIcMounted(true);
+    else if (v === 'code') setCodeMounted(true);
+    else if (v === 'plots') setPlotsMounted(true);
     // The 3D viewer is the board editor's child: building it is opening it over that frame.
     else if (v === '3d') {
       setPcbMounted(true);
@@ -1277,7 +1297,7 @@ export function App(): JSX.Element {
         ? 'home'
         : opener === '3d'
           ? 'pcb'
-          : opener === 'simulator'
+          : opener === 'simulator' || opener === 'iclayout' || opener === 'code' || opener === 'plots'
             ? 'schematic'
             : opener;
     saveSession({ view: restorable, startFile });
@@ -1402,6 +1422,7 @@ export function App(): JSX.Element {
         const full = f.name;
         if (f.added) added.push({ name: full, text: f.text });
         pendingWrite.current.set(full, enc.encode(f.text));
+        noteChange(full, f.text, projectNameOf(cur));
         // The in-memory project learns about the edit at the same moment the
         // write queue does. Anything that re-reads the project — the home tree,
         // a reopen, an editor remounting — then sees the work rather than the
@@ -1473,6 +1494,8 @@ export function App(): JSX.Element {
       }
     }
   }, []);
+  // [rocket] a Save is recorded after the editors have reported what they hold: theirs come up to 1 s late
+  useEffect(() => beforeSave(flushEditors), [flushEditors]);
   /**
    * Every editor's latest work into the store, now. Settles once it is written, which a Git
    * pull, commit or branch switch waits on: they read the project from the store, and an edit
@@ -1530,6 +1553,7 @@ export function App(): JSX.Element {
    *    `kind: 'autosave'`, and that is a separate decision.
    */
   const saveProjectFiles = useCallback(async (files: PickedFile[]): Promise<void> => {
+    saveToDisk(files, projectFilesRef.current ? projectNameOf(projectFilesRef.current) : '');
     const cur = projectFilesRef.current;
     if (!cur || files.length === 0 || !storageAvailable()) return;
     try {
@@ -1632,6 +1656,7 @@ export function App(): JSX.Element {
   );
 
   const persistFilesNow = useCallback((files: PickedFile[]) => {
+    saveToDisk(files, projectFilesRef.current ? projectNameOf(projectFilesRef.current) : '');
     const cur = projectFilesRef.current;
     if (!cur || files.length === 0 || !storageAvailable()) return;
     void (async () => {
@@ -1768,8 +1793,25 @@ export function App(): JSX.Element {
   // KiCad shows "<project>, <Editor>" in the window title; we put it in the
   // menu bar. With several projects in a folder, it names the active one.
   const projectName = activeBase || folderName;
+  // [rocket] the schematic and board frames belong to one project, as KiCad closes its editors when
+  // another is opened: a kept one reported and saved the old project's files into the new one.
+  const heldProject = projectFiles ? projectNameOf(projectFiles) : '';
   /** The project the manager shows before any editor has opened it (the Learn guide reads it). */
   const [homeProject, setHomeProject] = useState<string | null>(null);
+  // [rocket] another project opened in the manager: the editors behind it take its files, as KiCad's
+  // editors close with their project. A dock click then shows this project, not the last one.
+  useEffect(() => {
+    const held = projectFilesRef.current;
+    if (view !== 'home' || !homeProject || !held || projectNameOf(held) === homeProject) return;
+    void (async () => {
+      const there = (await listProjects()).find((p) => p.name === homeProject);
+      const loaded = there ? await loadProject(there.id) : null;
+      if (!there || !loaded) return;
+      setStartFile(null);
+      openProjectFiles(openedFromStored(loaded.files));
+      setOpenUid((await cloudIdentityOf(there.id))?.uid ?? null);
+    })();
+  }, [view, homeProject, openProjectFiles]);
 
   /**
    * Which editor to announce to other people on this project.
@@ -2104,6 +2146,20 @@ export function App(): JSX.Element {
       } else if (view === 'home' && active) setView(active);
     },
     [view, pickedWindows, openWindows, mountFor],
+  );
+  // One window asking for another (app/ziro/src/windows.ts): a block opening its source beside it.
+  useEffect(
+    () =>
+      onOpenRequest(({ kind, beside }) => {
+        mountFor(kind);
+        if (beside && beside !== kind) {
+          mountFor(beside);
+          setOpenWindows((o) => [...o, ...[beside, kind].filter((k) => !o.includes(k))]);
+          setWindowLayout({ mode: 'columns', tiles: [beside, kind], split: [0.5] });
+        }
+        setView(kind);
+      }),
+    [mountFor],
   );
   /** Whether \a aKind is on screen: the frame in front, or one of the tiles beside it. */
   const onScreen = (aKind: WindowKind): boolean => isOnScreen(windowLayout, view, aKind);
@@ -2529,6 +2585,10 @@ export function App(): JSX.Element {
           setImgMounted(true);
           setView('image');
         }}
+        onOpenRocket={(kind) => {
+          mountFor(kind);
+          setView(kind);
+        }}
         onOpenGerberViewer={(file) => {
           setGbMounted(true);
           setView('gerber');
@@ -2597,7 +2657,7 @@ export function App(): JSX.Element {
       )}
       {schMounted && (
         <div {...frameSlot('schematic')}>
-          <Frozen shown={onScreen('schematic')}>
+          <Frozen key={heldProject} shown={onScreen('schematic')}>
             <Suspense fallback={frameLoading('Schematic Editor')}>
               <SchematicEditor
                 onExitToHome={goHome}
@@ -2659,7 +2719,7 @@ export function App(): JSX.Element {
       )}
       {pcbMounted && (
         <div {...frameSlot('pcb')}>
-          <Frozen shown={pcbLive}>
+          <Frozen key={heldProject} shown={pcbLive}>
             <Suspense fallback={frameLoading(_('PCB Editor'))}>
               <PcbEditorMount
                 fileName={pcbBasename(boardFile.name)}
@@ -2856,6 +2916,27 @@ export function App(): JSX.Element {
               />
             </Suspense>
           </Frozen>
+        </div>
+      )}
+      {icMounted && (
+        <div {...frameSlot('iclayout')}>
+          <Suspense fallback={frameLoading('IC Layout')}>
+            <IcLayoutWindow active={onScreen('iclayout')} />
+          </Suspense>
+        </div>
+      )}
+      {plotsMounted && (
+        <div {...frameSlot('plots')}>
+          <Suspense fallback={frameLoading('Plots')}>
+            <PlotsWindow active={onScreen('plots')} />
+          </Suspense>
+        </div>
+      )}
+      {codeMounted && (
+        <div {...frameSlot('code')}>
+          <Suspense fallback={frameLoading('Code Editor')}>
+            <CodeWindow active={onScreen('code')} />
+          </Suspense>
         </div>
       )}
       {simMounted && (

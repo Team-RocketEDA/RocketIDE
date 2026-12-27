@@ -13,6 +13,7 @@
 import type { JSX } from 'react';
 import { svgUrl } from '@ziroeda/bitmaps_png';
 import { _HKI } from '@ziroeda/include/i18n_utility.js';
+import { ROCKET_ICONS, ROCKET_TILES } from '@rocket/windows.js';
 
 // KiCad's own dark-theme icons (GPL), vendored under assets/.
 const tileUrl = (id: string): string | undefined => svgUrl('launcher', id);
@@ -89,6 +90,7 @@ export const TILES: Tile[] = [
     tip: _HKI('Edit drawing sheet borders and title block'),
     hotkey: 'Ctrl+Y',
   },
+  ...ROCKET_TILES,
   // Upstream's 9th launcher, showPluginManager, is deliberately absent: the
   // plugin/content manager still needs a lot of work and ships after the
   // web-app launch. It was here greyed out with a "coming soon" badge, which
@@ -145,6 +147,6 @@ export const MGR_TOOLS: (MgrTool | 'sep')[] = [
 ];
 
 export const tileIcon = (id: string): JSX.Element => {
-  const url = tileUrl(id);
+  const url = ROCKET_ICONS[id] ?? tileUrl(id);
   return url ? <img src={url} alt="" /> : <span style={{ width: 44, height: 44 }} />;
 };
