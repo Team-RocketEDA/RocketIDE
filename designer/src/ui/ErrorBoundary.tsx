@@ -76,8 +76,8 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="ze-crash-card">
           <h1 className="ze-crash-title">
             {updated
-              ? _('A new version of ZiroEDA is available')
-              : _('ZiroEDA hit an unexpected error')}
+              ? _('A new version of RocketEDA is available')
+              : _('RocketEDA hit an unexpected error')}
           </h1>
 
           {snap ? (

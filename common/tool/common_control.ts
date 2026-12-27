@@ -41,13 +41,13 @@ import { _ } from '@ziroeda/wx/translation.js';
 import { wxFormat } from '@ziroeda/wx/wxstring.js';
 
 /** `URL_GET_INVOLVED`. */
-export const URL_GET_INVOLVED = 'https://github.com/ZiroEDA/ziro-designer';
+export const URL_GET_INVOLVED = 'https://github.com/Team-RocketEDA/RocketIDE';
 /** `URL_DONATE`: KiCad's own page. No menu row runs ACTIONS::donate here. */
 export const URL_DONATE = 'https://go.kicad.org/app-donate';
 /** `URL_DOCUMENTATION`: the handbook ACTIONS::help opens. */
-export const URL_DOCUMENTATION = 'https://docs.ziroeda.com/';
+export const URL_DOCUMENTATION = 'https://github.com/Team-RocketEDA/RocketIDE#readme';
 /** The page ACTIONS::gettingStarted opens in a build with no guide of its own. */
-export const URL_GETTING_STARTED = 'https://docs.ziroeda.com/getting-started';
+export const URL_GETTING_STARTED = 'https://github.com/Team-RocketEDA/RocketIDE#readme';
 
 /** How to open the guide inside the editors, registered by the app when its build has one. */
 let s_openGuide: (() => void) | null = null;
@@ -63,7 +63,7 @@ export function openGuide(): boolean {
 }
 
 /** Where ACTIONS::reportBug files an issue. */
-export const REPORT_BUG_URL = 'https://github.com/ZiroEDA/ziro-designer/issues';
+export const REPORT_BUG_URL = 'https://github.com/Team-RocketEDA/RocketIDE/issues';
 
 /**
  * Handle actions that are shared between different applications

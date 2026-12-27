@@ -1,8 +1,1 @@
-<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-  <!-- ZiroEDA's mark. Kept as one file so the browser tab, the manager's title
-       bar and every launcher's home link draw the same thing; the React copy is
-       ui/ZiroLogo.tsx and the two must not drift. -->
-  <circle cx="50" cy="50" r="45" fill="#18181b" stroke="#ffffff" stroke-width="4" />
-  <path d="M 15 70 A 40 40 0 0 0 50 89" stroke="#14b8a6" stroke-width="5" stroke-linecap="round" fill="none" />
-  <path d="M 35 35 H 65 L 35 65 H 65" stroke="#ffffff" stroke-width="8" stroke-linecap="square" stroke-linejoin="round" fill="none" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img"><title>RocketIDE</title><rect width="64" height="64" rx="15" fill="#ee6a4c"/><path d="M32 8.5c6.4 5.2 9.2 12.6 9.2 21.6V46H22.8V30.1c0-9 2.8-16.4 9.2-21.6z" fill="#ffffff"/><circle cx="32" cy="27" r="4.3" fill="#ee6a4c"/><path d="M22.8 36.5 15.5 45v5.2l7.3-3.2zM41.2 36.5 48.5 45v5.2l-7.3-3.2z" fill="#ffffff"/><path d="M17.8 23.5h5M17.8 30h5M41.2 23.5h5M41.2 30h5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/><path d="M27.6 49h8.8L32 57.5z" fill="#ffd3c6"/></svg>

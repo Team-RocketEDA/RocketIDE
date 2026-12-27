@@ -104,7 +104,7 @@ export function AuthGate({ children }: { children: ReactNode }): JSX.Element {
   if (g.view === 'splash') {
     return (
       <div className="ze-auth">
-        <div className="ze-auth-splash">ZiroEDA...</div>
+        <div className="ze-auth-splash">RocketEDA...</div>
       </div>
     );
   }

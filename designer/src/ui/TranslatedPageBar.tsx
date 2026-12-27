@@ -56,7 +56,7 @@ export function TranslatedPageBar({
     <Infobar
       className="ze-translated-page-bar"
       icon="information"
-      message={wxFormat(_('ZiroEDA has its own %s translation.'), offer.label)}
+      message={wxFormat(_('RocketEDA has its own %s translation.'), offer.label)}
       actionLabel={wxFormat(_('Switch to %s'), offer.label)}
       onAction={() => {
         NoteUsage('translate_bar', { action: 'switch', lang: catalog });

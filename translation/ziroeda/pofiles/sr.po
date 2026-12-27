@@ -133,8 +133,8 @@ msgid "%s are forbidden in layer names."
 msgstr ""
 
 #: common/widgets/widget_hotkey_list.tsx:243
-msgid "%s belongs to the browser and cannot be intercepted by a page. It reaches ZiroEDA only in fullscreen."
-msgstr "%s припада прегледачу и страница га не може пресрести. До ZiroEDA стиже само у режиму преко цијелог екрана."
+msgid "%s belongs to the browser and cannot be intercepted by a page. It reaches RocketEDA only in fullscreen."
+msgstr "%s припада прегледачу и страница га не може пресрести. До RocketEDA стиже само у режиму преко цијелог екрана."
 
 #: pcbnew/drc/drc_test_provider_library_parity.ts:408
 msgid "%s chamfered corner sizes differ on layer %s."
@@ -1233,8 +1233,8 @@ msgid "A new code is on its way. Use the newest email: it replaces the code befo
 msgstr "Нови кôд је на путу. Користите најновију поруку: она замјењује претходни кôд."
 
 #: designer/src/App.tsx:1716
-msgid "A new version of ZiroEDA is available."
-msgstr "Доступна је нова верзија програма ZiroEDA."
+msgid "A new version of RocketEDA is available."
+msgstr "Доступна је нова верзија програма RocketEDA."
 
 #: eeschema/erc/erc_item.ts:328 eeschema/erc/erc_settings.ts:191
 msgid "A pin with a \"no connection\" flag is connected"
@@ -24878,16 +24878,16 @@ msgid "Zip file '%s' cannot be opened."
 msgstr ""
 
 #: designer/src/ui/ErrorBoundary.tsx:63
-msgid "ZiroEDA hit an unexpected error"
-msgstr "ZiroEDA је наишао на неочекивану грешку"
+msgid "RocketEDA hit an unexpected error"
+msgstr "RocketEDA је наишао на неочекивану грешку"
 
 #: designer/src/mobile/DesktopGate.tsx:51
-msgid "ZiroEDA is a full EDA suite, schematic capture, PCB layout and 3D preview. It's built for a mouse, a keyboard and room to work, so there's no phone version yet."
-msgstr "ZiroEDA је комплетан EDA пакет: унос шема, пројектовање плоча и 3D преглед. Направљен је за миш, тастатуру и простор за рад, па још нема верзије за телефон."
+msgid "RocketEDA is a full EDA suite, schematic capture, PCB layout and 3D preview. It's built for a mouse, a keyboard and room to work, so there's no phone version yet."
+msgstr "RocketEDA је комплетан EDA пакет: унос шема, пројектовање плоча и 3D преглед. Направљен је за миш, тастатуру и простор за рад, па још нема верзије за телефон."
 
 #: designer/src/mobile/DesktopGate.tsx:48
-msgid "ZiroEDA needs a bigger screen"
-msgstr "ZiroEDA захтијева већи екран"
+msgid "RocketEDA needs a bigger screen"
+msgstr "RocketEDA захтијева већи екран"
 
 #: designer/src/support/ChatWidget.tsx:288
 msgid "ZiroEDA support chat"

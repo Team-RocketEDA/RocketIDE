@@ -241,7 +241,7 @@ export function WidgetHotkeyList({
                             isBrowserReserved(e.keys)
                               ? wxFormat(
                                   _(
-                                    '%s belongs to the browser and cannot be intercepted by a page. It reaches ZiroEDA only in fullscreen.',
+                                    '%s belongs to the browser and cannot be intercepted by a page. It reaches RocketEDA only in fullscreen.',
                                   ),
                                   e.keys,
                                 )

@@ -5142,7 +5142,7 @@ export function SchematicEditor({
       else if (id === 'close') onExitToHome();
       // ACTIONS::help — "Open product documentation in a web browser".
       else if (id === 'help')
-        window.open('https://docs.ziroeda.com', '_blank', 'noopener,noreferrer');
+        window.open('https://github.com/Team-RocketEDA/RocketIDE#readme', '_blank', 'noopener,noreferrer');
       // Tools > Project Manager. One page here, so it lands where Close does.
       else if (id === 'showProjectManager') onExitToHome();
       else if (id === 'find') runLiveAction(ACTIONS.find);

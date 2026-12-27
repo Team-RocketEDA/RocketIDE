@@ -60,8 +60,8 @@ msgid "%s (gap %s)"
 msgstr "%s (avstand %s)"
 
 #: common/widgets/widget_hotkey_list.tsx:243
-msgid "%s belongs to the browser and cannot be intercepted by a page. It reaches ZiroEDA only in fullscreen."
-msgstr "%s tilhører nettleseren og kan ikke fanges opp av en side. Det når bare ZiroEDA i fullskjerm."
+msgid "%s belongs to the browser and cannot be intercepted by a page. It reaches RocketEDA only in fullscreen."
+msgstr "%s tilhører nettleseren og kan ikke fanges opp av en side. Det når bare RocketEDA i fullskjerm."
 
 #: eeschema/dialogs/dialog_table_properties_base.tsx:123 pcbnew/board_stackup_manager/panel_board_stackup.tsx:913
 msgid "%s color"
@@ -260,8 +260,8 @@ msgid "A new code is on its way. Use the newest email: it replaces the code befo
 msgstr "En ny kode er på vei. Bruk den nyeste e-posten: den erstatter koden før den."
 
 #: designer/src/App.tsx:1716
-msgid "A new version of ZiroEDA is available."
-msgstr "En ny versjon av ZiroEDA er tilgjengelig."
+msgid "A new version of RocketEDA is available."
+msgstr "En ny versjon av RocketEDA er tilgjengelig."
 
 #: designer/src/editors/calculator/panels/panel_galvanic_corrosion.tsx:103
 msgid "A positive number indicates that the row is anodic (-) and the column is cathodic (+), cold and warm coloring hues also indicate rows' potential."
@@ -4268,16 +4268,16 @@ msgid "Zin:"
 msgstr "Zin:"
 
 #: designer/src/ui/ErrorBoundary.tsx:63
-msgid "ZiroEDA hit an unexpected error"
-msgstr "ZiroEDA støtte på en uventet feil"
+msgid "RocketEDA hit an unexpected error"
+msgstr "RocketEDA støtte på en uventet feil"
 
 #: designer/src/mobile/DesktopGate.tsx:51
-msgid "ZiroEDA is a full EDA suite, schematic capture, PCB layout and 3D preview. It's built for a mouse, a keyboard and room to work, so there's no phone version yet."
-msgstr "ZiroEDA er en komplett EDA-pakke med skjemategning, kretskortlayout og 3D-forhåndsvisning. Den er bygget for mus, tastatur og arbeidsplass, så det finnes ingen mobilversjon ennå."
+msgid "RocketEDA is a full EDA suite, schematic capture, PCB layout and 3D preview. It's built for a mouse, a keyboard and room to work, so there's no phone version yet."
+msgstr "RocketEDA er en komplett EDA-pakke med skjemategning, kretskortlayout og 3D-forhåndsvisning. Den er bygget for mus, tastatur og arbeidsplass, så det finnes ingen mobilversjon ennå."
 
 #: designer/src/mobile/DesktopGate.tsx:48
-msgid "ZiroEDA needs a bigger screen"
-msgstr "ZiroEDA trenger en større skjerm"
+msgid "RocketEDA needs a bigger screen"
+msgstr "RocketEDA trenger en større skjerm"
 
 #: designer/src/support/ChatWidget.tsx:288
 msgid "ZiroEDA support chat"

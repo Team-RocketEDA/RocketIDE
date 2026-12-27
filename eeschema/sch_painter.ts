@@ -4479,7 +4479,7 @@ export function drawingSheetItems(
     fileName: sch.fileName ?? '',
     ...(opts.sheetName !== undefined ? { sheetName: opts.sheetName } : {}),
     sheetPath: opts.sheetPath ?? '/',
-    appVersion: 'ZiroEDA',
+    appVersion: 'RocketEDA',
   };
   return layoutDrawingSheet(
     sheet ?? defaultDrawingSheet(),

@@ -132,7 +132,7 @@ export class SIMULATOR_FRAME extends KIWAY_PLAYER {
   ) {
     super(FRAME_T.FRAME_SIMULATOR, unityScale, 'unscaled');
 
-    this.m_aboutTitle = _('ZiroEDA Schematic Editor');
+    this.m_aboutTitle = _('RocketEDA Schematic Editor');
     this.SetKiway(m_schematicFrame.Kiway());
 
     this.m_ui = new SIMULATOR_FRAME_UI(

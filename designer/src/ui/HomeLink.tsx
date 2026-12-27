@@ -24,7 +24,7 @@ export function HomeLink({ onClick }: { onClick?: () => void }): JSX.Element {
       title={onClick ? _('Back to project manager') : undefined}
     >
       <ZiroLogo />
-      <span>ZiroEDA</span>
+      <span>RocketEDA</span>
     </div>
   );
 }

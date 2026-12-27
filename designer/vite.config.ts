@@ -136,8 +136,8 @@ export default defineConfig({
       // no CSP nonce and we want the register call to stay out of the entry.
       injectRegister: 'script-defer',
       manifest: {
-        name: 'ZiroEDA',
-        short_name: 'ZiroEDA',
+        name: 'RocketEDA',
+        short_name: 'RocketEDA',
         description: 'Browser-native, KiCad-compatible schematic and PCB design.',
         start_url: '/',
         display: 'standalone',

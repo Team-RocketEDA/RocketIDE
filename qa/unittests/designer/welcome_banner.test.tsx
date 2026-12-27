@@ -114,7 +114,7 @@ describe('the Help menu', () => {
   const menu = () => standardHelpMenu({ showHotkeys: () => {}, showAbout: () => {} }).items;
   const start = () =>
     menu()
-      .find((i) => i.label === 'Getting Started with ZiroEDA')
+      .find((i) => i.label === 'Getting Started with RocketEDA')
       ?.action?.();
 
   it('has one row for beginners: Getting Started opens the guide', () => {

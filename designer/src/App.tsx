@@ -1986,7 +1986,7 @@ export function App(): JSX.Element {
     updateReady && !updateClosed ? (
       <Infobar
         icon="information"
-        message={_('A new version of ZiroEDA is available.')}
+        message={_('A new version of RocketEDA is available.')}
         actionLabel={_('Reload Now')}
         onAction={() => reloadOntoNewBuild(reloadPage)}
         closable

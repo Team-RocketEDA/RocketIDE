@@ -60,8 +60,8 @@ msgid "%s %s of %s on %s"
 msgstr "%4$s의 %3$s에 대한 %1$s %2$s"
 
 #: common/widgets/widget_hotkey_list.tsx:243
-msgid "%s belongs to the browser and cannot be intercepted by a page. It reaches ZiroEDA only in fullscreen."
-msgstr "%s은(는) 브라우저가 사용하므로 페이지에서 가로챌 수 없습니다. 전체 화면에서만 ZiroEDA에 전달됩니다."
+msgid "%s belongs to the browser and cannot be intercepted by a page. It reaches RocketEDA only in fullscreen."
+msgstr "%s은(는) 브라우저가 사용하므로 페이지에서 가로챌 수 없습니다. 전체 화면에서만 RocketEDA에 전달됩니다."
 
 #: eeschema/dialogs/dialog_table_properties_base.tsx:123 pcbnew/board_stackup_manager/panel_board_stackup.tsx:913
 msgid "%s color"
@@ -264,8 +264,8 @@ msgid "A new code is on its way. Use the newest email: it replaces the code befo
 msgstr "새 코드를 보내는 중입니다. 가장 최근 이메일을 사용하세요. 이전 코드는 무효가 됩니다."
 
 #: designer/src/App.tsx:1716
-msgid "A new version of ZiroEDA is available."
-msgstr "ZiroEDA의 새 버전을 사용할 수 있습니다."
+msgid "A new version of RocketEDA is available."
+msgstr "RocketEDA의 새 버전을 사용할 수 있습니다."
 
 #: designer/src/editors/calculator/panels/panel_galvanic_corrosion.tsx:103
 msgid "A positive number indicates that the row is anodic (-) and the column is cathodic (+), cold and warm coloring hues also indicate rows' potential."
@@ -3896,16 +3896,16 @@ msgid "Zin:"
 msgstr "Zin:"
 
 #: designer/src/ui/ErrorBoundary.tsx:63
-msgid "ZiroEDA hit an unexpected error"
-msgstr "ZiroEDA에서 예기치 않은 오류가 발생했습니다"
+msgid "RocketEDA hit an unexpected error"
+msgstr "RocketEDA에서 예기치 않은 오류가 발생했습니다"
 
 #: designer/src/mobile/DesktopGate.tsx:51
-msgid "ZiroEDA is a full EDA suite, schematic capture, PCB layout and 3D preview. It's built for a mouse, a keyboard and room to work, so there's no phone version yet."
-msgstr "ZiroEDA는 회로도 캡처, PCB 레이아웃, 3D 미리보기를 갖춘 완전한 EDA 제품군입니다. 마우스, 키보드, 넉넉한 작업 공간을 전제로 만들어졌기 때문에 아직 휴대폰 버전은 없습니다."
+msgid "RocketEDA is a full EDA suite, schematic capture, PCB layout and 3D preview. It's built for a mouse, a keyboard and room to work, so there's no phone version yet."
+msgstr "RocketEDA는 회로도 캡처, PCB 레이아웃, 3D 미리보기를 갖춘 완전한 EDA 제품군입니다. 마우스, 키보드, 넉넉한 작업 공간을 전제로 만들어졌기 때문에 아직 휴대폰 버전은 없습니다."
 
 #: designer/src/mobile/DesktopGate.tsx:48
-msgid "ZiroEDA needs a bigger screen"
-msgstr "ZiroEDA에는 더 큰 화면이 필요합니다"
+msgid "RocketEDA needs a bigger screen"
+msgstr "RocketEDA에는 더 큰 화면이 필요합니다"
 
 #: designer/src/support/ChatWidget.tsx:288
 msgid "ZiroEDA support chat"
