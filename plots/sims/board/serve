@@ -55,6 +55,13 @@ RECORDED = {
 }
 
 
+NO_DECK = "No board simulation: this project has no circuit deck."
+
+
+def has_deck(design: Path, tab: str) -> bool:
+    return tab != "board" or (design / "source-board/demo.json").is_file()
+
+
 def tool(folder: Path, *command: str, env: dict[str, str] | None = None, judge: bool = False) -> None:
     done = subprocess.run(command, cwd=folder, capture_output=True, text=True, timeout=120, env=env)
     # 1 and 2 are the check scripts' own "verdict: FAIL": a result, not a broken run
@@ -263,6 +270,8 @@ def inputs(design: Path, tab: str) -> dict[str, str]:
 
 
 def run(design: Path, tab: str) -> None:
+    if not has_deck(design, tab):
+        return
     with LOCK:
         started = time.monotonic()
         record: dict[str, object] = {
@@ -301,6 +310,8 @@ def stale(design: Path, tab: str, record: dict[str, object]) -> list[str]:
 
 def note(design: Path, tab: str) -> str:
     """What a person approving should know about this tab's results."""
+    if not has_deck(design, tab):
+        return NO_DECK
     try:
         record = json.loads((design / f"sims/{tab}.json").read_text())
     except (OSError, ValueError):
@@ -319,7 +330,8 @@ def current(results: Path) -> bool:
 
 def start_first_runs(design: Path) -> threading.Thread:
     """Run what has no result yet, without holding up the pages."""
-    PENDING.update(tab for tab in SOURCES if not current(design / f"sims/{tab}.json"))
+    PENDING.update(tab for tab in SOURCES
+                   if has_deck(design, tab) and not current(design / f"sims/{tab}.json"))
 
     def work() -> None:
         for tab in sorted(PENDING):
@@ -364,7 +376,9 @@ def server(design: Path, port: int) -> ThreadingHTTPServer:
             tab = self.tab()
             out = design / "sims" / f"{tab}.json"
             body = b'{"nothing": "Not run."}'
-            if tab in PENDING:
+            if not has_deck(design, tab):
+                body = json.dumps({"absent": NO_DECK}).encode()
+            elif tab in PENDING:
                 body = b'{"nothing": "Running the simulations (about half a minute)..."}'
             elif out.is_file():
                 record = json.loads(out.read_bytes())

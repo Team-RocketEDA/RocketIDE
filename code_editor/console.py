@@ -92,6 +92,8 @@ def sims() -> None:
         except (OSError, ValueError) as error:
             print(f"not run: the simulation server does not answer ({error})")
             continue
+        if results.get("absent"):
+            print(results["absent"])
         if results.get("nothing"):
             print(f"no result yet: {results['nothing']}")
         if results.get("error"):
