@@ -75,8 +75,14 @@ if [ -z "${ROCKET_PROJECT:-}" ] && { [ ! -f "$project/sky130-tt.spice" ] || grep
         echo "run: $missing (no $lib)" >&2
     fi
 fi
+# its top sheet is the project's own: the one beside its .kicad_pro
+pros=("$project"/*.kicad_pro)
+if [ ${#pros[@]} -ne 1 ] || [ ! -f "${pros[0]%.kicad_pro}.kicad_sch" ]; then
+    echo "run: $project needs one .kicad_pro with its top sheet (same name, .kicad_sch) beside it" >&2
+    exit 1
+fi
+files=(--file "${pros[0]%.kicad_pro}.kicad_sch")
 # the second project: the example board, for ZIRO's own PCB window
-files=(--file "$project/waveform_generator.kicad_sch")
 if [ -z "${ROCKET_PROJECT:-}" ]; then
     board="$repo/work/board"
     [ -d "$board" ] || cp -r "$repo/examples/board" "$board"
