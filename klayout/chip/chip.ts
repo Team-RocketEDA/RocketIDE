@@ -10,6 +10,7 @@ export const chip = {
   type: 'board' as ProjectType,
   gds: '',
   unsaved: false, // set by the editor: DRC checks the saved GDS, never what is only on screen
+  drcState: 'DRC: not checked', // the engine's last verdict, for the status bar
   get on(): boolean {
     return chip.type === 'chip';
   },
@@ -37,6 +38,13 @@ export function showProject(doc: string | undefined): void {
 }
 
 export async function drc(): Promise<Answer> {
+  const answer = await ask();
+  chip.drcState =
+    answer.verdict === 'PASS' ? 'DRC: clean' : answer.verdict === 'FAIL' ? `DRC: ${markers(answer).length} errors` : 'DRC: not checked';
+  return answer;
+}
+
+async function ask(): Promise<Answer> {
   if (chip.unsaved) return { verdict: 'ERROR', log: 'Save first: DRC checks the saved GDS, not the unsaved changes.' };
   try {
     const answer = await fetch('/engine/run', {

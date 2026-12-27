@@ -670,7 +670,7 @@ export function DialogPageSettings({
       paper: s.paper,
       fileName: '',
       sheetPath: '',
-      appVersion: 'ZiroEDA',
+      appVersion: 'RocketEDA',
       rawText: false,
     };
     const draws = layoutDrawingSheet(

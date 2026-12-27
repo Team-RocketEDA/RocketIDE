@@ -3,23 +3,18 @@
 // Copyright (C) 2026 ZiroEDA and contributors.
 /**
  * The chrome a signed-out person sees, now that an account is optional
- * (auth/explore.ts): the account button's menu, the Help menu's Support Chat
- * row, and the tooltip that has to stay on screen for the status-bar shield.
+ * (auth/explore.ts): the account button's menu, the Help menu (no support chat), and the tooltip that has to stay on screen for the status-bar shield.
  * Asserted as rendered, in order - the order is what was asked for.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { AccountButton } from '@ziroeda/designer/src/ui/AccountButton.js';
 import { EncryptedIcon, ENCRYPTED_TIP } from '@ziroeda/designer/src/ui/EncryptedIcon.js';
-import {
-  setSupportChatOpener,
-  standardHelpMenu,
-} from '@ziroeda/common/eda_base_frame_help_menu.js';
+import { standardHelpMenu } from '@ziroeda/common/eda_base_frame_help_menu.js';
 import { TooltipLayer } from '@ziroeda/common/widgets/tooltip.js';
 
 afterEach(() => {
   cleanup();
-  setSupportChatOpener(null);
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
@@ -101,30 +96,13 @@ describe('the account button, signed in', () => {
   });
 });
 
-describe('Help > Support Chat', () => {
-  const labels = (): string[] =>
-    standardHelpMenu({ showHotkeys: () => {}, showAbout: () => {} }).items.map((i) =>
-      'sep' in i ? '-' : (i as { label: string }).label,
+describe('Help', () => {
+  it('has no Support Chat row: there is no such service', () => {
+    const labels = standardHelpMenu({ showHotkeys: () => {}, showAbout: () => {} }).items.map(
+      (i) => (i as { label?: string }).label,
     );
-
-  it('is not drawn while no chat has registered', () => {
-    expect(labels()).not.toContain('Support Chat');
-  });
-
-  it('follows Report Bug once a chat registers, and runs its opener', () => {
-    const show = vi.fn();
-    setSupportChatOpener(show);
-    const l = labels();
-    expect(l.slice(l.indexOf('Report Bug'), l.indexOf('Report Bug') + 3)).toEqual([
-      'Report Bug',
-      'Support Chat',
-      '-',
-    ]);
-    const row = standardHelpMenu({ showHotkeys: () => {}, showAbout: () => {} }).items.find(
-      (i) => (i as { label?: string }).label === 'Support Chat',
-    ) as { action: () => void };
-    row.action();
-    expect(show).toHaveBeenCalledTimes(1);
+    expect(labels).toContain('Report Bug');
+    expect(labels).not.toContain('Support Chat');
   });
 });
 

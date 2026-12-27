@@ -56,8 +56,8 @@ msgstr ""
 "Vẫn đánh chú thích lại?"
 
 #: common/widgets/widget_hotkey_list.tsx:243
-msgid "%s belongs to the browser and cannot be intercepted by a page. It reaches ZiroEDA only in fullscreen."
-msgstr "%s thuộc về trình duyệt và trang web không thể chặn được. Nó chỉ đến được ZiroEDA ở chế độ toàn màn hình."
+msgid "%s belongs to the browser and cannot be intercepted by a page. It reaches RocketEDA only in fullscreen."
+msgstr "%s thuộc về trình duyệt và trang web không thể chặn được. Nó chỉ đến được RocketEDA ở chế độ toàn màn hình."
 
 #: eeschema/dialogs/dialog_table_properties_base.tsx:123 pcbnew/board_stackup_manager/panel_board_stackup.tsx:913
 msgid "%s color"
@@ -264,8 +264,8 @@ msgid "A new code is on its way. Use the newest email: it replaces the code befo
 msgstr "Một mã mới đang được gửi. Hãy dùng email mới nhất: nó thay thế mã trước đó."
 
 #: designer/src/App.tsx:1716
-msgid "A new version of ZiroEDA is available."
-msgstr "Đã có phiên bản ZiroEDA mới."
+msgid "A new version of RocketEDA is available."
+msgstr "Đã có phiên bản RocketEDA mới."
 
 #: designer/src/editors/calculator/panels/panel_galvanic_corrosion.tsx:103
 msgid "A positive number indicates that the row is anodic (-) and the column is cathodic (+), cold and warm coloring hues also indicate rows' potential."
@@ -3900,16 +3900,16 @@ msgid "Zin:"
 msgstr "Zin:"
 
 #: designer/src/ui/ErrorBoundary.tsx:63
-msgid "ZiroEDA hit an unexpected error"
-msgstr "ZiroEDA gặp lỗi không mong muốn"
+msgid "RocketEDA hit an unexpected error"
+msgstr "RocketEDA gặp lỗi không mong muốn"
 
 #: designer/src/mobile/DesktopGate.tsx:51
-msgid "ZiroEDA is a full EDA suite, schematic capture, PCB layout and 3D preview. It's built for a mouse, a keyboard and room to work, so there's no phone version yet."
-msgstr "ZiroEDA là bộ EDA đầy đủ: vẽ sơ đồ mạch, bố trí PCB và xem trước 3D. Nó được xây dựng cho chuột, bàn phím và không gian làm việc, nên chưa có phiên bản điện thoại."
+msgid "RocketEDA is a full EDA suite, schematic capture, PCB layout and 3D preview. It's built for a mouse, a keyboard and room to work, so there's no phone version yet."
+msgstr "RocketEDA là bộ EDA đầy đủ: vẽ sơ đồ mạch, bố trí PCB và xem trước 3D. Nó được xây dựng cho chuột, bàn phím và không gian làm việc, nên chưa có phiên bản điện thoại."
 
 #: designer/src/mobile/DesktopGate.tsx:48
-msgid "ZiroEDA needs a bigger screen"
-msgstr "ZiroEDA cần màn hình lớn hơn"
+msgid "RocketEDA needs a bigger screen"
+msgstr "RocketEDA cần màn hình lớn hơn"
 
 #: designer/src/support/ChatWidget.tsx:288
 msgid "ZiroEDA support chat"

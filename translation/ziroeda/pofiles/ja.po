@@ -52,8 +52,8 @@ msgstr ""
 "それでも再アノテーションしますか？"
 
 #: common/widgets/widget_hotkey_list.tsx:243
-msgid "%s belongs to the browser and cannot be intercepted by a page. It reaches ZiroEDA only in fullscreen."
-msgstr "%s はブラウザーが使用するため、ページ側では受け取れません。全画面表示のときのみ ZiroEDA に届きます。"
+msgid "%s belongs to the browser and cannot be intercepted by a page. It reaches RocketEDA only in fullscreen."
+msgstr "%s はブラウザーが使用するため、ページ側では受け取れません。全画面表示のときのみ RocketEDA に届きます。"
 
 #: eeschema/dialogs/dialog_table_properties_base.tsx:123 pcbnew/board_stackup_manager/panel_board_stackup.tsx:913
 msgid "%s color"
@@ -224,8 +224,8 @@ msgid "A new code is on its way. Use the newest email: it replaces the code befo
 msgstr "新しいコードを送信中です。最新のメールをご利用ください。以前のコードは無効になります。"
 
 #: designer/src/App.tsx:1716
-msgid "A new version of ZiroEDA is available."
-msgstr "ZiroEDA の新しいバージョンが利用可能です。"
+msgid "A new version of RocketEDA is available."
+msgstr "RocketEDA の新しいバージョンが利用可能です。"
 
 #: designer/src/editors/calculator/panels/panel_galvanic_corrosion.tsx:103
 msgid "A positive number indicates that the row is anodic (-) and the column is cathodic (+), cold and warm coloring hues also indicate rows' potential."
@@ -3344,16 +3344,16 @@ msgid "Zin:"
 msgstr "Zin:"
 
 #: designer/src/ui/ErrorBoundary.tsx:63
-msgid "ZiroEDA hit an unexpected error"
-msgstr "ZiroEDA で予期しないエラーが発生しました"
+msgid "RocketEDA hit an unexpected error"
+msgstr "RocketEDA で予期しないエラーが発生しました"
 
 #: designer/src/mobile/DesktopGate.tsx:51
-msgid "ZiroEDA is a full EDA suite, schematic capture, PCB layout and 3D preview. It's built for a mouse, a keyboard and room to work, so there's no phone version yet."
-msgstr "ZiroEDA は、回路図キャプチャ、PCB レイアウト、3D プレビューを備えた完全な EDA スイートです。マウス、キーボード、十分な作業スペースを前提としているため、スマートフォン版はまだありません。"
+msgid "RocketEDA is a full EDA suite, schematic capture, PCB layout and 3D preview. It's built for a mouse, a keyboard and room to work, so there's no phone version yet."
+msgstr "RocketEDA は、回路図キャプチャ、PCB レイアウト、3D プレビューを備えた完全な EDA スイートです。マウス、キーボード、十分な作業スペースを前提としているため、スマートフォン版はまだありません。"
 
 #: designer/src/mobile/DesktopGate.tsx:48
-msgid "ZiroEDA needs a bigger screen"
-msgstr "ZiroEDA にはより大きな画面が必要です"
+msgid "RocketEDA needs a bigger screen"
+msgstr "RocketEDA にはより大きな画面が必要です"
 
 #: designer/src/support/ChatWidget.tsx:288
 msgid "ZiroEDA support chat"

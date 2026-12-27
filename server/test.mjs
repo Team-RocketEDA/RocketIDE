@@ -84,7 +84,7 @@ test('gives the model files the sheets name, and none outside the folder', async
 });
 
 // The worker leaves the board black in a narrow pane. No browser here: this holds our switch and ZIRO's.
-test('draws the board without ZIRO\'s render worker', () => {
+test('draws the board without Rocket\'s render worker', () => {
   const ours = fs.readFileSync(path.join(here, '../designer/src/rocket/disk.ts'), 'utf8');
   assert.match(ours, /localStorage\.setItem\('ze\.renderWorker', '0'\);/);
   const host = path.join(here, '../pcbnew/browser/render_worker_host.ts');

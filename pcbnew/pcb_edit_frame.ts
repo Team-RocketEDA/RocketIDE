@@ -4051,7 +4051,7 @@ export function FetchNetlistFromSchematic(
     return {
       ok: false,
       error:
-        'Received an error while reading netlist. Please report this issue to the ZiroEDA team.',
+        'Received an error while reading netlist. Please report this issue to the RocketEDA team.',
       details: String(err),
     };
   }

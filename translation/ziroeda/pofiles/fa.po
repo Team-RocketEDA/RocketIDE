@@ -177,8 +177,8 @@ msgid "%s are forbidden in layer names."
 msgstr ""
 
 #: common/widgets/widget_hotkey_list.tsx:243
-msgid "%s belongs to the browser and cannot be intercepted by a page. It reaches ZiroEDA only in fullscreen."
-msgstr "%s متعلق به مرورگر است و هیچ صفحه‌ای نمی‌تواند آن را دریافت کند. این کلید فقط در حالت تمام‌صفحه به ZiroEDA می‌رسد."
+msgid "%s belongs to the browser and cannot be intercepted by a page. It reaches RocketEDA only in fullscreen."
+msgstr "%s متعلق به مرورگر است و هیچ صفحه‌ای نمی‌تواند آن را دریافت کند. این کلید فقط در حالت تمام‌صفحه به RocketEDA می‌رسد."
 
 #: pcbnew/drc/drc_test_provider_library_parity.ts:408
 msgid "%s chamfered corner sizes differ on layer %s."
@@ -1419,8 +1419,8 @@ msgid "A new code is on its way. Use the newest email: it replaces the code befo
 msgstr "یک کد جدید در راه است. از جدیدترین ایمیل استفاده کنید: جایگزین کد قبلی می‌شود."
 
 #: designer/src/App.tsx:1716
-msgid "A new version of ZiroEDA is available."
-msgstr "نسخه جدیدی از ZiroEDA در دسترس است."
+msgid "A new version of RocketEDA is available."
+msgstr "نسخه جدیدی از RocketEDA در دسترس است."
 
 #: eeschema/erc/erc_item.ts:328 eeschema/erc/erc_settings.ts:191
 msgid "A pin with a \"no connection\" flag is connected"
@@ -31115,16 +31115,16 @@ msgid "Zip file '%s' cannot be opened."
 msgstr ""
 
 #: designer/src/ui/ErrorBoundary.tsx:63
-msgid "ZiroEDA hit an unexpected error"
-msgstr "ZiroEDA با خطای غیرمنتظره‌ای مواجه شد"
+msgid "RocketEDA hit an unexpected error"
+msgstr "RocketEDA با خطای غیرمنتظره‌ای مواجه شد"
 
 #: designer/src/mobile/DesktopGate.tsx:51
-msgid "ZiroEDA is a full EDA suite, schematic capture, PCB layout and 3D preview. It's built for a mouse, a keyboard and room to work, so there's no phone version yet."
-msgstr "ZiroEDA یک مجموعه کامل EDA است: ثبت شماتیک، چیدمان PCB و پیش‌نمایش سه‌بعدی. برای ماوس، صفحه‌کلید و فضای کار ساخته شده است، بنابراین هنوز نسخه تلفن همراه ندارد."
+msgid "RocketEDA is a full EDA suite, schematic capture, PCB layout and 3D preview. It's built for a mouse, a keyboard and room to work, so there's no phone version yet."
+msgstr "RocketEDA یک مجموعه کامل EDA است: ثبت شماتیک، چیدمان PCB و پیش‌نمایش سه‌بعدی. برای ماوس، صفحه‌کلید و فضای کار ساخته شده است، بنابراین هنوز نسخه تلفن همراه ندارد."
 
 #: designer/src/mobile/DesktopGate.tsx:48
-msgid "ZiroEDA needs a bigger screen"
-msgstr "ZiroEDA به صفحه‌نمایش بزرگ‌تری نیاز دارد"
+msgid "RocketEDA needs a bigger screen"
+msgstr "RocketEDA به صفحه‌نمایش بزرگ‌تری نیاز دارد"
 
 #: designer/src/support/ChatWidget.tsx:288
 msgid "ZiroEDA support chat"

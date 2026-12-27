@@ -8,7 +8,7 @@
  * Two halves, treated differently:
  *
  *   - The DESCRIPTION, the LICENCE and the version lines are about the product
- *     the user is running. Upstream's say KiCad; ours say ZiroEDA, because this
+ *     the user is running. Upstream's say KiCad; ours say RocketEDA, because this
  *     program must not claim to be KiCad. The description keeps upstream's
  *     sections (description, on the web, bug tracker) and adds one, "Built on
  *     KiCad", which is the attribution the GPL and CC-BY-SA require wherever the
@@ -79,9 +79,8 @@ function buildKicadAboutBanner(aAppIcon: string, aInfo: ABOUT_APP_INFO): void {
   description += `<p><b><u>${PRODUCT} on the web</u></b>`;
   // bullet-ed list with some http links
   description += '<ul>';
-  description += `<li>The official ${PRODUCT} website - ${HtmlHyperlink('https://www.ziroeda.com')}</li>`;
-  description += `<li>Documentation - ${HtmlHyperlink('https://docs.ziroeda.com/')}</li>`;
-  description += `<li>Source code - ${HtmlHyperlink('https://github.com/ZiroEDA/ziro-designer')}</li>`;
+  description += `<li>Source code - ${HtmlHyperlink('https://github.com/Team-RocketEDA/RocketIDE')}</li>`;
+  description += `<li>Based on ${HtmlHyperlink('https://github.com/ZiroEDA/ziro-designer', 'ZiroEDA')} (GPL-3.0-or-later)</li>`;
   description += '</ul></p>';
 
   description += '<p><b><u>Bug tracker</u></b>';

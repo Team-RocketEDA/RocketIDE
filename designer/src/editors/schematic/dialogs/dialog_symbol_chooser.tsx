@@ -151,7 +151,7 @@ export function DialogSymbolChooser({
             pages={[
               { text: 'KiCad', content: chooser },
               {
-                text: 'ZIRO Parts',
+                text: 'Rocket Parts',
                 content: ziroOpened && (
                   <PanelZiroParts
                     ref={ziroRef}

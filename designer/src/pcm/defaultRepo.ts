@@ -470,7 +470,7 @@ const LIB_POWER = `(kicad_symbol_lib
 
 // ---- the repository ----------------------------------------------------------
 
-const ZIRO: Contact = { name: 'ZiroEDA', contact: { web: 'https://github.com/ziroeda' } };
+const UPSTREAM: Contact = { name: 'ZiroEDA', contact: { web: 'https://github.com/ziroeda' } };
 
 /**
  * The symbol libraries bundled below are KiCad's official library content, not
@@ -513,7 +513,7 @@ function libPkg(
     description,
     descriptionFull: `Symbol library "${libraries.map((l) => l.name).join(', ')}" for the Symbol Editor.`,
     author: KICAD_LIBRARIES,
-    maintainer: ZIRO,
+    maintainer: UPSTREAM,
     license: KICAD_LIBRARY_LICENSE,
     resources: KICAD_LIBRARY_RESOURCES,
     category: 'Symbols',
@@ -570,8 +570,8 @@ const PACKAGES: RepoPackage[] = [
 
 export const DEFAULT_REPOSITORY: Repository = {
   url: '',
-  name: 'ZiroEDA Default Repository',
+  name: 'RocketEDA Default Repository',
   schemaVersion: 1,
-  maintainer: ZIRO,
+  maintainer: UPSTREAM,
   packages: PACKAGES,
 };

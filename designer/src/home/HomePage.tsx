@@ -2165,7 +2165,9 @@ export function HomePage({
     projectId: demoOpen ? null : openProjectId,
     picked,
     projectName: projName,
-    enableGit: common.git.enableGit,
+    // Pushing goes through ZiroEDA's GitHub App, which returns to their site: only their deployment
+    // (`authEnabled`) offers it. Opening a public repository by its link needs no app and stays.
+    enableGit: common.git.enableGit && authEnabled,
     remoteIntervalMinutes: common.git.updatInterval,
     takenNames: takenProjectNames,
     setLoading,

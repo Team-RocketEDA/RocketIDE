@@ -126,6 +126,7 @@ import { mountUserLibraryTables } from './prefs/user_library_tables.js';
 import { warmLibraryIndexes } from './libraryHosts.js';
 import '@ziroeda/common/widgets/shell.css';
 import { onOpenRequest } from '@rocket/designer/src/rocket/windows.js';
+import { chip, showProject } from '@rocket/klayout/chip/chip.js';
 import { noteChange, saveToDisk } from '@rocket/designer/src/rocket/disk.js';
 import { isBinaryBytes } from './home/files.js';
 import { isToolingPath } from './home/project_picker.js';
@@ -181,7 +182,9 @@ const SymbolEditor = lazy(() =>
   })),
 );
 /** RocketEDA's windows (app/ziro/src). */
-const IcLayoutWindow = lazy(() => import('@rocket/klayout/src/IcLayoutWindow.js'));
+const IcLayoutMount = lazy(() =>
+  import('./editors/iclayout/iclayout_app.js').then((m) => ({ default: m.IcLayoutMount })),
+);
 const CodeWindow = lazy(() => import('@rocket/code_editor/CodeWindow.js'));
 const PlotsWindow = lazy(() => import('@rocket/plots/PlotsWindow.js'));
 const LibraryTableHost = lazy(() =>
@@ -1793,6 +1796,15 @@ export function App(): JSX.Element {
   // KiCad shows "<project>, <Editor>" in the window title; we put it in the
   // menu bar. With several projects in a folder, it names the active one.
   const projectName = activeBase || folderName;
+  // A chip project's layout is its IC layout editor; a board project's is the PCB editor.
+  const layoutOf = useCallback(
+    (asked: WindowKind): WindowKind => {
+      if (asked !== 'pcb' && asked !== 'iclayout') return asked;
+      showProject(projectName);
+      return chip.on ? 'iclayout' : 'pcb';
+    },
+    [projectName],
+  );
   // [rocket] the schematic and board frames belong to one project, as KiCad closes its editors when
   // another is opened: a kept one reported and saved the old project's files into the new one.
   const heldProject = projectFiles ? projectNameOf(projectFiles) : '';
@@ -1822,7 +1834,7 @@ export function App(): JSX.Element {
    * nobody can collaborate on. See designer/src/sync/ProjectSyncProvider.tsx.
    */
   const syncView: EditorKind = useMemo(() => {
-    if (view === 'pcb' || view === '3d') return 'pcb';
+    if (view === 'pcb' || view === 'iclayout' || view === '3d') return 'pcb';
     if (view === 'symbols') return 'symbol';
     if (view === 'footprints') return 'footprint';
     return 'schematic';
@@ -1974,7 +1986,7 @@ export function App(): JSX.Element {
     updateReady && !updateClosed ? (
       <Infobar
         icon="information"
-        message={_('A new version of ZiroEDA is available.')}
+        message={_('A new version of RocketEDA is available.')}
         actionLabel={_('Reload Now')}
         onAction={() => reloadOntoNewBuild(reloadPage)}
         closable
@@ -2151,7 +2163,7 @@ export function App(): JSX.Element {
   useEffect(
     () =>
       onOpenRequest(({ kind: asked, beside }) => {
-        const kind = asked === 'iclayout' ? 'pcb' : asked; // as the launcher's tile below
+        const kind = layoutOf(asked);
         mountFor(kind);
         if (beside && beside !== kind) {
           mountFor(beside);
@@ -2160,7 +2172,7 @@ export function App(): JSX.Element {
         }
         setView(kind);
       }),
-    [mountFor],
+    [mountFor, layoutOf],
   );
   /** Whether \a aKind is on screen: the frame in front, or one of the tiles beside it. */
   const onScreen = (aKind: WindowKind): boolean => isOnScreen(windowLayout, view, aKind);
@@ -2292,9 +2304,10 @@ export function App(): JSX.Element {
   }, [goHome, mountFor]);
   kiwayRef.current = kiway;
   const showPcb = useCallback(() => {
-    setPcbMounted(true);
-    setView('pcb');
-  }, []);
+    const kind = layoutOf('pcb' as WindowKind);
+    mountFor(kind);
+    setView(kind);
+  }, [layoutOf, mountFor]);
   /**
    * The schematic's Switch to PCB Editor: `SCH_EDIT_FRAME::OnOpenPcbnew` (sch_edit_frame.cpp:1520)
    * opens the editor on the project's `<name>.kicad_pcb` whether or not it exists, and
@@ -2536,6 +2549,7 @@ export function App(): JSX.Element {
             setStandalonePcb(file);
             openProjectFiles(null);
           }
+          if (files) return showPcb(); // a chip project's layout is its own page
           setPcbMounted(true);
           setView('pcb');
         }}
@@ -2587,8 +2601,7 @@ export function App(): JSX.Element {
           setView('image');
         }}
         onOpenRocket={(asked) => {
-          // the chip's layout is the PCB editor, drawn by KLayout
-          const kind = asked === 'iclayout' ? 'pcb' : asked;
+          const kind = layoutOf(asked);
           mountFor(kind);
           setView(kind);
         }}
@@ -2720,11 +2733,15 @@ export function App(): JSX.Element {
           </Frozen>
         </div>
       )}
-      {pcbMounted && (
-        <div {...frameSlot('pcb')}>
-          <Frozen key={heldProject} shown={pcbLive}>
-            <Suspense fallback={frameLoading(_('PCB Editor'))}>
-              <PcbEditorMount
+      {(['pcb', 'iclayout'] as const).map((kind) => {
+        const Editor = kind === 'pcb' ? PcbEditorMount : IcLayoutMount;
+        const live = kind === 'pcb' ? pcbLive : onScreen('iclayout');
+        if (!(kind === 'pcb' ? pcbMounted : icMounted)) return null;
+        return (
+        <div key={kind} {...frameSlot(kind)}>
+          <Frozen key={heldProject} shown={live}>
+            <Suspense fallback={frameLoading(kind === 'pcb' ? _('PCB Editor') : 'IC Layout Editor')}>
+              <Editor
                 fileName={pcbBasename(boardFile.name)}
                 text={boardFile.text}
                 onExit={goHome}
@@ -2737,7 +2754,7 @@ export function App(): JSX.Element {
                 registerAutosaveFlush={registerPcbFlush}
                 openNonce={openNonce}
                 importFileRequest={importFileRequest}
-                shown={pcbLive}
+                shown={live}
                 onSaveBoard={(text: string) => {
                   const name = boardFile.name;
                   setProjectFiles((prev) =>
@@ -2757,7 +2774,8 @@ export function App(): JSX.Element {
             </Suspense>
           </Frozen>
         </div>
-      )}
+        );
+      })}
       {symMounted && (
         <div {...frameSlot('symbols')}>
           <Frozen shown={onScreen('symbols')}>
@@ -2919,13 +2937,6 @@ export function App(): JSX.Element {
               />
             </Suspense>
           </Frozen>
-        </div>
-      )}
-      {icMounted && (
-        <div {...frameSlot('iclayout')}>
-          <Suspense fallback={frameLoading('IC Layout')}>
-            <IcLayoutWindow active={onScreen('iclayout')} />
-          </Suspense>
         </div>
       )}
       {plotsMounted && (

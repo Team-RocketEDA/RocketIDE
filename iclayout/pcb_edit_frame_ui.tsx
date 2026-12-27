@@ -13,16 +13,16 @@
 import KLayoutViewport, { type ViewportApi, type ViewportState } from '@rocket/klayout/src/Viewport.js';
 import { KLAYOUT_RIGHT_BAR, klayoutFor } from '@rocket/klayout/src/shell.js';
 import { _, wxGetTranslation } from '@ziroeda/wx/translation.js';
-import { ParseFootprintFile } from './pcb_io/kicad_sexpr/pcb_io_kicad_sexpr.js';
-import type { PcbScriptApi } from './browser/pcb_script_api.js';
-import { routeHeadless } from './router/route_headless.js';
-import { PnsDesignSettingsFromBds } from './router/pns_kicad_iface.js';
-import { DEFAULT_UPDATE_PCB_OPTIONS } from './dialogs/dialog_update_pcb.js';
+import { ParseFootprintFile } from '@ziroeda/pcbnew/pcb_io/kicad_sexpr/pcb_io_kicad_sexpr.js';
+import type { PcbScriptApi } from '@ziroeda/pcbnew/browser/pcb_script_api.js';
+import { routeHeadless } from '@ziroeda/pcbnew/router/route_headless.js';
+import { PnsDesignSettingsFromBds } from '@ziroeda/pcbnew/router/pns_kicad_iface.js';
+import { DEFAULT_UPDATE_PCB_OPTIONS } from '@ziroeda/pcbnew/dialogs/dialog_update_pcb.js';
 import { type ARC_EDIT_MODE, FRAME_T } from '@ziroeda/common/frame_type.js';
 import { MAIL_T } from '@ziroeda/common/mail_type.js';
 import type { TOOL_MANAGER } from '@ziroeda/common/tool/tool_manager.js';
 import type { KIWAY } from '@ziroeda/common/kiway.js';
-import type { PCBNEW_APP } from './browser/pcbnew_app.js';
+import type { PCBNEW_APP } from '@ziroeda/pcbnew/browser/pcbnew_app.js';
 import { jsonFileWildcard, reportFileWildcard } from '@ziroeda/common/wildcards_and_files_ext.js';
 import { type ChooserFilter, WxFileDialog } from '@ziroeda/wx/filedlg.js';
 import { KICTL_NONKICAD_ONLY } from '@ziroeda/common/kiway_player.js';
@@ -36,24 +36,24 @@ import {
   MakeFileDlgHookNewLibrary,
 } from '@ziroeda/common/widgets/filedlg_hook_new_library.js';
 import { KiCadDesignBlockLibPathExtension } from '@ziroeda/common/wildcards_and_files_ext.js';
-import { PCB_DESIGN_BLOCK_CONTROL } from './tools/pcb_design_block_control.js';
+import { PCB_DESIGN_BLOCK_CONTROL } from '@ziroeda/pcbnew/tools/pcb_design_block_control.js';
 import { WX_TEXT_ENTRY_DIALOG } from '@ziroeda/common/dialogs/dialog_text_entry.js';
 import { Pgm, PgmOrNull } from '@ziroeda/common/pgm_base.js';
-import type { PCBNEW_SETTINGS } from './pcbnew_settings.js';
+import type { PCBNEW_SETTINGS } from '@ziroeda/pcbnew/pcbnew_settings.js';
 import { PCB_IU_PER_MM } from '@ziroeda/common/eda_units.js';
 import {
   drawSelectionArea,
   isBackgroundDark,
   selectionAreaColors,
 } from '@ziroeda/common/preview_items/selection_area.js';
-import { DialogRuleAreaProperties } from './dialogs/dialog_rule_area_properties.js';
-import type { PROGRESS_REPORTER_LIKE } from './connectivity/connectivity_algo.js';
+import { DialogRuleAreaProperties } from '@ziroeda/pcbnew/dialogs/dialog_rule_area_properties.js';
+import type { PROGRESS_REPORTER_LIKE } from '@ziroeda/pcbnew/connectivity/connectivity_algo.js';
 import { PROF_TIMER, traceAllegroPerf, wxLogTrace } from '@ziroeda/common/trace_helpers.js';
 import {
   collectPlacementSources,
   DIALOG_RULE_AREA_PROPERTIES,
   type RuleAreaValues,
-} from './dialogs/dialog_rule_area_properties.js';
+} from '@ziroeda/pcbnew/dialogs/dialog_rule_area_properties.js';
 import { zoomFitScale } from '@ziroeda/common/view/wx_view_controls.js';
 import { DockSash } from '@ziroeda/wx/wx_aui_sash.js';
 import { onOutlineFontsChanged } from '@ziroeda/common/font/outline_fonts.js';
@@ -62,7 +62,7 @@ import {
   canvasBackingSize,
   isMeasured,
 } from '@ziroeda/common/widgets/canvas_size.js';
-import { appearanceNetRows } from './widgets/appearance_controls.js';
+import { appearanceNetRows } from '@ziroeda/pcbnew/widgets/appearance_controls.js';
 import { useStatusReadout } from '@ziroeda/common/use_status_readout.js';
 
 /**
@@ -70,9 +70,9 @@ import { useStatusReadout } from '@ziroeda/common/use_status_readout.js';
  * A module constant so its identity is stable across renders.
  */
 const PCB_LOCAL_ORIGIN = { x: 0, y: 0 };
-import { boardToolCursor } from './browser/cursors.js';
-import { pickerSnapsToGridOnly } from './tools/pcb_picker_tool.js';
-import { appearanceLayerRows } from './widgets/appearance_controls.js';
+import { boardToolCursor } from '@ziroeda/pcbnew/browser/cursors.js';
+import { pickerSnapsToGridOnly } from '@ziroeda/pcbnew/tools/pcb_picker_tool.js';
+import { appearanceLayerRows } from '@ziroeda/pcbnew/widgets/appearance_controls.js';
 import {
   ZOOM_AUTO_LABEL,
   ZOOM_LIST,
@@ -87,19 +87,19 @@ import {
   FormatBoard,
   FormatBoardAsync,
   ParseBoard,
-} from './pcb_io/kicad_sexpr/pcb_io_kicad_sexpr.js';
-import type { SelectionFilter } from './dialogs/dialog_filter_selection.js';
-import { BOARD_NETLIST_UPDATER } from './netlist_reader/board_netlist_updater.js';
-import type { NETLIST } from './netlist_reader/pcb_netlist.js';
-import { DialogImportGraphics } from './import_gfx/dialog_import_graphics.js';
+} from '@ziroeda/pcbnew/pcb_io/kicad_sexpr/pcb_io_kicad_sexpr.js';
+import type { SelectionFilter } from '@ziroeda/pcbnew/dialogs/dialog_filter_selection.js';
+import { BOARD_NETLIST_UPDATER } from '@ziroeda/pcbnew/netlist_reader/board_netlist_updater.js';
+import type { NETLIST } from '@ziroeda/pcbnew/netlist_reader/pcb_netlist.js';
+import { DialogImportGraphics } from '@ziroeda/pcbnew/import_gfx/dialog_import_graphics.js';
 import { IsCopperLayer } from '@ziroeda/common/layer_ids.js';
-import type { BOARD_CONNECTED_ITEM } from './board_connected_item.js';
+import type { BOARD_CONNECTED_ITEM } from '@ziroeda/pcbnew/board_connected_item.js';
 import { Infobar } from '@ziroeda/common/widgets/wx_infobar.js';
 import { useHotkeyCyclePopup } from '@ziroeda/common/dialogs/hotkey_cycle_popup_ui.js';
 import type { WX_INFOBAR, WX_INFOBAR_HYPERLINK } from '@ziroeda/common/eda_base_frame.js';
-import { buildPcbMenus } from './menubar_pcb_editor.js';
-import { enabledLayerNames, netNamesByCode, usePcbItemDialogs } from './pcb_base_edit_frame_ui.js';
-import { itemHasEditableCorners } from './tools/edit_tool.js';
+import { buildIcMenus } from './menubar_ic.js';
+import { enabledLayerNames, netNamesByCode, usePcbItemDialogs } from '@ziroeda/pcbnew/pcb_base_edit_frame_ui.js';
+import { itemHasEditableCorners } from '@ziroeda/pcbnew/tools/edit_tool.js';
 
 // Transitional (#636 stage 3): the bridge between the live BOARD and the legacy id selection;
 // PCB_SELECTION_TOOL holds items directly, so this goes away with that stage.
@@ -172,15 +172,13 @@ export function makePcbSearchWiring(
 import { Reporter, type ReportLine } from '@ziroeda/common';
 import { MenuBar, ContextMenu, type Menu } from '@ziroeda/wx/menu_ui.js';
 import { Combo } from '@ziroeda/wx/combobox.js';
-import { layerBoxLabel, layerBoxName } from './pcb_layer_box_selector.js';
+import { layerBoxLabel, layerBoxName } from '@ziroeda/pcbnew/pcb_layer_box_selector.js';
 import { Toolbar } from '@ziroeda/common/tool/action_toolbar.js';
 import { formatTitle, useDocumentTitle } from '@ziroeda/common/use_document_title.js';
 import {
   FetchNetlistFromSchematic,
-  PCB_FRAME_NAME,
-  pcbFrameTitle,
   type PCB_EDIT_FRAME_HOOKS,
-} from './pcb_edit_frame.js';
+} from '@ziroeda/pcbnew/pcb_edit_frame.js';
 import { withSaveEnablement } from '@ziroeda/common/save_enablement.js';
 import {
   DialogPasteSpecial,
@@ -199,23 +197,23 @@ import {
   zoomFactorForScale,
   zoomMsg,
 } from '@ziroeda/common/widgets/kistatusbar_format.js';
-import { DialogPcbFind } from './dialogs/dialog_find.js';
-import type { DIALOG_FIND } from './dialogs/dialog_find.js';
+import { DialogPcbFind } from '@ziroeda/pcbnew/dialogs/dialog_find.js';
+import type { DIALOG_FIND } from '@ziroeda/pcbnew/dialogs/dialog_find.js';
 import { DialogPageSettings } from '@ziroeda/common/dialogs/dialog_page_settings.js';
 import { pageSettingsValue, toPaperToken } from '@ziroeda/common/dialogs/dialog_page_settings.js';
-import { type ExtentsBox, pcbZoomFitBox } from './pcb_base_frame.js';
-import { DialogPcbPrint } from './dialogs/dialog_print_pcbnew.js';
-import type { DIALOG_PRINT_PCBNEW } from './dialogs/dialog_print_pcbnew.js';
+import { type ExtentsBox, pcbZoomFitBox } from '@ziroeda/pcbnew/pcb_base_frame.js';
+import { DialogPcbPrint } from '@ziroeda/pcbnew/dialogs/dialog_print_pcbnew.js';
+import type { DIALOG_PRINT_PCBNEW } from '@ziroeda/pcbnew/dialogs/dialog_print_pcbnew.js';
 import { wxPrinter } from '@ziroeda/wx/printer.js';
 import { MessageDialogError, MessageDialogOk } from '@ziroeda/common/dialogs/dialog_message.js';
-import { DialogPcbPlot } from './dialogs/dialog_plot.js';
-import { DialogGenFootprintPosition } from './dialogs/dialog_gen_footprint_position.js';
-import { DialogExport2581 } from './dialogs/dialog_export_2581.js';
-import { DialogExportOdbpp, type ODBPP_DIALOG_RESULT } from './dialogs/dialog_export_odbpp.js';
-import { DialogExportVrml, type VRML_DIALOG_RESULT } from './dialogs/dialog_export_vrml.js';
-import { DialogGendrill } from './dialogs/dialog_gendrill.js';
-import { DialogGencadExportOptions } from './dialogs/dialog_gencad_export_options.js';
-import type { DIALOG_GENCAD_EXPORT_OPTIONS } from './dialogs/dialog_gencad_export_options.js';
+import { DialogPcbPlot } from '@ziroeda/pcbnew/dialogs/dialog_plot.js';
+import { DialogGenFootprintPosition } from '@ziroeda/pcbnew/dialogs/dialog_gen_footprint_position.js';
+import { DialogExport2581 } from '@ziroeda/pcbnew/dialogs/dialog_export_2581.js';
+import { DialogExportOdbpp, type ODBPP_DIALOG_RESULT } from '@ziroeda/pcbnew/dialogs/dialog_export_odbpp.js';
+import { DialogExportVrml, type VRML_DIALOG_RESULT } from '@ziroeda/pcbnew/dialogs/dialog_export_vrml.js';
+import { DialogGendrill } from '@ziroeda/pcbnew/dialogs/dialog_gendrill.js';
+import { DialogGencadExportOptions } from '@ziroeda/pcbnew/dialogs/dialog_gencad_export_options.js';
+import type { DIALOG_GENCAD_EXPORT_OPTIONS } from '@ziroeda/pcbnew/dialogs/dialog_gencad_export_options.js';
 import { gencadFileWildcard } from '@ziroeda/common/wildcards_and_files_ext.js';
 import {
   BoardSetupFromWindow,
@@ -223,33 +221,33 @@ import {
   DialogBoardSetup,
   type BoardSetupValues,
   type PageId as BoardSetupPageId,
-} from './dialogs/dialog_board_setup.js';
+} from '@ziroeda/pcbnew/dialogs/dialog_board_setup.js';
 import {
   druFileName,
   findProjectDru,
   findProjectPro,
   type PCBNEW_JSON_SETTINGS_LIKE,
-} from './pcb_edit_frame.js';
+} from '@ziroeda/pcbnew/pcb_edit_frame.js';
 import { DumpJson } from '@ziroeda/common/settings/json_dump.js';
-import type { BOARD } from './board.js';
-import { DialogDrc } from './dialogs/dialog_drc.js';
-import { DialogUpdatePcb, type UpdatePcbOptions } from './dialogs/dialog_update_pcb.js';
-import { DialogGlobalEditTeardrops } from './dialogs/dialog_global_edit_teardrops.js';
-import { BuildBomTextFromBoard } from './build_BOM_from_board.js';
-import { DialogBoardReannotate } from './dialogs/dialog_board_reannotate.js';
-import { DialogBoardStatistics } from './dialogs/dialog_board_statistics.js';
+import type { BOARD } from '@ziroeda/pcbnew/board.js';
+import { DialogDrc } from '@ziroeda/pcbnew/dialogs/dialog_drc.js';
+import { DialogUpdatePcb, type UpdatePcbOptions } from '@ziroeda/pcbnew/dialogs/dialog_update_pcb.js';
+import { DialogGlobalEditTeardrops } from '@ziroeda/pcbnew/dialogs/dialog_global_edit_teardrops.js';
+import { BuildBomTextFromBoard } from '@ziroeda/pcbnew/build_BOM_from_board.js';
+import { DialogBoardReannotate } from '@ziroeda/pcbnew/dialogs/dialog_board_reannotate.js';
+import { DialogBoardStatistics } from '@ziroeda/pcbnew/dialogs/dialog_board_statistics.js';
 import {
   DIALOG_FILTER_SELECTION,
   DialogFilterSelection,
-} from './dialogs/dialog_filter_selection.js';
-import type { DOGBONE_PARAMETERS } from './tools/item_modification_routine.js';
+} from '@ziroeda/pcbnew/dialogs/dialog_filter_selection.js';
+import type { DOGBONE_PARAMETERS } from '@ziroeda/pcbnew/tools/item_modification_routine.js';
 import type { TOOL_ACTION } from '@ziroeda/common/tool/tool_action.js';
 import type { TOOL_EVENT } from '@ziroeda/common/tool/tool_event.js';
 import { PLOT_FORMAT } from '@ziroeda/common/plotters/plotter.js';
-import { PCB_PLOT_PARAMS } from './pcb_plot_params.js';
+import { PCB_PLOT_PARAMS } from '@ziroeda/pcbnew/pcb_plot_params.js';
 import type { BOX2I as KBOX2I } from '@ziroeda/kimath/src/math/box2.js';
 
-import type { GATED_DISPATCHER, WINDOW_ACTION_HANDLER } from './tools/window_action_bridge.js';
+import type { GATED_DISPATCHER, WINDOW_ACTION_HANDLER } from '@ziroeda/pcbnew/tools/window_action_bridge.js';
 import type { ACTION_MENU } from '@ziroeda/common/tool/action_menu.js';
 import { actionMenuItems } from '@ziroeda/common/tool/action_menu_popup.js';
 import { ACTIONS } from '@ziroeda/common/tool/actions.js';
@@ -264,117 +262,117 @@ import {
   wxMouseEvent,
 } from '@ziroeda/wx/wx_event.js';
 import { WXK } from '@ziroeda/wx/wx_keycodes.js';
-import { type DIALOG_MOVE_EXACT, DialogMoveExact } from './dialogs/dialog_move_exact.js';
+import { type DIALOG_MOVE_EXACT, DialogMoveExact } from '@ziroeda/pcbnew/dialogs/dialog_move_exact.js';
 import { WX_UNIT_ENTRY_DIALOG } from '@ziroeda/common/dialogs/dialog_unit_entry.js';
 import { WX_MULTI_ENTRY_DIALOG } from '@ziroeda/common/dialogs/dialog_multi_unit_entry.js';
-import { type DIALOG_CREATE_ARRAY, DialogCreateArray } from './dialogs/dialog_create_array.js';
+import { type DIALOG_CREATE_ARRAY, DialogCreateArray } from '@ziroeda/pcbnew/dialogs/dialog_create_array.js';
 import type { ARRAY_OPTIONS } from '@ziroeda/common/array_options.js';
-import { type DIALOG_OUTSET_ITEMS, DialogOutsetItems } from './dialogs/dialog_outset_items.js';
+import { type DIALOG_OUTSET_ITEMS, DialogOutsetItems } from '@ziroeda/pcbnew/dialogs/dialog_outset_items.js';
 import {
   type DIALOG_GET_FOOTPRINT_BY_NAME,
   DialogGetFootprintByName,
-} from './dialogs/dialog_get_footprint_by_name.js';
-import { CONVERT_SETTINGS_DIALOG } from './tools/convert_settings_dialog.js';
-import { ConvertSettingsDialog } from './tools/convert_settings_dialog.js';
-import type { OUTSET_PARAMETERS } from './tools/item_modification_routine.js';
-import type { CONVERT_SETTINGS } from './pcbnew_settings.js';
-import type { ZONE_SETTINGS } from './zone_settings.js';
-import { type DIALOG_PNS_SETTINGS, DialogPnsSettings } from './dialogs/dialog_pns_settings.js';
+} from '@ziroeda/pcbnew/dialogs/dialog_get_footprint_by_name.js';
+import { CONVERT_SETTINGS_DIALOG } from '@ziroeda/pcbnew/tools/convert_settings_dialog.js';
+import { ConvertSettingsDialog } from '@ziroeda/pcbnew/tools/convert_settings_dialog.js';
+import type { OUTSET_PARAMETERS } from '@ziroeda/pcbnew/tools/item_modification_routine.js';
+import type { CONVERT_SETTINGS } from '@ziroeda/pcbnew/pcbnew_settings.js';
+import type { ZONE_SETTINGS } from '@ziroeda/pcbnew/zone_settings.js';
+import { type DIALOG_PNS_SETTINGS, DialogPnsSettings } from '@ziroeda/pcbnew/dialogs/dialog_pns_settings.js';
 import {
   type DIALOG_PNS_DIFF_PAIR_DIMENSIONS,
   DialogPnsDiffPairDimensions,
-} from './dialogs/dialog_pns_diff_pair_dimensions.js';
-import { type DIALOG_TRACK_VIA_SIZE, DialogTrackViaSize } from './dialogs/dialog_track_via_size.js';
-import { writeRoutingSettings } from './router/pns_routing_settings.js';
-import { updatePcbnewLiveSettings } from './browser/pcbnew_live_settings.js';
-import { DialogPositionRelativeModeless } from './dialogs/dialog_position_relative.js';
-import type { DIALOG_POSITION_RELATIVE } from './dialogs/dialog_position_relative.js';
-import { DialogOffsetItem } from './dialogs/dialog_offset_item.js';
-import { DialogSwapLayers } from './dialogs/dialog_swap_layers.js';
-import { choiceOf } from './grid_layer_box_helpers.js';
-import { DialogCleanupTracksAndVias } from './dialogs/dialog_cleanup_tracks_and_vias.js';
+} from '@ziroeda/pcbnew/dialogs/dialog_pns_diff_pair_dimensions.js';
+import { type DIALOG_TRACK_VIA_SIZE, DialogTrackViaSize } from '@ziroeda/pcbnew/dialogs/dialog_track_via_size.js';
+import { writeRoutingSettings } from '@ziroeda/pcbnew/router/pns_routing_settings.js';
+import { updatePcbnewLiveSettings } from '@ziroeda/pcbnew/browser/pcbnew_live_settings.js';
+import { DialogPositionRelativeModeless } from '@ziroeda/pcbnew/dialogs/dialog_position_relative.js';
+import type { DIALOG_POSITION_RELATIVE } from '@ziroeda/pcbnew/dialogs/dialog_position_relative.js';
+import { DialogOffsetItem } from '@ziroeda/pcbnew/dialogs/dialog_offset_item.js';
+import { DialogSwapLayers } from '@ziroeda/pcbnew/dialogs/dialog_swap_layers.js';
+import { choiceOf } from '@ziroeda/pcbnew/grid_layer_box_helpers.js';
+import { DialogCleanupTracksAndVias } from '@ziroeda/pcbnew/dialogs/dialog_cleanup_tracks_and_vias.js';
 import {
   type DIALOG_CLEANUP_GRAPHICS,
   DialogCleanupGraphics,
-} from './dialogs/dialog_cleanup_graphics.js';
-import { DialogUnusedPadLayers } from './dialogs/dialog_unused_pad_layers.js';
-import { DialogGlobalDeletion } from './dialogs/dialog_global_deletion.js';
-import { DialogGlobalEditTracksAndVias } from './dialogs/dialog_global_edit_tracks_and_vias.js';
-import { DialogExchangeFootprints } from './dialogs/dialog_exchange_footprints.js';
-import { DialogNonCopperZonesProperties } from './dialogs/dialog_non_copper_zones_properties.js';
-import { DIALOG_NON_COPPER_ZONES_EDITOR } from './dialogs/dialog_non_copper_zones_properties.js';
-import type { DIALOG_EXCHANGE_FOOTPRINTS } from './dialogs/dialog_exchange_footprints.js';
-import type { DIALOG_GLOBAL_EDIT_TRACKS_AND_VIAS } from './dialogs/dialog_global_edit_tracks_and_vias.js';
-import type { DIALOG_GLOBAL_DELETION } from './dialogs/dialog_global_deletion.js';
-import type { DIALOG_UNUSED_PAD_LAYERS } from './dialogs/dialog_unused_pad_layers.js';
-import type { DIALOG_CLEANUP_TRACKS_AND_VIAS } from './dialogs/dialog_cleanup_tracks_and_vias.js';
-import type { DIALOG_SWAP_LAYERS } from './dialogs/dialog_swap_layers.js';
+} from '@ziroeda/pcbnew/dialogs/dialog_cleanup_graphics.js';
+import { DialogUnusedPadLayers } from '@ziroeda/pcbnew/dialogs/dialog_unused_pad_layers.js';
+import { DialogGlobalDeletion } from '@ziroeda/pcbnew/dialogs/dialog_global_deletion.js';
+import { DialogGlobalEditTracksAndVias } from '@ziroeda/pcbnew/dialogs/dialog_global_edit_tracks_and_vias.js';
+import { DialogExchangeFootprints } from '@ziroeda/pcbnew/dialogs/dialog_exchange_footprints.js';
+import { DialogNonCopperZonesProperties } from '@ziroeda/pcbnew/dialogs/dialog_non_copper_zones_properties.js';
+import { DIALOG_NON_COPPER_ZONES_EDITOR } from '@ziroeda/pcbnew/dialogs/dialog_non_copper_zones_properties.js';
+import type { DIALOG_EXCHANGE_FOOTPRINTS } from '@ziroeda/pcbnew/dialogs/dialog_exchange_footprints.js';
+import type { DIALOG_GLOBAL_EDIT_TRACKS_AND_VIAS } from '@ziroeda/pcbnew/dialogs/dialog_global_edit_tracks_and_vias.js';
+import type { DIALOG_GLOBAL_DELETION } from '@ziroeda/pcbnew/dialogs/dialog_global_deletion.js';
+import type { DIALOG_UNUSED_PAD_LAYERS } from '@ziroeda/pcbnew/dialogs/dialog_unused_pad_layers.js';
+import type { DIALOG_CLEANUP_TRACKS_AND_VIAS } from '@ziroeda/pcbnew/dialogs/dialog_cleanup_tracks_and_vias.js';
+import type { DIALOG_SWAP_LAYERS } from '@ziroeda/pcbnew/dialogs/dialog_swap_layers.js';
 import {
   type DIALOG_TARGET_PROPERTIES,
   DialogTargetProperties,
-} from './dialogs/dialog_target_properties.js';
-import type { DIALOG_OFFSET_ITEM } from './dialogs/dialog_offset_item.js';
+} from '@ziroeda/pcbnew/dialogs/dialog_target_properties.js';
+import type { DIALOG_OFFSET_ITEM } from '@ziroeda/pcbnew/dialogs/dialog_offset_item.js';
 import { DialogBookReporterModeless } from '@ziroeda/common/dialogs/dialog_book_reporter_ui.js';
 import type { DIALOG_BOOK_REPORTER } from '@ziroeda/common/dialogs/dialog_book_reporter.js';
 // APPEARANCE_CONTROLS is ONE widget that PCB_EDIT_FRAME and
 // FOOTPRINT_EDIT_FRAME both construct, so the panel, its Objects table and its
 // presets live in `widgets/` and this frame supplies only its own data.
-import { AppearanceControls } from './widgets/appearance_controls.js';
+import { AppearanceControls } from '@ziroeda/pcbnew/widgets/appearance_controls.js';
 import {
   DEFAULT_OBJECTS,
   DEFAULT_OPACITY,
   OBJECT_ROWS,
   toggleObject,
   type ObjectState,
-} from './widgets/appearance_controls.js';
+} from '@ziroeda/pcbnew/widgets/appearance_controls.js';
 import {
   BUILTIN_PRESETS,
   matchPresetName,
   presetComboItems,
   PRESET_SEPARATOR,
   viewportComboItems,
-} from './widgets/appearance_controls.js';
+} from '@ziroeda/pcbnew/widgets/appearance_controls.js';
 import {
   DEFAULT_SELECTION_FILTER_OPTIONS,
   SELECTION_FILTER_ITEMS,
   SelectionFilterOnlyMenu,
   SelectionFilterPanel,
   type SelectionFilterItem,
-} from './widgets/panel_selection_filter.js';
-import { PCB_GRID_HELPER, type PcbGridState } from './tools/pcb_grid_helper.js';
+} from '@ziroeda/pcbnew/widgets/panel_selection_filter.js';
+import { PCB_GRID_HELPER, type PcbGridState } from '@ziroeda/pcbnew/tools/pcb_grid_helper.js';
 import { drawConstructionGeom } from '@ziroeda/common/preview_items/construction_geom.js';
 import { drawSnapIndicator } from '@ziroeda/common/preview_items/snap_indicator.js';
 import { BOX2I } from '@ziroeda/kimath/src/math/box2.js';
-import { DialogTrackViaProperties } from './dialogs/dialog_track_via_properties.js';
-import { DialogCopperZones } from './dialogs/dialog_copper_zones.js';
-import { PcbOneLayerSelector, SelectCopperLayerPairDialog } from './sel_layer.js';
+import { DialogTrackViaProperties } from '@ziroeda/pcbnew/dialogs/dialog_track_via_properties.js';
+import { DialogCopperZones } from '@ziroeda/pcbnew/dialogs/dialog_copper_zones.js';
+import { PcbOneLayerSelector, SelectCopperLayerPairDialog } from '@ziroeda/pcbnew/sel_layer.js';
 import {
   DIALOG_FOOTPRINT_ASSOCIATIONS,
   DialogFootprintAssociations,
-} from './dialogs/dialog_footprint_associations.js';
-import { DialogMapLayers } from './dialogs/dialog_map_layers.js';
+} from '@ziroeda/pcbnew/dialogs/dialog_footprint_associations.js';
+import { DialogMapLayers } from '@ziroeda/pcbnew/dialogs/dialog_map_layers.js';
 import type {
   PANEL_3D_MODEL_HOST,
   SELECTED_3D_MODEL,
-} from './dialogs/panel_fp_properties_3d_model.js';
-import { PROJECT_PCB } from './project_pcb.js';
+} from '@ziroeda/pcbnew/dialogs/panel_fp_properties_3d_model.js';
+import { PROJECT_PCB } from '@ziroeda/pcbnew/project_pcb.js';
 import type { FILENAME_RESOLVER } from '@ziroeda/common/filename_resolver.js';
-import { DialogImportNetlist, type ImportNetlistOptions } from './dialogs/dialog_import_netlist.js';
-import { loadNetlist as readNetlistText } from './netlist_reader/netlist_reader.js';
-import type { INPUT_LAYER_DESC } from './pcb_io/common/plugin_common_layer_mapping.js';
+import { DialogImportNetlist, type ImportNetlistOptions } from '@ziroeda/pcbnew/dialogs/dialog_import_netlist.js';
+import { loadNetlist as readNetlistText } from '@ziroeda/pcbnew/netlist_reader/netlist_reader.js';
+import type { INPUT_LAYER_DESC } from '@ziroeda/pcbnew/pcb_io/common/plugin_common_layer_mapping.js';
 import type { PCB_LAYER_ID as MapLayersLayerId } from '@ziroeda/common/layer_id.js';
 import {
   type DIALOG_FOOTPRINT_PROPERTIES,
   DialogFootprintProperties,
-} from './dialogs/dialog_footprint_properties.js';
-import { DIALOG_COPPER_ZONE } from './dialogs/dialog_copper_zones.js';
-import type { ZoneValues } from './dialogs/panel_zone_properties.js';
+} from '@ziroeda/pcbnew/dialogs/dialog_footprint_properties.js';
+import { DIALOG_COPPER_ZONE } from '@ziroeda/pcbnew/dialogs/dialog_copper_zones.js';
+import type { ZoneValues } from '@ziroeda/pcbnew/dialogs/panel_zone_properties.js';
 import {
   DIALOG_TRACK_VIA_PROPERTIES,
   type TrackViaValues,
-} from './dialogs/dialog_track_via_properties.js';
+} from '@ziroeda/pcbnew/dialogs/dialog_track_via_properties.js';
 import { useKiDialog } from '@ziroeda/common/kidialog.js';
-import type { DIALOG_GLOBAL_EDIT_TEARDROPS } from './dialogs/dialog_global_edit_teardrops.js';
+import type { DIALOG_GLOBAL_EDIT_TEARDROPS } from '@ziroeda/pcbnew/dialogs/dialog_global_edit_teardrops.js';
 import {
   DisplayErrorMessage,
   IsOK,
@@ -383,39 +381,39 @@ import {
 } from '@ziroeda/common/confirm.js';
 import { HtmlMessageBox } from '@ziroeda/common/dialogs/html_message_box.js';
 import { LIBRARY_TABLE_TYPE } from '@ziroeda/common/libraries/library_table.js';
-import { PROJECT_FILES_MOUNT } from './browser/project_files_mount.js';
+import { PROJECT_FILES_MOUNT } from '@ziroeda/pcbnew/browser/project_files_mount.js';
 import { DialogDesignBlockProperties } from '@ziroeda/common/dialogs/dialog_design_block_properties_ui.js';
 import type { DESIGN_BLOCK } from '@ziroeda/common/design_block.js';
 import { NormalizePath } from '@ziroeda/common/env_paths.js';
 import type { LIB_ID as DB_LIB_ID } from '@ziroeda/common/lib_id.js';
 import { wxCANCEL as DB_wxCANCEL, wxICON_WARNING, wxOK as DB_wxOK } from '@ziroeda/wx/defs.js';
 import { wxID_OK as DB_wxID_OK } from '@ziroeda/wx/menu.js';
-import { PCB_DESIGN_BLOCK_PANE, PcbDesignBlockPane } from './widgets/pcb_design_block_pane.js';
-import { PcbDesignBlockPreviewWidget } from './widgets/pcb_design_block_preview_widget.js';
+import { PCB_DESIGN_BLOCK_PANE, PcbDesignBlockPane } from '@ziroeda/pcbnew/widgets/pcb_design_block_pane.js';
+import { PcbDesignBlockPreviewWidget } from '@ziroeda/pcbnew/widgets/pcb_design_block_preview_widget.js';
 import { EDA_ANGLE, EDA_ANGLE_T } from '@ziroeda/kimath/src/geometry/eda_angle.js';
-import type { PCB_SELECTION } from './tools/pcb_selection.js';
-import { PCB_ACTIONS } from './tools/pcb_actions.js';
-import { MwavePolygonalShapeDlg } from './microwave/microwave_polygon.js';
+import type { PCB_SELECTION } from '@ziroeda/pcbnew/tools/pcb_selection.js';
+import { PCB_ACTIONS } from '@ziroeda/pcbnew/tools/pcb_actions.js';
+import { MwavePolygonalShapeDlg } from '@ziroeda/pcbnew/microwave/microwave_polygon.js';
 import {
   DialogZoneManager,
   type ZonePreviewCanvasFactory,
-} from './zone_manager/dialog_zone_manager.js';
-import { ZONE_PREVIEW_CANVAS } from './zone_manager/zone_preview_canvas.js';
-import { DialogMigrate3DModels } from './dialogs/dialog_migrate_3d_models.js';
-import { DialogMultichannelGenerateRuleAreas } from './dialogs/dialog_multichannel_generate_rule_areas.js';
-import { DialogMultichannelRepeatLayout } from './dialogs/dialog_multichannel_repeat_layout.js';
-import type { MULTICHANNEL_TOOL } from './tools/multichannel_tool.js';
+} from '@ziroeda/pcbnew/zone_manager/dialog_zone_manager.js';
+import { ZONE_PREVIEW_CANVAS } from '@ziroeda/pcbnew/zone_manager/zone_preview_canvas.js';
+import { DialogMigrate3DModels } from '@ziroeda/pcbnew/dialogs/dialog_migrate_3d_models.js';
+import { DialogMultichannelGenerateRuleAreas } from '@ziroeda/pcbnew/dialogs/dialog_multichannel_generate_rule_areas.js';
+import { DialogMultichannelRepeatLayout } from '@ziroeda/pcbnew/dialogs/dialog_multichannel_repeat_layout.js';
+import type { MULTICHANNEL_TOOL } from '@ziroeda/pcbnew/tools/multichannel_tool.js';
 import { drawPanelWindow } from '@ziroeda/common/gal/gal_window.js';
 import { GAL_TYPE } from '@ziroeda/common/draw_panel_gal.js';
 import { wxEVT_SIZE } from '@ziroeda/wx/wx_event.js';
 import { pageInfoOfPaper, paperOfPageInfo } from '@ziroeda/common/page_info.js';
 import { TITLE_BLOCK } from '@ziroeda/common/title_block.js';
-import type { ZONE } from './zone.js';
+import type { ZONE } from '@ziroeda/pcbnew/zone.js';
 import type { wxTextValidator } from '@ziroeda/common/validators.js';
-import type { DRC_TOOL } from './tools/drc_tool.js';
+import type { DRC_TOOL } from '@ziroeda/pcbnew/tools/drc_tool.js';
 import { BOX2D } from '@ziroeda/kimath/src/math/box2.js';
 import type { Vec2 as KVec2 } from '@ziroeda/kimath/src/math/vector2.js';
-import { DIALOG_DRC, type DIALOG_DRC_WINDOW } from './dialogs/dialog_drc.js';
+import { DIALOG_DRC, type DIALOG_DRC_WINDOW } from '@ziroeda/pcbnew/dialogs/dialog_drc.js';
 import { MessageDialogYesNoCancel } from '@ziroeda/common/dialogs/dialog_message.js';
 import {
   loadPcbnewSettings,
@@ -423,10 +421,10 @@ import {
   REACT_BOARD_LISTENER,
   storePcbnewSettings,
   PCBNEW_SETTINGS_DRY_RUN,
-} from './pcb_edit_frame.js';
+} from '@ziroeda/pcbnew/pcb_edit_frame.js';
 import { LIB_ID } from '@ziroeda/common/lib_id.js';
-import type { BOARD_EDITOR_CONTROL } from './tools/board_editor_control.js';
-import type { FOOTPRINT } from './footprint.js';
+import type { BOARD_EDITOR_CONTROL } from '@ziroeda/pcbnew/tools/board_editor_control.js';
+import type { FOOTPRINT } from '@ziroeda/pcbnew/footprint.js';
 import {
   applyDisplayState,
   attachBoardToPanel,
@@ -436,11 +434,11 @@ import {
   loadBitmapFontImage,
   syncViewTransform,
   type EditorView,
-} from './browser/pcb_canvas.js';
-import { RENDER_WORKER_HOST, RenderWorkerEnabled } from './browser/render_worker_host.js';
-import type { PCB_DRAW_PANEL_GAL } from './pcb_draw_panel_gal.js';
-import type { BOARD_ITEM } from './board_item.js';
-import { PCB_DISPLAY_OPTIONS, type PCB_PAINTER } from './pcb_painter.js';
+} from '@ziroeda/pcbnew/browser/pcb_canvas.js';
+import { RENDER_WORKER_HOST, RenderWorkerEnabled } from '@ziroeda/pcbnew/browser/render_worker_host.js';
+import type { PCB_DRAW_PANEL_GAL } from '@ziroeda/pcbnew/pcb_draw_panel_gal.js';
+import type { BOARD_ITEM } from '@ziroeda/pcbnew/board_item.js';
+import { PCB_DISPLAY_OPTIONS, type PCB_PAINTER } from '@ziroeda/pcbnew/pcb_painter.js';
 import {
   HIGH_CONTRAST_MODE,
   NET_COLOR_MODE,
@@ -456,9 +454,9 @@ import {
 } from '@ziroeda/common/layer_id.js';
 import { LSET } from '@ziroeda/common/lset.js';
 import { VIEW_UPDATE_FLAGS, type VIEW_ITEM } from '@ziroeda/common/view/view_item.js';
-import { PAD } from './pad.js';
-import { PCB_TRACK, PCB_VIA } from './pcb_track.js';
-import { TRACK_CLEARANCE_MODE } from './pcbnew_settings.js';
+import { PAD } from '@ziroeda/pcbnew/pad.js';
+import { PCB_TRACK, PCB_VIA } from '@ziroeda/pcbnew/pcb_track.js';
+import { TRACK_CLEARANCE_MODE } from '@ziroeda/pcbnew/pcbnew_settings.js';
 import {
   applyToggle,
   crosshairToggleId,
@@ -470,7 +468,7 @@ import {
   pcbCheckedSet,
   pcbDisabledSet,
   pcbTogglesFromSettings,
-} from './pcb_edit_frame.js';
+} from '@ziroeda/pcbnew/pcb_edit_frame.js';
 import type { EdaUnits } from '@ziroeda/common/eda_units.js';
 import { toStatusUnits } from '@ziroeda/common/settings/app_settings_units.js';
 import {
@@ -479,35 +477,36 @@ import {
   PCB_BACKGROUND,
   PCB_CURSOR,
   PCB_OBJECT_COLORS,
-} from './pcbTheme.js';
-import { PcbPropertiesPanel } from './widgets/pcb_properties_panel_ui.js';
-import { PcbNetInspectorPane } from './widgets/pcb_net_inspector_panel_ui.js';
-import { PcbSearchPane } from './widgets/pcb_search_pane.js';
+} from '@ziroeda/pcbnew/pcbTheme.js';
+import { PcbPropertiesPanel } from '@ziroeda/pcbnew/widgets/pcb_properties_panel_ui.js';
+import { PcbNetInspectorPane } from '@ziroeda/pcbnew/widgets/pcb_net_inspector_panel_ui.js';
+import { PcbSearchPane } from '@ziroeda/pcbnew/widgets/pcb_search_pane.js';
 import type { EDA_ITEM } from '@ziroeda/common/eda_item.js';
 import { KICAD_T } from '@ziroeda/core/typeinfo.js';
-import { BOARD_COMMIT } from './board_commit.js';
+import { BOARD_COMMIT } from '@ziroeda/pcbnew/board_commit.js';
 import type {
   IMPORT_GRAPHICS_RESULT,
   PASTE_MODE,
   PCB_BASE_EDIT_FRAME,
-} from './pcb_base_edit_frame.js';
+} from '@ziroeda/pcbnew/pcb_base_edit_frame.js';
 import {
   GetClipboardText,
   SetClipboardFromPaste,
   SetClipboardFromText,
 } from '@ziroeda/common/clipboard.js';
-import type { BOARD_ITEM_CONTAINER } from './board_item_container.js';
-import type { VertexEditorFrame } from './widgets/vertex_editor_pane.js';
-import type { PcbSearchWiring } from './widgets/search_handlers.js';
-import { PCB_VERTEX_EDITOR_PANE } from './widgets/vertex_editor_pane.js';
-import { VertexEditorWindow } from './pcb_base_edit_frame_ui.js';
+import type { BOARD_ITEM_CONTAINER } from '@ziroeda/pcbnew/board_item_container.js';
+import type { VertexEditorFrame } from '@ziroeda/pcbnew/widgets/vertex_editor_pane.js';
+import type { PcbSearchWiring } from '@ziroeda/pcbnew/widgets/search_handlers.js';
+import { PCB_VERTEX_EDITOR_PANE } from '@ziroeda/pcbnew/widgets/vertex_editor_pane.js';
+import { VertexEditorWindow } from '@ziroeda/pcbnew/pcb_base_edit_frame_ui.js';
 import { drawCrosshair, gridSnappingEnabled } from '@ziroeda/common/draw_panel_gal_grid_cursor.js';
 import {
   DEFAULT_GRID_INDEX,
   gridSizeToIU,
   gridSizesIU,
 } from '@ziroeda/common/settings/grid_settings_ui.js';
-import { PCB_CONTROL, PCB_DEFAULT_TOOLBARS } from './toolbars_pcb_editor.js';
+import { IC_LEFT, IC_RIGHT, IC_TOP, MODE_BUTTON } from './toolbars_ic.js';
+import { IcPanels } from './panels_ic.js';
 import { chip, showProject } from '@rocket/klayout/chip/chip.js';
 import '@ziroeda/common/widgets/shell.css';
 import { ShowAboutDialog } from '@ziroeda/common/dialog_about/AboutDialog_main.js';
@@ -608,6 +607,8 @@ function notePcbPaint(path: 'gl' | 'raster', t0: number): void {
 // ui/grid_settings.ts because it is common/ code upstream.
 //
 // It is the seed, not the answer. The live list is `window.grid.sizes`, which
+const FRAME_NAME = 'IC Layout Editor';
+
 // `PANEL_GRID_SETTINGS` edits on Preferences > PCB Editor > Grids — a canvas
 // that kept reading the table would make every row on that page a control
 // nothing obeys, which is exactly what it was before that page existed.
@@ -1223,10 +1224,6 @@ export function PcbEditor({
    * never reads `DefaultToolbarConfig` itself, which is what lets Preferences >
    * Toolbars change what is drawn.
    */
-  const pcbTopBar = useToolbarEntries('pcbnew', 'TOP_MAIN', PCB_DEFAULT_TOOLBARS);
-  const pcbAuxBar = useToolbarEntries('pcbnew', 'TOP_AUX', PCB_DEFAULT_TOOLBARS);
-  const pcbLeftBar = useToolbarEntries('pcbnew', 'LEFT', PCB_DEFAULT_TOOLBARS);
-  const pcbRightBar = useToolbarEntries('pcbnew', 'RIGHT', PCB_DEFAULT_TOOLBARS);
   /**
    * The board the frame is born with: an empty one.
    *
@@ -2637,14 +2634,9 @@ export function PcbEditor({
   // Page Settings / Print dialogs (DIALOG_PAGES_SETTINGS / DIALOG_PRINT_PCBNEW).
   // The tab title (PCB_EDIT_FRAME::UpdateTitle): the board file, its project,
   // and a leading * while there are unsaved changes.
-  useDocumentTitle(
-    'pcb',
-    formatTitle(
-      PCB_FRAME_NAME,
-      projectName ? `${fileName.split('/').pop()!} [${projectName}]` : fileName,
-      dirty,
-    ),
-  );
+  // "<project>, IC Layout Editor" on the tab; the page's own name, never the PCB editor's.
+  const unsaved = klState?.dirty ?? false;
+  useDocumentTitle('iclayout', formatTitle(FRAME_NAME, projectName, unsaved));
 
   // BOARD_EDITOR_CONTROL::PageSettings's DIALOG_PAGES_SETTINGS: the tool waits
   // on `resolve` (true when OK wrote the page and title block into the frame).
@@ -6430,6 +6422,22 @@ export function PcbEditor({
     onPersistFiles?.(persist);
   };
 
+  const icXY = useRef<HTMLSpanElement>(null);
+  const [icShow, setIcShow] = useState({ filled: true, labels: true, cellContents: true, panels: true });
+  // A toolbar or menu id: the frame's own, a view switch, or one of KLayout's commands.
+  function onIc(id: string): void {
+    if (id === 'lvs') return setLvsOpen(true);
+    if (id === 'runDRC' || id === 'showEeschema' || id === 'close') return onTopAction(id);
+    if (id === 'filled' || id === 'labels' || id === 'cellContents' || id === 'panels') {
+      const on = !icShow[id];
+      setIcShow({ ...icShow, [id]: on });
+      if (id === 'filled') klApi.current?.command('fill', on);
+      if (id === 'labels') klApi.current?.command('labels', on);
+      if (id === 'cellContents') klApi.current?.command('depth', on ? 99 : 0);
+      return;
+    }
+    klApi.current?.action(id);
+  }
   const onTopAction = (id: string): void => {
     if (klayout && klApi.current?.action(id)) return;
     switch (id) {
@@ -6624,7 +6632,7 @@ export function PcbEditor({
 
         const dsnName = `${fileName.replace(/\.kicad_pcb$/, '')}.dsn`;
 
-        void import('./specctra_import_export/specctra_export.js').then(
+        void import('@ziroeda/pcbnew/specctra_import_export/specctra_export.js').then(
           ({ ExportSpecctraFile }) => {
             const r = ExportSpecctraFile(frame, dsnName);
 
@@ -6638,7 +6646,7 @@ export function PcbEditor({
       // `AskLoadBoardFileName( KICTL_NONKICAD_ONLY )`'s type combo is "All supported
       // formats" then every importer's board file description (files.cpp:117-171).
       case 'openNonKicadBoard':
-        void import('./pcb_io/pcb_io_mgr.js').then(async ({ PCB_IO_MGR }) => {
+        void import('@ziroeda/pcbnew/pcb_io/pcb_io_mgr.js').then(async ({ PCB_IO_MGR }) => {
           const descs = await PCB_IO_MGR.BoardFileDescriptions(KICTL_NONKICAD_ONLY);
           const filters = descs.map((d) => d.Chooser());
           setNonKicadFilters([
@@ -6666,7 +6674,7 @@ export function PcbEditor({
 
           void file.text().then(async (text) => {
             const { ImportSpecctraSessionIntoFrame } = await import(
-              './specctra_import_export/specctra_import.js'
+              '@ziroeda/pcbnew/specctra_import_export/specctra_import.js'
             );
             const r = ImportSpecctraSessionIntoFrame(frame, text, file.name);
             const kb = frame.GetBoard();
@@ -6981,42 +6989,24 @@ export function PcbEditor({
    * needs to know about the board arrives as `PcbMenuState`, which is counts
    * and flags rather than the selection itself.
    */
-  const menus: Menu[] = buildPcbMenus(
-    {
-      action: onTopAction,
-      tool: (aTool: string) => {
-        if (dispatchingHotkey.current) armedByHotkey.current = aTool;
-        setActiveTool(aTool);
-      },
-      toggle: onLeftToggle,
-      language: commonCfg.system.language,
-      onSelectLanguage: (label: string) =>
-        updateCommonSettings((c) => {
-          c.system.language = label;
-        }),
-      showHotkeys: showHotkeyList,
-      showAbout: () => setAboutOpen(true),
-    },
-    {
-      hasSchematic: !!onShowSchematic,
-      hasFootprintEditor: !!onShowFootprintEditor,
-      highContrast: contrast !== 'normal',
-      flipBoard: flipView,
-    },
-    {
-      showProperties: leftToggles.has('showProperties'),
-      showLayersManager: leftToggles.has('showLayersManager'),
-      showSearch: leftToggles.has('showSearch'),
-      showNetInspector: leftToggles.has('showNetInspector'),
-      zoneDisplayFilled: leftToggles.has('zoneDisplayFilled'),
-      zoneDisplayOutline: leftToggles.has('zoneDisplayOutline'),
-      padDisplayMode: leftToggles.has('padDisplayMode'),
-      viaDisplayMode: leftToggles.has('viaDisplayMode'),
-      trackDisplayMode: leftToggles.has('trackDisplayMode'),
-      graphicsOutlines: leftToggles.has('graphicsOutlines'),
-      textOutlines: leftToggles.has('textOutlines'),
-    },
+  const icNumber = (name: 'width' | 'grid', what: string, now: number | undefined, offered: number[]) => (
+    <Combo
+      title={`${what}, um`}
+      value={String(now ?? '')}
+      options={[...new Set([...offered, ...(now ? [now] : [])])].sort((a, b) => a - b).map((v) => ({ value: String(v), label: `${what} ${v} um` }))}
+      onChange={(v) => klApi.current?.command(name, Number(v))}
+    />
   );
+  const icToggled = new Set(Object.entries(icShow).flatMap(([id, on]) => (on ? [id] : [])));
+  const picked = klState?.selection ?? [];
+  const icSelected = picked.length
+    ? (() => {
+        const xs = picked.flatMap((s) => [s.bbox_nm[0]!, s.bbox_nm[2]!]);
+        const ys = picked.flatMap((s) => [s.bbox_nm[1]!, s.bbox_nm[3]!]);
+        return `${picked.length} selected  ${((Math.max(...xs) - Math.min(...xs)) / 1000).toFixed(3)} x ${((Math.max(...ys) - Math.min(...ys)) / 1000).toFixed(3)} um`;
+      })()
+    : '';
+  const menus: Menu[] = buildIcMenus(onIc);
 
   menusRef.current = menus;
 
@@ -7082,10 +7072,12 @@ export function PcbEditor({
    * `PCB_EDIT_FRAME::UpdateTitle` (pcb_edit_frame.cpp:2168-2194), built by the
    * shared rule rather than restated here — see `frame_title.ts`.
    */
-  const pcbTitle = useMemo(
-    () => pcbFrameTitle({ fileName, modified: dirty, readOnly }),
-    [fileName, dirty, readOnly],
-  );
+  const pcbTitle = {
+    modified: klState?.dirty ? '*' : '',
+    document: projectName ?? '',
+    separator: ' — ',
+    frameName: _(FRAME_NAME),
+  };
 
   // ACTIONS::group / ungroup, PCB_ACTIONS::lock / unlock: their ENABLE
   // conditions, asked of the frame as wx asks before drawing a control.
@@ -7111,213 +7103,38 @@ export function PcbEditor({
           </>
         }
       />
+      <Toolbar entries={IC_TOP} orientation="horizontal" onActivate={onIc} />
+
       <Toolbar
-        entries={chip.on ? pcbTopBar.map((entry) =>
-          typeof entry !== 'string' && 'id' in entry && entry.id === 'updatePcbFromSch'
-            ? { ...entry, title: 'Compare Layout with Schematic… (F8)' }
-            : entry
-        ) : pcbTopBar}
+        entries={[{ control: 'layer' }, 'sep', { control: 'width' }, { control: 'grid' }, { control: 'depth' }, 'sep', { control: 'labelText' }]}
         orientation="horizontal"
-        disabledIds={klayout ? undefined : withSaveEnablement(topDisabled, dirty)}
-        onActivate={onTopAction}
-        trailing={
-          TopToolbarExtra && (
-            <TopToolbarExtra frame={() => frameRef.current} fileName={fileName ?? ''} />
-          )
-        }
+        onActivate={onIc}
         controls={{
-          /**
-           * `UpdateVariantSelectionCtrl` (`toolbars_pcb_editor.cpp:503`) fills
-           * this from `BOARD::GetVariantNamesForUI()`, which is
-           * `GetDefaultVariantName()` plus the board's own variant names,
-           * sorted with the default pinned first (`board.cpp`, `string_utils.cpp:1864`).
-           * `< Default >` is that name, spelled exactly (`string_utils.cpp:57`).
-           *
-           * Our board model carries no variant names, so the list is the
-           * default alone — which is also what a stock KiCad board shows, and
-           * what a live pcbnew on the ecc83 demo shows. Design variants are
-           * not ported, so the control does not pretend to switch anything.
-           */
-          /* A wxChoice like the five on the bar below, so it takes the same
-             GTK metrics — the border, the radius, the chevron and the face.
-             As a bare `<select>` it was drawing the browser's widget: no
-             border at all, a heavier chevron and a lighter fill.
-
-             Only `< Default >`, because design variants are not modelled here
-             yet; that is a missing *list*, not a missing control, so the
-             control is present and shows the one variant every board has. */
-          [PCB_CONTROL.currentVariant]: (
+          layer: (
             <Combo
-              title={wxGetTranslation('Select the current variant to display and edit.')}
-              value="default"
-              options={[{ value: 'default', label: '< Default >' }]}
-              onChange={() => {}}
+              title="Drawing layer (GDS layer/datatype)"
+              value={klState?.layer ?? ''}
+              options={(klState?.layers ?? []).map((l) => ({ value: l.name, label: `${l.name}  ${l.layer}/${l.datatype}` }))}
+              onChange={(v) => klApi.current?.command('activeLayer', String(v))}
             />
           ),
-        }}
-      />
-
-      {/* TOP_AUX toolbar (toolbars_pcb_editor.cpp:365-386). A real
-          ACTION_TOOLBAR upstream, docked at .Top().Layer(5) — not a strip of
-          loose widgets, which is what this was: a bare flex div writing its own
-          gap, padding, face and a 1px #333 bottom rule the shared toolbar rule
-          suppresses between two stacked bars. Its three "buttons" read
-          "auto" / "pair" / "locks" in the user-agent font because a bare
-          <button type="button"> takes it. The five combos are AppendControl slots and are
-          supplied through `controls`, as KiCad supplies them through
-          RegisterCustomToolbarControlFactory. */}
-      <Toolbar
-        entries={pcbAuxBar}
-        orientation="horizontal"
-        onActivate={onTopAction}
-        /* `PCB_EDIT_FRAME`'s check for `PCB_ACTIONS::autoTrackWidth`:
-           `return GetDesignSettings().m_UseConnectedTrackWidth;`
-           (pcb_edit_frame.cpp:1250). */
-        toggled={autoTrackWidth ? AUTO_TRACK_WIDTH_ON : EMPTY_TOGGLED}
-        controls={{
-          /* Every one of these five was a bare `<select>`, so GTK's wxChoice
-             metrics — the height, the padding, the chevron and its gutter, the
-             font — were the *browser's* instead of ours, and the whole bar sat
-             visibly narrower and shorter than pcbnew's. `Combo` is the widget
-             that carries those tokens, and GerbView's identical TOP_AUX has
-             used it all along; this bar was the one that never got it. */
-          [PCB_CONTROL.trackWidth]: (
-            <span data-guide="track-width" style={{ display: 'contents' }}>
-              <Combo
-                title={wxGetTranslation(
-                  "Select the default width for new tracks. Note that this width can be overridden by the board minimum width, or by the width of an existing track if the 'Use Existing Track Width' feature is enabled.",
-                )}
-                value={String(trackSel)}
-                options={[
-                  { value: '0', label: wxGetTranslation('Track: use netclass width') },
-                  ...trackWidthList.map((w, i) => ({
-                    value: String(i + 1),
-                    label: wxFormat(
-                      wxGetTranslation('Track: %s mm (%s mils)'),
-                      auxMM(w),
-                      auxMils(w),
-                    ),
-                  })),
-                ]}
-                onChange={(v) => setTrackSel(Number(v))}
-              />
-            </span>
-          ),
-          [PCB_CONTROL.viaDiameter]: (
+          width: icNumber('width', 'Wire width', klState?.widthUm, [0.14, 0.17, 0.2, 0.3, 0.5, 1]),
+          grid: icNumber('grid', 'Grid', klState?.gridUm, [0.005, 0.01, 0.05, 0.1, 0.5, 1]),
+          depth: (
             <Combo
-              title={wxGetTranslation('Via size')}
-              value={String(viaSel)}
-              options={[
-                { value: '0', label: wxGetTranslation('Via: use netclass sizes') },
-                ...viaSizeList.map((v, i) => ({
-                  value: String(i + 1),
-                  label:
-                    v.drill > 0
-                      ? wxFormat(
-                          wxGetTranslation('Via: %s / %s mm (%s / %s mils)'),
-                          auxMM(v.diameter),
-                          auxMM(v.drill),
-                          auxMils(v.diameter),
-                          auxMils(v.drill),
-                        )
-                      : wxFormat(
-                          wxGetTranslation('Via: %s mm (%s mils)'),
-                          auxMM(v.diameter),
-                          auxMils(v.diameter),
-                        ),
-                })),
-              ]}
-              onChange={(v) => setViaSel(Number(v))}
+              title="Hierarchy depth shown"
+              value={String(klState?.depth ?? 99)}
+              options={[...new Set([0, 1, 2, 3, 99, klState?.depth ?? 99])].map((d) => ({ value: String(d), label: d >= 99 ? 'All levels' : `Depth ${d}` }))}
+              onChange={(v) => klApi.current?.command('depth', Number(v))}
             />
           ),
-          /* `PCB_LAYER_BOX_SELECTOR::Resync` (pcb_layer_box_selector.cpp:90-101):
-             the layer's colour swatch, its name, and — through
-             `AddHotkeyName( layername, action->GetHotKey(), IS_COMMENT )` — the
-             hotkey of the action that switches to it, in parentheses. Only
-             `layerTop` and `layerBottom` carry a default hotkey
-             (pcb_actions.cpp:1873, :2129), so F.Cu and B.Cu read "(PgUp)" and
-             "(PgDn)" and every inner layer reads as its bare name, which is
-             `AddHotkeyName`'s own empty-keyname branch.
-
-             The swatch is `Combo`'s, not a span of ours: its `swatch` option is
-             modelled on this very call (see ComboOption). */
-          [PCB_CONTROL.layerSelector]: (
-            <Combo
-              ariaLabel={wxGetTranslation('Active layer')}
-              value={activeLayer}
-              options={enabledLayerNames(frameRef.current?.GetBoard()).map((name) => ({
-                value: name,
-                label: layerBoxLabel(layerName(name), name),
-                swatch: layerColor(name),
-              }))}
-              onChange={(v) => switchActiveLayer(v)}
+          labelText: (
+            <input
+              title="Text for the Label tool"
+              placeholder="Label text"
+              style={{ width: 140 }}
+              onChange={(e) => klApi.current?.command('labelText', e.target.value)}
             />
-          ),
-          /* GRID_MENU::BuildChoiceList: `"%s%s (%s)"`, both halves formatted by
-             GRID::MessageText with aDisplayUnits true, so both carry the unit
-             suffix EDA_UNIT_UTILS::GetText gives — which is "mils", plural.
-             This wrote a singular "mil". */
-          [PCB_CONTROL.gridSelect]: (
-            <Combo
-              title={wxGetTranslation('Grid')}
-              value={String(gridIU)}
-              options={[
-                ...PCB_GRIDS.map((g) => ({
-                  value: String(g),
-                  label: `${fmtCoord(g)}${unitText(unitLabel)} (${
-                    unitLabel === 'mils'
-                      ? `${auxMM(g)}${unitText('mm')}`
-                      : `${auxMils(g)}${unitText('mils')}`
-                  })`,
-                })),
-                ...(PCB_GRIDS.includes(gridIU)
-                  ? []
-                  : [
-                      { value: String(gridIU), label: `${fmtCoord(gridIU)}${unitText(unitLabel)}` },
-                    ]),
-              ]}
-              onChange={(v) => {
-                setGridIUStored(Number(v));
-                requestDraw();
-              }}
-            />
-          ),
-          [PCB_CONTROL.zoomSelect]: (
-            <Combo
-              title={wxGetTranslation('Zoom')}
-              value={String(zoomSelValue)}
-              options={[
-                { value: 'auto', label: ZOOM_AUTO_LABEL },
-                ...(zoomCustom !== null
-                  ? [{ value: 'custom', label: zoomSelectLabel(zoomCustom) }]
-                  : []),
-                ...ZOOM_LIST.pcbnew.map((z) => ({
-                  value: String(z),
-                  label: zoomSelectLabel(z),
-                })),
-              ]}
-              onChange={(v) => {
-                // "Picking the custom entry means keep the current zoom, so nothing to do."
-                if (v === 'custom') return;
-                if (v === 'auto') zoomToFit();
-                else setZoomPreset(Number(v));
-              }}
-            />
-          ),
-          /* A wxCheckBox labelled "Override locks" (eda_draw_frame.cpp:240),
-             not a button. Its command is not ported, so it is disabled.
-
-             `.ze-check` is the shared wxCheckBox row — it centres the indicator
-             against its label and sets the gap between them from
-             --check-margin, both of which GTK does for a real one. Stating
-             nothing, this was an inline `<input>` sitting on the text baseline,
-             so the box rode visibly high beside the words and the gap was the
-             browser's, not the theme's. */
-          [PCB_CONTROL.overrideLocks]: (
-            <label className="ze-check">
-              <input type="checkbox" disabled />
-              {wxGetTranslation('Override locks')}
-            </label>
           ),
         }}
       />
@@ -7374,15 +7191,7 @@ export function PcbEditor({
           </>
         )}
 
-        <Toolbar
-          entries={pcbLeftBar}
-          app="pcbnew"
-          orientation="vertical"
-          side="left"
-          toggled={leftToggles}
-          disabledIds={leftDisabled}
-          onActivate={onLeftToggle}
-        />
+        <Toolbar entries={IC_LEFT} orientation="vertical" side="left" toggled={icToggled} onActivate={onIc} />
 
         {/* `CreateInfoBar()` puts WX_INFOBAR at AUI layer 1: its own pane ABOVE
             the canvas, not something drawn inside it. That distinction is load
@@ -7498,6 +7307,9 @@ export function PcbEditor({
                 gds={klayout.gds}
                 onReady={(api) => (klApi.current = api)}
                 onState={setKlState}
+                onCursor={(x, y) => {
+                  if (icXY.current) icXY.current.textContent = `x ${(x / 1000).toFixed(3)}  y ${(y / 1000).toFixed(3)} um`;
+                }}
               />
             )}
             {error && (
@@ -7559,135 +7371,17 @@ export function PcbEditor({
         </div>
 
         <Toolbar
-          entries={klayout ? KLAYOUT_RIGHT_BAR : pcbRightBar}
+          entries={IC_RIGHT}
           orientation="vertical"
           side="right"
-          activeTool={activeTool}
-          onActivate={(id) => {
-            if (klayout && klApi.current?.action(id) && id === 'deleteTool') return;
-            setActiveTool(id);
-          }}
+          activeTool={MODE_BUTTON[klState?.mode ?? ''] ?? 'select'}
+          onActivate={onIc}
         />
 
         {/* LayersManager + SelectionFilter dock: Right().Layer(4), outside the
             Right().Layer(3) toolbar (pcb_edit_frame.cpp AUI setup), i.e. at the
             window edge with the toolbar between it and the canvas. */}
-        {showAppearance && (
-          <>
-            {/* The same sash GerbView's layers pane uses; wxAUI gives every dock
-              one, so it belongs in ui/ rather than here. It is a sibling of
-              the pane for the reason the Properties one is - see there - and
-              it comes FIRST because this dock's canvas-facing edge is its
-              left. The clamps are unchanged: MinSize 200, and 500 past which
-              the canvas suffers. */}
-            <DockSash edge="left" width={appWidth} min={200} max={500} onResize={setAppWidth} />
-            <div className="ze-rightdock" style={{ width: appWidth }}>
-              <div className="ze-panel grow">
-                <div className="ze-panel-header">{wxGetTranslation('Appearance')}</div>
-                {/* APPEARANCE_CONTROLS. The identical widget the footprint editor
-                  builds; everything below is data this frame supplies. */}
-                <AppearanceControls
-                  tab={tab}
-                  onTab={setTab}
-                  layerRows={klState ? klState.layers.map((l) => l.name) : layerRows}
-                  layerName={klState ? (name) => name : layerName}
-                  layerColor={klState ? (name) => klLayer(name)?.colour ?? '' : layerColor}
-                  activeLayer={klState ? (klState.layers.find((l) => l.active)?.name ?? '') : activeLayer}
-                  onActiveLayer={klState ? (name) => klApi.current?.command('activeLayer', name) : setActiveLayer}
-                  visibleLayers={klState ? new Set(klState.layers.filter((l) => l.visible).map((l) => l.name)) : visible}
-                  onToggleLayer={klState ? (name) => klApi.current?.setLayer(name, { visible: !klLayer(name)?.visible }) : toggleLayer}
-                  onLayerContextMenu={(x, y) => setLayerMenu({ x, y })}
-                  objects={objects}
-                  onToggleObject={(key) => {
-                    if (key === 'ratsnest') onRatsnestObjectVisibility(!objects.ratsnest);
-                    else setObjects((p) => toggleObject(p, key));
-                  }}
-                  objectColor={(key) => PCB_OBJECT_COLORS[key]}
-                  opacity={opacity}
-                  onOpacity={(key, value) => setOpacity((p) => ({ ...p, [key]: value }))}
-                  contrast={contrast}
-                  onContrast={onHighContrastMode}
-                  flipBoard={flipView}
-                  onFlipBoard={toggleFlip}
-                  layerOptionsOpen={layerOptsOpen}
-                  onLayerOptionsOpen={setLayerOptsOpen}
-                  nets={{
-                    nets: netRows,
-                    onNetColor: setNetColor,
-                    // APPEARANCE_CONTROLS' net row: BOARD_INSPECTION_TOOL's
-                    // show/hideNetInRatsnest with the net code.
-                    onNetVisibility: (code) => {
-                      frameRef.current
-                        ?.GetToolManager()
-                        ?.RunAction(
-                          hiddenNets.has(code)
-                            ? PCB_ACTIONS.showNetInRatsnest
-                            : PCB_ACTIONS.hideNetInRatsnest,
-                          code,
-                        );
-                      refreshInspectionMirrorRef.current();
-                    },
-                    netclasses: netclassRows,
-                    // APPEARANCE_CONTROLS::onNetclassColorChanged
-                    // (appearance_controls.cpp:3368-3387): the class's own PCB colour.
-                    onNetclassColor: (cls, picked) => {
-                      const netSettings = frameRef.current
-                        ?.GetBoard()
-                        ?.GetDesignSettings().m_NetSettings;
-                      if (!netSettings) return;
-                      netSettings.GetNetClassByName(cls).SetPcbColor(picked);
-                      netSettings.RecomputeEffectiveNetclasses();
-                      saveProjectSettings();
-                      setBoardSettingsRev((n) => n + 1);
-                    },
-                    onNetclassVisibility: (cls) =>
-                      setHiddenClasses((p) => {
-                        const next = new Set(p);
-                        if (next.has(cls)) next.delete(cls);
-                        else next.add(cls);
-                        return next;
-                      }),
-                    onConfigureNetclasses: () => {
-                      setBoardSetupPage('netclasses');
-                      setBoardSetupOpen(true);
-                    },
-                    netColorMode,
-                    onNetColorMode: onNetColorMode,
-                    ratsnestMode,
-                    onRatsnestMode: onRatsnestMode,
-                    optionsOpen: netOptsOpen,
-                    onOptionsOpen: setNetOptsOpen,
-                  }}
-                  presetItems={presetItems}
-                  preset={preset}
-                  onPreset={onPresetChoice}
-                  deletePresetDisabled={userPresets.length === 0}
-                  viewportItems={viewportItems}
-                  viewport={viewportSel}
-                  onViewport={onViewportChoice}
-                  deleteViewportDisabled={viewports.length === 0}
-                />
-              </div>
-
-              {/* `.fixed` is `dock_proportion = 0` —
-                `m_auimgr.GetPane( "SelectionFilter" ).dock_proportion = 0`
-                (pcbnew/pcb_edit_frame.cpp:422). A docked pane grows by default;
-                this is the pane that declares it does not. */}
-              <div className="ze-panel fixed">
-                <div className="ze-panel-header">{wxGetTranslation('Selection Filter')}</div>
-                <div className="ze-panel-body no-inset">
-                  {/* PANEL_SELECTION_FILTER — the same widget the footprint
-                    editor docks. Right-clicking a category pops "Only <label>". */}
-                  <SelectionFilterPanel
-                    filter={selFilter}
-                    onChange={setSelFilter}
-                    onContextMenu={(x, y, item) => setFilterMenu({ x, y, item })}
-                  />
-                </div>
-              </div>
-            </div>
-          </>
-        )}
+        {icShow.panels && <IcPanels state={klState} api={() => klApi.current} width={260} />}
 
         {/* The Design Blocks pane: Right().Layer( 5 ), outside the Appearance dock
             (pcb_edit_frame.cpp:370-382). MinSize 240 x 60, BestSize 300 wide. */}
@@ -9077,22 +8771,15 @@ export function PcbEditor({
       {/* pcbnew's 8-field KISTATUSBAR — the pane order and widths are
           KiStatusBar's, shared with every other draw frame. */}
       <KiStatusBar
-        testIds={{
-          message: 'pcb-status-msg',
-          coords: 'pcb-absolute-coords',
-          deltas: 'pcb-relative-coords',
-          tool: 'pcb-tool-msg',
-          constraint: 'pcb-constraint-msg',
-        }}
+        testIds={{ message: 'ic-status-msg', coords: 'ic-coords', deltas: 'ic-selected', tool: 'ic-tool', constraint: 'ic-drc' }}
         fields={{
-          // Written by the draw, never by React: see zoomFieldRef.
-          zoom: <span ref={zoomFieldRef} />,
-          coords: <span ref={statusReadout.coordsRef} />,
-          deltas: <span ref={statusReadout.deltasRef} />,
-          grid: gridText,
-          units: unitsMsg(unitLabel),
-          tool: toolMsg,
-          constraint: constraintMsg,
+          zoom: <span>{klState?.cell ?? ''}</span>,
+          coords: <span ref={icXY} />,
+          deltas: <span>{icSelected}</span>,
+          grid: klState ? `grid ${klState.gridUm} um` : '',
+          units: klState?.layer ?? '',
+          tool: klState?.mode ?? '',
+          constraint: chip.drcState,
         }}
       />
     </div>
