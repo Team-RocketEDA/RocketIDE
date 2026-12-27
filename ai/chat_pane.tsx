@@ -339,6 +339,12 @@ export function AiChatPane(): JSX.Element {
           } else if (e.type === 'show') {
             // the model is at work in an editor the person is not looking at: bring it up
             await aiBridge('app')?.run('open_editor', { editor: e.editor });
+          } else if (e.type === 'whereami') {
+            await fetch(`${AI_AGENT_URL}/tool-result`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: e.id, text: currentProject() ?? '' }),
+            });
           } else if (e.type === 'tool') {
             setStatus(null);
             stepStart(runningLabel(e.name));

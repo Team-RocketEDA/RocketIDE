@@ -35,8 +35,9 @@ import klayout.rdb as rdb
 import uvicorn
 from kweb.layout_server import LayoutViewServerEndpoint
 from starlette.applications import Starlette
+from starlette.requests import Request
 from starlette.responses import JSONResponse
-from starlette.routing import Mount, WebSocketRoute
+from starlette.routing import Mount, Route, WebSocketRoute
 from starlette.types import ASGIApp, Receive, Scope, Send
 from starlette.websockets import WebSocket
 
@@ -719,8 +720,18 @@ def build_app(root: Path, port: int, pages: list[int]) -> ASGIApp:
         async with mcp.session_manager.run():
             yield
 
+    named = next(shared.root.glob("*.kicad_pro"), shared.root).stem  # as the app names the project
+
+    async def info(request: Request) -> JSONResponse:
+        """Which project this is, and what is only on screen: nothing closes or approves over it."""
+        session = shared.session
+        dirty = session is not None and session.dirty and shared.read is not None
+        unsaved = [str(shared.read[0])] if dirty else []
+        return JSONResponse({"project": named, "unsaved": unsaved, "checking": False})
+
     tools = mcp.streamable_http_app()  # serves POST /mcp
-    app = Starlette(routes=[WebSocketRoute("/ws", Endpoint), Mount("/", tools)], lifespan=lifespan)
+    routes = [WebSocketRoute("/ws", Endpoint), Route("/api/info", info), Mount("/", tools)]
+    app = Starlette(routes=routes, lifespan=lifespan)
     return LocalOnly(app, port)
 
 

@@ -39,6 +39,8 @@ export type ChatEvent =
   | { type: 'show'; editor: string }
   /** The model called a tool: the tab runs it and posts /tool-result. */
   | { type: 'tool'; id: string; name: string; args: Record<string, unknown> }
+  /** Which project is on screen now: the tab answers /tool-result with its name. */
+  | { type: 'whereami'; id: string }
   | { type: 'done' };
 
 /** What the tab posts back for a tool call. */
