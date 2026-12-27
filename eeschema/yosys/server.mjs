@@ -8,7 +8,7 @@ import { describe } from '../../code_editor/server.mjs';
 import { blockOf, digitalSheets } from './sheets.mjs';
 
 const MADE = /rocket-digital|Made from the Verilog/;
-const VERSION = 2; // raise when the drawing changes, so that old sheets are drawn again
+const VERSION = 6; // raise when the drawing changes, so that old sheets are drawn again
 
 /** A sheet's file and every file under it. */
 function under(folder, file, found = new Set()) {
@@ -17,6 +17,18 @@ function under(folder, file, found = new Set()) {
   found.add(file);
   for (const [, child] of fs.readFileSync(full, 'utf8').matchAll(/\(property "Sheetfile" "([^"]*)"/g)) under(folder, child, found);
   return found;
+}
+
+/** The project's table of symbol libraries with the drawn one in it, so that KiCad's rule check knows it. */
+function withLibrary(folder, { nick, file, text }) {
+  const full = path.join(folder, file);
+  if (fs.existsSync(full) && !MADE.test(fs.readFileSync(full, 'utf8'))) throw new Error(`${file} is not one of the drawn libraries: not written over`);
+  fs.writeFileSync(full, text);
+  const table = path.join(folder, 'sym-lib-table');
+  const was = fs.existsSync(table) ? fs.readFileSync(table, 'utf8') : '(sym_lib_table\n  (version 7)\n)\n';
+  if (was.includes(`(name "${nick}")`)) return;
+  const row = `  (lib (name "${nick}")(type "KiCad")(uri "\${KIPRJMOD}/${file}")(options "")(descr "Symbols drawn from Verilog"))\n`;
+  fs.writeFileSync(table, was.replace(/\)\s*$/, `${row})\n`));
 }
 
 /** Draws every block of the top schematic that is a Verilog module; returns the files that changed. */
@@ -46,6 +58,7 @@ export async function drawDigital(project) {
       if (!own.has(name) && fs.existsSync(full) && !MADE.test(fs.readFileSync(full, 'utf8')))
         throw new Error(`a Verilog module would be drawn over ${name}, which is another sheet of this schematic`);
     }
+    withLibrary(folder, made.library);
     for (const [name, text] of Object.entries(made.files)) {
       fs.writeFileSync(path.join(folder, name), text);
       changed.push(name);

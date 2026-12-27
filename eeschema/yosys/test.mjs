@@ -48,6 +48,13 @@ function spice(rootSheet) {
   return fs.readFileSync(out, 'utf8').split('\n').filter((l) => l && !/^[.*]/.test(l)).sort();
 }
 
+/** KiCad's own electrical rule check, every severity: the violations by kind. */
+function erc(rootSheet) {
+  const out = path.join(path.dirname(rootSheet), 'out.erc.json');
+  execFileSync(process.env.KICAD_CLI || 'kicad-cli', ['sch', 'erc', '--format', 'json', '--severity-all', '-o', out, rootSheet], { stdio: 'pipe' });
+  return JSON.parse(fs.readFileSync(out, 'utf8')).sheets.flatMap((s) => s.violations.map((v) => `${v.severity} ${v.type}`)).sort();
+}
+
 const joined = (nets) => nets.filter((n) => n.length > 1).map((n) => [...n].sort().join(' ')).sort();
 
 function write(name, files) {
@@ -104,6 +111,12 @@ test('a project is drawn from its Verilog, redrawn only when the Verilog changes
   assert.deepEqual((await drawDigital(project)).sort(), ['digital.kicad_sch', 'sine_rom.kicad_sch']);
   assert.match(fs.readFileSync(path.join(project, 'digital.kicad_sch'), 'utf8'), /\(property "Rocket_Source" "source\/waveform_gen\.v:\d+"/);
   assert.deepEqual(await drawDigital(project), []);
+  // KiCad's rule check of the chip says the same as before: no new warning about the drawn symbols
+  assert.deepEqual(erc(path.join(project, 'waveform_generator.kicad_sch')), []);
+  // the mark of the source is in a hidden field, not printed in the title block
+  const drawn = fs.readFileSync(path.join(project, 'digital.kicad_sch'), 'utf8');
+  assert.match(drawn, /\(property "Rocket_Stamp" "[0-9a-f]{12}"[^\n]*\(hide yes\)/);
+  assert.doesNotMatch(drawn, /\(comment 2 /);
   const verilog = path.join(project, 'source/waveform_gen.v');
   fs.appendFileSync(verilog, '\n// a change\n');
   assert.ok((await drawDigital(project)).includes('digital.kicad_sch'));

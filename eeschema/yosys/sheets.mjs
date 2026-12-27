@@ -11,6 +11,9 @@ const mm = (n) => (n * G).toFixed(2);
 const q = (s) => `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 const uid = (...key) => createHash('sha1').update(key.join('\u0000')).digest('hex').replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*/, '$1-$2-5$3-a$4-$5');
 const font = (extra = '') => `(effects (font (size 1.27 1.27))${extra})`;
+const BIG = 2.0; // mm: block names and port names, so that they read with the whole sheet on screen
+const big = (extra = '') => `(effects (font (size ${BIG} ${BIG}))${extra})`;
+const chars = (text) => Math.ceil((text.length * BIG) / 1.27); // grid steps a big name takes
 const bare = (name) => name.replace(/\[.*\]$/, '');
 
 /** The bracketed expression that starts at `from`; brackets inside quoted text do not count. */
@@ -55,7 +58,7 @@ function model(json, name, boundary) {
   const view = designView(json, name);
   const nodes = view.blocks.map((b) => {
     const at = ranges(module.cells[b.id].attributes?.src)[0];
-    return { id: b.id, kind: b.sub ? 'sheet' : 'cell', sub: b.sub, label: b.label, source: at ? `${at.file}:${at.start}` : '', pins: b.pins.map((p) => ({ ...p })) };
+    return { id: b.id, kind: b.sub ? 'sheet' : 'cell', sub: b.sub, label: b.label.replace(/ \(line \d+\)/, ''), source: at ? `${at.file}:${at.start}` : '', pins: b.pins.map((p) => ({ ...p })) };
   });
   for (const [port, p] of Object.entries(module.ports)) {
     const pin = boundary ? pinFor(port, boundary) : null;
@@ -81,7 +84,7 @@ function model(json, name, boundary) {
     if (!extra.has(id)) {
       if (bits.every((b) => typeof b === 'string')) {
         const label = `${bits.length}'b${[...bits].reverse().join('')}`;
-        extra.set(id, { id: `const:${id}`, kind: 'const', label, source: '', pins: [{ name: 'Y', output: true, bits }] });
+        extra.set(id, { id: `const:${id}`, kind: 'const', label, source: '', pins: [{ name: 'Y', shown: '', output: true, bits }] });
       } else {
         const parts = []; // runs of bits taken from one source
         bits.forEach((bit, i) => {
@@ -97,10 +100,14 @@ function model(json, name, boundary) {
           if (!part.pin) continue;
           const whole = part.lo === 0 && part.hi === part.pin.bits.length - 1;
           const range = whole ? 'all' : part.lo === part.hi ? `[${part.lo}]` : `[${part.hi}:${part.lo}]`;
-          inputs.push({ name: `${inputs.length + 1}: ${range}`, output: false, bits: part.pin.bits, source: [part.node, part.pin] });
+          inputs.push({ name: `${inputs.length + 1}: ${range}`, shown: range === 'all' ? '' : range, output: false, bits: part.pin.bits, source: [part.node, part.pin] });
         }
-        const label = parts.map((p) => (p.pin ? '' : `${p.text.length}'b${p.text}`)).filter(Boolean).join(' ') || 'bits';
-        const made = { id: `bits:${id}`, kind: 'bits', label, source: '', pins: [...inputs, { name: 'Y', output: true, bits }] };
+        const constants = parts.map((p) => (p.pin ? '' : `${p.text.length}'b${p.text}`)).filter(Boolean).join(' ');
+        // one tap off one source names its range on the box; a join of several names each at its input
+        const single = inputs.length === 1 && !constants;
+        const label = single ? inputs[0].shown || '{ }' : constants || '{ }';
+        if (single) inputs[0].shown = '';
+        const made = { id: `bits:${id}`, kind: 'bits', label, source: '', pins: [...inputs, { name: 'Y', shown: '', output: true, bits }] };
         extra.set(id, made);
         for (const input of inputs) connect(input.source[0], input.source[1], made, input);
       }
@@ -118,12 +125,13 @@ const inputsOf = (n) => n.pins.filter((p) => !p.output);
 const outputsOf = (n) => n.pins.filter((p) => p.output);
 function sizes(node) {
   if (node.kind === 'port') {
-    if (node.members) return { w: even(node.label.length + 26), h: 2 * node.members.count + 4, stub: 0 };
-    return { w: even(node.label.length + 8), h: 2, stub: 0 };
+    if (node.members) return { w: even(chars(node.label) + 20), h: 2 * node.members.count + 4, stub: 0 };
+    return { w: even(chars(node.label) + 2), h: 2, stub: 0 };
   }
-  const widest = (list) => Math.max(0, ...list.map((p) => p.name.length));
+  const widest = (list) => Math.max(0, ...list.map((p) => (p.shown ?? p.name).length));
+  const small = node.kind === 'bits' || node.kind === 'const';
   return {
-    w: even(Math.max(8, node.label.length + 2, widest(inputsOf(node)) + widest(outputsOf(node)) + 4)),
+    w: even(Math.max(small ? 4 : 8, small ? chars(node.label) : chars(node.label) + 2, widest(inputsOf(node)) + widest(outputsOf(node)) + (small ? 2 : 4))),
     h: 2 * Math.max(inputsOf(node).length, outputsOf(node).length) + 2,
     stub: node.kind === 'sheet' ? 0 : 2,
   };
@@ -148,7 +156,7 @@ async function layout(m) {
       'elk.algorithm': 'layered', 'elk.direction': 'RIGHT', 'elk.edgeRouting': 'ORTHOGONAL', 'elk.layered.mergeEdges': 'true',
       // two steps or more between any two tracks, so that rounding to the grid can never put two nets on one line
       'elk.spacing.nodeNode': '6', 'elk.spacing.edgeNode': '3', 'elk.spacing.edgeEdge': '2',
-      'elk.layered.spacing.nodeNodeBetweenLayers': '8', 'elk.layered.spacing.edgeNodeBetweenLayers': '3', 'elk.layered.spacing.edgeEdgeBetweenLayers': '2',
+      'elk.layered.spacing.nodeNodeBetweenLayers': '4', 'elk.layered.spacing.edgeNodeBetweenLayers': '2', 'elk.layered.spacing.edgeEdgeBetweenLayers': '2',
     },
     children,
     edges,
@@ -205,14 +213,14 @@ function route(m, graph, origin) {
 
 /** A symbol's library entry: a box with its inputs left and outputs right, never a part of the chip. */
 // `board`: in a project of its own the netlist lists the symbols; under a block of a chip it must not.
-function symbol(n, lib, board, unsimulated) {
+function symbol(n, lib, board) {
   const pin = (p, i, x, angle, number) =>
-    `(pin ${p.output ? 'output' : 'input'} line (at ${mm(x)} ${mm(-(2 + 2 * i))} ${angle}) (length ${mm(2)}) (name ${q(p.name)} ${font()}) (number ${q(number)} ${font()}))`;
+    `(pin ${p.output ? 'output' : 'input'} line (at ${mm(x)} ${mm(-(2 + 2 * i))} ${angle}) (length ${mm(2)}) (name ${q(p.shown ?? p.name)} ${font()}) (number ${q(number)} ${font()}))`;
   const left = inputsOf(n);
   const pins = [...left.map((p, i) => pin(p, i, -2, 0, i + 1)), ...outputsOf(n).map((p, i) => pin(p, i, n.w + 2, 180, left.length + i + 1))];
-  return `(symbol ${q(lib)} (pin_numbers (hide yes)) (exclude_from_sim ${unsimulated}) (in_bom no) (on_board ${board})
+  return `(symbol ${q(lib)} (pin_numbers (hide yes)) (exclude_from_sim no) (in_bom no) (on_board ${board})
     (property "Reference" "#Y" (at 0 0 0) ${font()}) (property "Value" ${q(n.label)} (at 0 0 0) ${font()})
-    (symbol ${q(`${lib.split(':')[1]}_0_1`)} (rectangle (start 0 0) (end ${mm(n.w)} ${mm(-n.h)}) (stroke (width 0.254) (type default)) (fill (type background))))
+    (symbol ${q(`${lib.split(':')[1]}_0_1`)} (rectangle (start 0 0) (end ${mm(n.w)} ${mm(-n.h)}) (stroke (width 0.254) (type default)) (fill (type ${n.kind === 'bits' || n.kind === 'const' ? 'none' : 'background'}))))
     (symbol ${q(`${lib.split(':')[1]}_1_1`)} ${pins.join(' ')}))`;
 }
 
@@ -228,9 +236,8 @@ export async function digitalSheets({ sources, top, project, parent, block, stam
   const host = parent ? blockOf(parent, block) : null;
   const fileOf = (module) => (module === top ? (host?.file ?? `${project}.kicad_sch`) : `${module.replace(/[^\w.-]/g, '_')}.kicad_sch`);
   const prefix = host ? '#Y' : 'Y';
+  const nick = block ? `rk_${block.replace(/\W/g, '_')}` : 'rk'; // the library of the drawn symbols
   const board = host ? 'no' : 'yes';
-  // "#" references are in no netlist already; in a project of its own the symbols have no simulation model
-  const unsimulated = host ? 'no' : 'yes';
 
   const models = new Map(Object.keys(json.modules).map((name) => [name, model(json, name, name === top ? host?.pins : null)]));
   const rootUuid = uid('root', project);
@@ -252,28 +259,37 @@ export async function digitalSheets({ sources, top, project, parent, block, stam
 
   const files = {};
   const stats = [];
+  const library = [];
   for (const [name, m] of models) {
     if (!paths.has(name)) continue;
     const graph = await layout(m);
-    const { at, lines, junctions, pinAt } = route(m, graph, { x: 20, y: 20 });
+    const { at, lines, junctions, pinAt } = route(m, graph, { x: 10, y: 12 });
     const libs = [];
     const items = [];
+    let marked = !stamp;
+    const mark = (x, y) => {
+      if (marked) return '';
+      marked = true;
+      return `\n  (property "Rocket_Stamp" ${q(stamp)} (at ${mm(x)} ${mm(y)} 0) (effects (font (size 1.27 1.27)) (hide yes)))`;
+    };
     const wire = (x1, y1, x2, y2, key, width = 0) =>
       items.push(`(wire (pts (xy ${mm(x1)} ${mm(y1)}) (xy ${mm(x2)} ${mm(y2)})) (stroke (width ${width}) (type default)) (uuid ${q(uid(name, 'wire', key))}))`);
     const place = (n, x, y, key) => {
-      const lib = `rk:n${uid(name, key).slice(0, 8)}`;
-      libs.push(symbol(n, lib, board, unsimulated));
+      const lib = `${nick}:n${uid(name, key).slice(0, 8)}`;
+      const entry = symbol(n, lib, board);
+      libs.push(entry);
+      library.push(entry.replace(`(symbol ${q(lib)}`, `(symbol ${q(lib.split(':')[1])}`));
       const used = paths.get(name).map((p) => `(path ${q(p)} (reference ${q(refs.get(`${name}\u0000${key}\u0000${p}`))}) (unit 1))`);
       const source = n.source ? `\n  (property "Rocket_Source" ${q(sourceRoot + n.source)} (at ${mm(x)} ${mm(y)} 0) (effects (font (size 1.27 1.27)) (hide yes)))` : '';
-      items.push(`(symbol (lib_id ${q(lib)}) (at ${mm(x)} ${mm(y)} 0) (unit 1) (exclude_from_sim ${unsimulated}) (in_bom no) (on_board ${board}) (dnp no) (uuid ${q(uid(name, 'symbol', key))})
+      items.push(`(symbol (lib_id ${q(lib)}) (at ${mm(x)} ${mm(y)} 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board ${board}) (dnp no) (uuid ${q(uid(name, 'symbol', key))})
   (property "Reference" ${q(refs.get(`${name}\u0000${key}\u0000${paths.get(name)[0]}`))} (at ${mm(x)} ${mm(y - 1)} 0) (effects (font (size 1.27 1.27)) (hide yes)))
-  (property "Value" ${q(n.label)} (at ${mm(x + n.w / 2)} ${mm(y - 1)} 0) ${font()})${source}
+  (property "Value" ${q(n.label)} (at ${mm(x + n.w / 2)} ${mm(y - 1)} 0) ${big()})${source}${mark(x, y)}
   (instances (project ${q(project)} ${used.join(' ')})))`);
     };
     const portLabel = (text, x, y, dir, key) => {
       const angle = dir === 'output' ? 0 : 180;
       const kind = name === top && !host ? 'global_label' : 'hierarchical_label';
-      items.push(`(${kind} ${q(text)} (shape ${dir === 'output' ? 'output' : 'input'}) (at ${mm(x)} ${mm(y)} ${angle}) ${font(` (justify ${angle ? 'right' : 'left'})`)} (uuid ${q(uid(name, 'label', key))}))`);
+      items.push(`(${kind} ${q(text)} (shape ${dir === 'output' ? 'output' : 'input'}) (at ${mm(x)} ${mm(y)} ${angle}) ${big(` (justify ${angle ? 'right' : 'left'})`)} (uuid ${q(uid(name, 'label', key))}))`);
     };
     for (const n of m.nodes) {
       const box = at.get(n.id);
@@ -288,7 +304,7 @@ export async function digitalSheets({ sources, top, project, parent, block, stam
         const sy = start.y - 2;
         wire(start.x, start.y, sx - 2, start.y, `${n.id}:in`, 0.6);
         place(split, sx, sy, n.id);
-        const bus = sx + split.w + 2 + 10;
+        const bus = sx + split.w + 2 + 6;
         for (let i = 0; i < n.members.count; i++) {
           const py = sy + 2 + 2 * i;
           const px = sx + split.w + 2;
@@ -311,8 +327,8 @@ export async function digitalSheets({ sources, top, project, parent, block, stam
         const used = paths.get(name).map((p) => `(path ${q(p)} (page ${q(pages.get(`${p}\u0000${n.id}`))}))`);
         items.push(`(sheet (at ${mm(x)} ${mm(y)}) (size ${mm(n.w)} ${mm(n.h)}) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.1524) (type solid)) (fill (color 0 0 0 0.0000))
   (uuid ${q(uid(name, 'sheet', n.id))})
-  (property "Sheetname" ${q(n.label)} (at ${mm(x)} ${mm(y - 1)} 0) ${font(' (justify left bottom)')})
-  (property "Sheetfile" ${q(fileOf(n.sub))} (at ${mm(x)} ${mm(y + n.h + 1)} 0) ${font(' (justify left top)')})
+  (property "Sheetname" ${q(n.label)} (at ${mm(x)} ${mm(y - 1)} 0) ${big(' (justify left bottom)')})
+  (property "Sheetfile" ${q(fileOf(n.sub))} (at ${mm(x)} ${mm(y + n.h + 1)} 0) ${font(' (justify left top)')})${mark(x, y)}
   ${sheetPins.join('\n  ')}
   (instances (project ${q(project)} ${used.join(' ')})))`);
       } else place(n, x, y, n.id);
@@ -320,8 +336,8 @@ export async function digitalSheets({ sources, top, project, parent, block, stam
     for (const [i, l] of lines.entries()) wire(l.x1, l.y1, l.x2, l.y2, i, l.wide ? 0.6 : 0);
     for (const [i, [x, y]] of junctions.entries()) items.push(`(junction (at ${mm(x)} ${mm(y)}) (diameter 0) (uuid ${q(uid(name, 'junction', i))}))`);
     const rootPages = name === top && !host ? `\n(sheet_instances (path "/" (page "1")))` : '';
-    const paper = `(paper "User" ${mm(Math.ceil(graph.width) + 40)} ${mm(Math.ceil(graph.height) + 40)})`;
-    const title = stamp ? `\n(title_block (title ${q(name)}) (comment 1 "Made from the Verilog. Do not edit by hand.") (comment 2 ${q(`source ${stamp}`)}))` : '';
+    const paper = `(paper "User" ${mm(Math.max(100, Math.ceil(graph.width) + 20))} ${mm(Math.max(60, Math.ceil(graph.height) + 42))})`;
+    const title = stamp ? `\n(title_block (title ${q(name)}) (comment 1 "Made from the Verilog. Do not edit by hand.") ${marked ? '' : ` (comment 2 ${q(stamp)})`})` : '';
     files[fileOf(name)] = `(kicad_sch (version 20250114) (generator "rocket-digital") (generator_version "9.0")
 (uuid ${q(name === top && !host ? rootUuid : uid('file', name))})
 ${paper}${title}
@@ -363,5 +379,6 @@ ${items.join('\n')}${rootPages})
       }
   const groups = new Map();
   for (const [k, pin] of pinsOf) groups.set(find(k), [...(groups.get(find(k)) ?? []), pin]);
-  return { files, top: fileOf(top), expected: [...groups.values()].filter((g) => g.length > 1).map((g) => g.sort()), stats };
+  const symbols = `(kicad_symbol_lib (version 20241209) (generator "rocket-digital") (generator_version "9.0")\n${library.join('\n')})\n`;
+  return { files, library: { nick, file: `${nick}.kicad_sym`, text: symbols }, top: fileOf(top), expected: [...groups.values()].filter((g) => g.length > 1).map((g) => g.sort()), stats };
 }
