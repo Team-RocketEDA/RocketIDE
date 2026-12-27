@@ -98,6 +98,33 @@ class ChipSession(demo.Session):
             node.name = name  # what kweb's layer list calls it
             node.visible = True
 
+    def reread(self) -> None:
+        """The file as it is now, seen as before: same area, cell, tool, layers and settings."""
+        box, cell, mode, layer = self.view.box(), self.top.name, self.mode, self.layer
+        parents, filled, labels, grid = self.parents, self.filled, self.labels, self.grid_um
+        keep = {key: self.view.get_config(key) for key in ("edit-path-width",)}
+        depth = (self.view.min_hier_levels, self.view.max_hier_levels)
+        looks = {(n.source_layer, n.source_datatype): (n.visible, n.fill_color, n.frame_color)
+                 for _, n in self.layer_nodes()}
+        self.load()
+        self.filled, self.labels = filled, labels
+        self.set_value("grid", grid)
+        for key, value in keep.items():
+            self.view.set_config(key, value)
+        if cell != self.top.name and self.layout.cell(cell) is not None:
+            self.go(cell)
+            self.parents = parents
+        for _, node in self.layer_nodes():
+            if look := looks.get((node.source_layer, node.source_datatype)):
+                node.visible, node.fill_color, node.frame_color = look
+        self._style_layers()
+        with contextlib.suppress(demo.EditError):
+            self.set_layer(layer)
+        self.set_mode(mode)
+        self.view.min_hier_levels, self.view.max_hier_levels = depth
+        self.view.zoom_box(box)
+        self.fit_labels()
+
     def _process_look(self) -> None:
         """Take the layer file's look; keep the drawing layers and any layer that holds something."""
         self.view.load_layer_props(str(LYP))
@@ -407,6 +434,26 @@ class Project:
         self.read = stamp(saved)
         return saved
 
+    def refresh(self) -> str | None:
+        """Read the open file again if somebody else wrote it. Returns what to tell the person."""
+        if self.session is None or self.read is None or not self.read[0].is_file():
+            return None
+        path = self.read[0]
+        found = stamp(path)
+        if found == self.read:  # our own save, or only touched
+            return None
+        if self.session.dirty:
+            return f"{path.name} changed on disk. Your unsaved edits are kept and the new file is not shown."
+        try:
+            db.Layout().read(str(path))  # half written: the next event brings the rest
+        except RuntimeError:
+            return None
+        size = self.session.view.viewport_width(), self.session.view.viewport_height()
+        self.session.reread()
+        self.session.view.resize(*(self.size or size))
+        self.read, self.marks = found, []
+        return f"{path.name} changed on disk and was reloaded"
+
     def save_copy(self) -> Path:
         """The drawing beside its file, under a free name; the file and the session stay as they are."""
         assert self.session
@@ -533,6 +580,13 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
                 self.drawn[id(session.view)] += 1
             return
         if session is None:
+            return
+        if msg == "changed":  # the app saw a file change in the project
+            if said := project.refresh():
+                self.marker_group.clear()
+                for editor in list(project.editors):
+                    await editor.show()
+                await self.toast(said)
             return
         self.layout_view = view = session.view
         if msg == "view":  # the page has already moved there: draw it

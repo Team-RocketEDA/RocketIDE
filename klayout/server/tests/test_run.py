@@ -242,6 +242,20 @@ class RefusedSaveTest(RunTest):
             )
             browser.close()
 
+    def test_a_file_change_reaches_the_window(self) -> None:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=os.environ.get("ROCKET_CHROME") or None)
+            page = browser.new_page(viewport={"width": 1600, "height": 900})
+            page.set_default_timeout(20000)
+            page.goto(self.url)
+            page.get_by_text("IC Layout", exact=True).first.click()
+            page.wait_for_function(DRAWN, timeout=90000)
+            self.change_outside()
+            page.evaluate("path => window.dispatchEvent(new CustomEvent('rocket:file-changed', {detail: {path}}))",
+                          str(self.gds))
+            page.get_by_text("changed on disk and was reloaded").filter(visible=True).first.wait_for()
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()

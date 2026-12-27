@@ -118,6 +118,47 @@ class ViewportTest(unittest.IsolatedAsyncioTestCase):
         project.save("copy.gds")  # the edits can still be kept
         self.assertTrue((root / "copy.gds").is_file())
 
+    def test_a_changed_file_is_reloaded_where_the_person_is(self) -> None:
+        import viewport
+
+        root = Path(tempfile.mkdtemp(prefix="s1-reload-"))
+        self.addCleanup(shutil.rmtree, root, True)
+        shutil.copyfile(GDS, root / "chip.gds")
+        project = viewport.Project(root)
+        project.open("chip.gds")
+        session = project.session
+        session.zoom_to((0.0, 0.0, 30.0, 20.0))
+        dict((name, node) for (name, _), node in session.layer_nodes())["li1"].visible = False
+        before = str(session.view.box())
+
+        def build(name: str) -> None:
+            layout = db.Layout()
+            layout.read(str(root / "chip.gds"))
+            top = layout.top_cell()
+            cell = layout.create_cell(name)
+            cell.shapes(layout.layer(68, 20)).insert(db.Box(0, 0, 1000, 1000))
+            top.insert(db.CellInstArray(cell.cell_index(), db.Trans()))
+            layout.write(str(root / "chip.gds"))
+
+        self.assertIsNone(project.refresh())  # nothing changed
+        build("by_a_script")
+        self.assertIn("reloaded", project.refresh() or "")
+        self.assertIsNotNone(session.layout.cell("by_a_script"))
+        self.assertEqual(str(session.view.box()), before)  # same zoom
+        shown = {name: node.visible for (name, _), node in session.layer_nodes()}
+        self.assertFalse(shown["li1"])
+        self.assertTrue(shown["met1"])
+        self.assertFalse(session.dirty)
+
+        session.add_box("met1", 2, 2, 3, 3, "you")
+        project.save()
+        self.assertIsNone(project.refresh())  # our own save says nothing
+        session.add_box("met1", 4, 4, 5, 5, "you")
+        build("while_editing")
+        self.assertIn("unsaved edits are kept", project.refresh() or "")
+        self.assertTrue(session.dirty)
+        self.assertIsNone(session.layout.cell("while_editing"))
+
     def test_drc_looks_for_the_engine_in_the_repository(self) -> None:
         import viewport
 
