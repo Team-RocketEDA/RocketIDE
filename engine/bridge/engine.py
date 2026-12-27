@@ -39,10 +39,12 @@ LOCATION = re.compile(r"^(?P<file>[^\s:%][^:]*\.s?vh?):(?P<line>\d+):(?:\d+:)?\s
 
 
 def sky130(relative):
-    entries = sorted((e for e in list_pdks() if "sky130" in str(e.get("id", "")).lower()), key=lambda e: e["revision"])
-    if not entries:
-        raise RuntimeError("no sky130 PDK in the engine's store (set ROCKETEDA_HOME)")
-    hit = resolve_deck(entries[0]["id"], entries[0]["revision"], relative)
+    missing = "sky130 files not installed, run engine/setup"
+    try:
+        entries = sorted((e for e in list_pdks() if "sky130" in str(e.get("id", "")).lower()), key=lambda e: e["revision"])
+        hit = resolve_deck(entries[0]["id"], entries[0]["revision"], relative)
+    except Exception as error:  # no store, an empty one, or one without this file
+        raise RuntimeError(missing) from error
     return str(hit["path"] if isinstance(hit, dict) else hit)
 
 
