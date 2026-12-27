@@ -9,3 +9,4 @@ running drawing endpoint (`../viewport.py` subclasses it for editing): origin ch
 a connection may open its file later, `announce` split out of `connection`, one
 frame timer that stops on disconnect and serves a shared view, locked sends, and
 markers keep some room around them.
+Frames are encoded by `quick_png` (fast zlib) instead of KLayout's slower encoder.
