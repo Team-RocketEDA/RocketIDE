@@ -98,6 +98,7 @@ import { Infobar } from '@ziroeda/common/widgets/wx_infobar.js';
 import { useHotkeyCyclePopup } from '@ziroeda/common/dialogs/hotkey_cycle_popup_ui.js';
 import type { WX_INFOBAR, WX_INFOBAR_HYPERLINK } from '@ziroeda/common/eda_base_frame.js';
 import { buildIcMenus } from './menubar_ic.js';
+import { standardHelpMenu } from '@ziroeda/common/eda_base_frame_help_menu.js';
 import { enabledLayerNames, netNamesByCode, usePcbItemDialogs } from '@ziroeda/pcbnew/pcb_base_edit_frame_ui.js';
 import { itemHasEditableCorners } from '@ziroeda/pcbnew/tools/edit_tool.js';
 
@@ -6443,6 +6444,7 @@ export function PcbEditor({
   // A toolbar or menu id: the frame's own, a view switch, or one of KLayout's commands.
   function onIc(id: string): void {
     if (id === 'lvs') return setLvsOpen(true);
+    if (id === 'preferences') return setPrefsOpen(true);
     if (id === 'runDRC' || id === 'showEeschema' || id === 'close') return onTopAction(id);
     if (id === 'filled' || id === 'labels' || id === 'cellContents' || id === 'panels') {
       const on = !icShow[id];
@@ -7022,7 +7024,10 @@ export function PcbEditor({
         return `${picked.length} selected  ${((Math.max(...xs) - Math.min(...xs)) / 1000).toFixed(3)} x ${((Math.max(...ys) - Math.min(...ys)) / 1000).toFixed(3)} um`;
       })()
     : '';
-  const menus: Menu[] = buildIcMenus(onIc);
+  const menus: Menu[] = buildIcMenus(
+    onIc,
+    standardHelpMenu({ showHotkeys: showHotkeyList, showAbout: () => setAboutOpen(true) }),
+  );
 
   menusRef.current = menus;
 
