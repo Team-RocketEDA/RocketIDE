@@ -20,6 +20,7 @@ import contextlib
 import hashlib
 import json
 import os
+import struct
 import sys
 import tempfile
 import time
@@ -33,6 +34,7 @@ import klayout.db as db
 import klayout.lay as lay
 import klayout.rdb as rdb
 import uvicorn
+from kweb import layout_server as kweb_server
 from kweb.layout_server import LayoutViewServerEndpoint
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -64,7 +66,7 @@ MOUSE = {
 }
 # rotate counterclockwise and clockwise, mirror left-right and top-bottom
 TURNS = {"rotate": db.Trans.R90, "rotateCW": db.Trans.R270, "mirror": db.Trans.M90, "mirrorV": db.Trans.M0}
-QUIET = ("mouse_move", "mouse_enter", "mouse_leave")  # change nothing to report
+QUIET = ("mouse_move", "mouse_enter", "mouse_leave", "view", "frames")  # change nothing to report
 PAN_BUTTONS = 2 | 4  # right and middle drags go straight to KLayout
 
 
@@ -428,6 +430,22 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
     """kweb's endpoint on the project's editing session."""
 
     project: Project
+    framed: str | None = None  # "raw" or "png": each picture then says which area it shows
+    hidden = False  # a page that is not on screen is sent no pictures
+
+    def wants_pictures(self) -> bool:
+        return not self.hidden
+
+    def picture(self, view: lay.LayoutView) -> bytes:
+        if self.framed is None:
+            return super().picture(view)
+        box = view.box()
+        raw = self.framed == "raw"
+        pixels = view.get_screenshot_pixels()
+        body = pixels.to_bytes()[8:] if raw else kweb_server.quick_png(pixels)
+        head = struct.pack("<4sIII4d", b"KLF1", int(raw), pixels.width(), pixels.height(),
+                           box.left, box.bottom, box.right, box.top)
+        return head + body
 
     async def connection(self, websocket: WebSocket, path: str | None = None) -> None:
         self.socket, self.ack = websocket, 0
@@ -507,9 +525,20 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
                 if id(session.view) in self.drawn:  # a picture even at an unchanged size
                     self.drawn[id(session.view)] += 1
             return
+        if msg == "frames":
+            # how this page wants its pictures, and whether it is looking
+            self.framed = "raw" if js["raw"] else "png"
+            self.hidden = not js["on"]
+            if session and not self.hidden and id(session.view) in self.drawn:
+                self.drawn[id(session.view)] += 1
+            return
         if session is None:
             return
         self.layout_view = view = session.view
+        if msg == "view":  # the page has already moved there: draw it
+            left, bottom, right, top = (float(v) for v in js["box"])
+            session.zoom_to((left, bottom, right, top))
+            return
         if msg in MOUSE:
             self.mouse(session, msg, js)
         elif msg in ("mode_select", "select-mode"):
@@ -759,8 +788,27 @@ def build_app(root: Path, port: int, pages: list[int]) -> ASGIApp:
         unsaved = [str(shared.read[0])] if dirty else []
         return JSONResponse({"project": named, "unsaved": unsaved, "checking": False})
 
+    def drawn() -> tuple[ChipSession, str]:
+        """The drawing on screen, saved or not, and a name for exactly these shapes."""
+        session = AgentSide(shared).edit
+        shapes = repr(sorted(session._current.items())).encode()
+        return session, hashlib.sha1(shapes).hexdigest()[:10]
+
+    async def revision(request: Request) -> JSONResponse:
+        return JSONResponse({"revision": drawn()[1]})
+
+    async def snapshot(request: Request) -> JSONResponse:
+        """A copy of the drawing for the checks, outside the project; the caller deletes the folder."""
+        session, name = drawn()
+        folder = Path(tempfile.mkdtemp(prefix="rocket-check-"))
+        target = folder / session.path.name
+        session.layout.write(str(target))
+        return JSONResponse({"file": str(target), "folder": str(folder), "root": str(shared.root),
+                             "stem": session.path.stem, "revision": name})
+
     tools = mcp.streamable_http_app()  # serves POST /mcp
-    routes = [WebSocketRoute("/ws", Endpoint), Route("/api/info", info), Mount("/", tools)]
+    routes = [WebSocketRoute("/ws", Endpoint), Route("/api/info", info),
+              Route("/api/revision", revision), Route("/api/snapshot", snapshot), Mount("/", tools)]
     app = Starlette(routes=routes, lifespan=lifespan)
     return LocalOnly(app, port)
 
