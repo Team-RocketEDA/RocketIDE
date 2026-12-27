@@ -49,6 +49,11 @@ function gdsOf(project) {
   }
 }
 
+/** The sentence for a chip whose layout is not built, or null. An approval of the rest would read as one of the chip.
+ * @param {string} layout the GDS the project names, "" for a board */
+const nothing = (layout) =>
+  layout && !fs.existsSync(layout) ? "Nothing to approve: there is no layout yet. Build the chip first." : null;
+
 /** @param {string} project the KiCad project's folder @param {string} layout the GDS the layout editor writes
  * @param {string} [sims] the folder the simulations keep the example's results in */
 function tab(project, layout, sims, example = isExample(project)) {
@@ -104,4 +109,4 @@ function standing(project, layout, sims, example = isExample(project)) {
   }
 }
 
-module.exports = { tab, refusal, standing, gdsOf, isExample };
+module.exports = { tab, refusal, standing, gdsOf, isExample, nothing };

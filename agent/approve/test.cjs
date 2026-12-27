@@ -84,6 +84,14 @@ test("a project of one's own lists its own results and open points, never the ex
   assert.deepEqual(after.open, ["Layout matches its netlist (LVS): FAIL"]);
 });
 
+test("a chip with no layout has nothing to approve; with one it has", () => {
+  const { folder, layout } = throwaway();
+  const missing = path.join(folder, "layout/none.gds");
+  assert.equal(project.nothing(missing), "Nothing to approve: there is no layout yet. Build the chip first.");
+  assert.equal(project.nothing(layout), null);
+  assert.equal(project.nothing(""), null); // a board has no GDS to wait for
+});
+
 test("refuses unsaved edits, a check in flight and silence", () => {
   assert.equal(project.refusal(saved, clean), null);
   assert.equal(project.refusal({ schematic: [] }, clean), null); // the Code window was never opened
@@ -206,4 +214,11 @@ test("the desktop's approval finds the chip's GDS from rocket.json by itself", a
   handlers["rocket-approve:open"]({ senderFrame: window.webContents.mainFrame });
   const listed = await handlers["rocket-approve:list"]({ senderFrame: frame });
   assert.ok(listed.files.includes("layout/top.gds"), listed.files.join(", "));
+  // not built (yet, or gone): the window offers no file and says why, and Approve records nothing
+  fs.rmSync(path.join(folder, "layout/top.gds"));
+  const empty = await handlers["rocket-approve:list"]({ senderFrame: frame });
+  assert.deepEqual(empty.files, []);
+  assert.match(empty.refusal, /no layout yet/);
+  const answered = await handlers["rocket-approve:approve"]({ senderFrame: frame }, "Test Person");
+  assert.match(answered.message, /no layout yet/);
 });

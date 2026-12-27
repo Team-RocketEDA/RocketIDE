@@ -41,6 +41,8 @@ function install(window, where, electron = require("electron")) {
   const simsNow = () => (where.simsPort ? ask(`http://127.0.0.1:${where.simsPort}/info?tab=chip`) : null);
 
   async function refusalNow() {
+    const empty = project.nothing(layoutNow());
+    if (empty) return empty;
     const late = new Promise((done) => setTimeout(done, 3000, null));
     const page = await Promise.race([
       window.webContents.executeJavaScript("window.rocketUnsaved ? window.rocketUnsaved() : null").catch(() => null),
@@ -51,7 +53,8 @@ function install(window, where, electron = require("electron")) {
 
   async function list() {
     const tab = tabNow();
-    listed = approvals.shown(folder, tab);
+    const shown = approvals.shown(folder, tab);
+    listed = project.nothing(layoutNow()) ? { ...shown, files: [] } : shown; // no layout: no file is offered
     // what the example's test results say a person should know; they say nothing of another project
     const note = project.isExample(folder) ? (await simsNow())?.note : "";
     items = [...(typeof note === "string" && note ? [note] : []), ...tab.open];
@@ -70,7 +73,7 @@ function install(window, where, electron = require("electron")) {
     const approver = String(name || "").trim();
     if (!approver) return no("Type your name first.");
     const seen = listed;
-    if (!seen?.files.length) return no("Nothing to approve: there is no file.");
+    if (!seen?.files.length) return no(project.nothing(layoutNow()) ?? "Nothing to approve: there is no file.");
     const before = await refusalNow();
     if (before) return no(before);
     const tab = tabNow();
