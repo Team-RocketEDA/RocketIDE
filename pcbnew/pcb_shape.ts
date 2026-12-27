@@ -78,7 +78,6 @@ import { ZONE_THERMAL_RELIEF_COPPER_WIDTH_MM } from './zones.js';
 import { _ } from '@ziroeda/wx/translation.js';
 import { _HKI } from '@ziroeda/include/i18n_utility.js';
 import { wxFormat } from '@ziroeda/wx/wxstring.js';
-import { chip } from '@rocket/klayout/chip/chip.js';
 
 // `Similarity` and `TransformShapeToPolygon` are overloaded across the two bases in C++; the
 // class carries both forms, so the merged interface leaves the EDA_SHAPE ones out.
@@ -125,8 +124,7 @@ export class PCB_SHAPE extends BOARD_CONNECTED_ITEM {
     const shapeType = c !== undefined ? c : (b as SHAPE_T);
 
     super(aParent, itemType);
-    // [ours] In a chip a drawn shape is an area of its layer, never an outline.
-    this.initEdaShape(shapeType, pcbIUScale.mmToIU(DEFAULT_LINE_WIDTH), chip.on ? FILL_T.FILLED_SHAPE : FILL_T.NO_FILL);
+    this.initEdaShape(shapeType, pcbIUScale.mmToIU(DEFAULT_LINE_WIDTH), FILL_T.NO_FILL);
 
     this.m_hasSolderMask = false;
     this.m_solderMaskMargin = undefined;

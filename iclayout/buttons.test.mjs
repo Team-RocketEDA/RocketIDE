@@ -32,3 +32,8 @@ test('LVS and the close guard see the unsaved layout, not the hidden board', () 
   assert.match(frame, /<LvsDialog[\s\S]{0,600}?unsaved=\{klState\?\.dirty \?\? false\}/);
   assert.match(frame, /reportUnsaved\(\s*'layout'/);
 });
+
+test('both ways into another project ask about unsaved layout edits', () => {
+  const app = read('../designer/src/App.tsx');
+  assert.equal([...app.matchAll(/window\.rocketUnsaved\?\.\(\)\.layout/g)].length, 2);
+});
