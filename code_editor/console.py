@@ -18,7 +18,8 @@ from pathlib import Path
 
 project = Path(os.environ["ROCKETEDA_PROJECT"])
 schematic = Path(os.environ["ROCKETEDA_TOP"]) if os.environ.get("ROCKETEDA_TOP") else None
-_skip = {"node_modules", ".git", "build", "__pycache__", "bench"}  # bench: testbenches, run by the engine
+# bench: testbenches, run by the engine; netlist: place-and-route output, not a source
+_skip = {"node_modules", ".git", "build", "__pycache__", "bench", "netlist"}
 sources = sorted(
     p for p in project.rglob("*") if p.suffix in {".v", ".sv", ".py"} and not _skip & set(p.parts)
 )

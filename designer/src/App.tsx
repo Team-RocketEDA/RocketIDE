@@ -2150,7 +2150,8 @@ export function App(): JSX.Element {
   // One window asking for another (app/ziro/src/windows.ts): a block opening its source beside it.
   useEffect(
     () =>
-      onOpenRequest(({ kind, beside }) => {
+      onOpenRequest(({ kind: asked, beside }) => {
+        const kind = asked === 'iclayout' ? 'pcb' : asked; // as the launcher's tile below
         mountFor(kind);
         if (beside && beside !== kind) {
           mountFor(beside);
@@ -2585,7 +2586,9 @@ export function App(): JSX.Element {
           setImgMounted(true);
           setView('image');
         }}
-        onOpenRocket={(kind) => {
+        onOpenRocket={(asked) => {
+          // the chip's layout is the PCB editor, drawn by KLayout
+          const kind = asked === 'iclayout' ? 'pcb' : asked;
           mountFor(kind);
           setView(kind);
         }}

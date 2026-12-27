@@ -1,0 +1,6 @@
+# <git blob id> <source>: unchanged upstream files that carry an e-mail address
+881ce52d5cfdc97b71735a3e31ea859721b7a225 kweb b4c1e2c
+cdd3e7d5a621eabad0e2550f8e90b6f17c005d8f rocket-engine 21fdb52
+31f522c6aa92e0f41ad2c4e41dcb0c66f8dd9549 rocket-engine 21fdb52
+31f522c6aa92e0f41ad2c4e41dcb0c66f8dd9549 rocket-engine 21fdb52
+432ee132758834c4bf5e28dfe6061a1f9aa61a0e rocket-engine 21fdb52

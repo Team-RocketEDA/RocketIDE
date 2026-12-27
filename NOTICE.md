@@ -206,3 +206,17 @@ site. `wxICON_WARNING`, `wxICON_INFORMATION` and `wxBitmapButton::NewCloseButton
 provider, so the glyphs KiCad shows are the desktop theme's; using KiCad's own
 `dialog_warning.svg` produced an amber triangle where KiCad draws a red disc.
 CC-BY-SA-4.0 is one-way compatible with this project's GPL-3.0-or-later.
+
+## Parts added to ZIRO in this repository
+
+The app as a whole is distributed under the GNU GPL, version 3 or later. See [docs/UPSTREAM.md](docs/UPSTREAM.md) for
+sources and commits.
+
+- **kweb**, MIT, Copyright (c) 2023 gdsfactory: the base of `klayout/`.
+- **rocket-engine**, Team-RocketEDA: `engine/` (licence note in docs/UPSTREAM.md).
+- **KLayout**, GPL-3.0-or-later: used through its Python package, not copied.
+- **elkjs** (GPL-3.0-or-later OR EPL-2.0, used under the GPL), **Monaco editor** and **xterm.js** (MIT): installed packages.
+- KiCad-derived symbols and footprints in `examples/`: CC-BY-SA 4.0, `examples/LICENSE-KiCad.md`.
+- **SkyWater sky130** standard cells inside `examples/chip/layout/` and device names in its netlist: Apache-2.0,
+  Copyright The SkyWater PDK Authors.
+

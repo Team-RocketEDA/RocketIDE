@@ -10,6 +10,8 @@
  * viewer pipeline, layer/object controls and presets are fully functional.
  */
 
+import KLayoutViewport, { type ViewportApi, type ViewportState } from '@rocket/klayout/src/Viewport.js';
+import { KLAYOUT_RIGHT_BAR, klayoutFor } from '@rocket/klayout/src/shell.js';
 import { _, wxGetTranslation } from '@ziroeda/wx/translation.js';
 import { ParseFootprintFile } from './pcb_io/kicad_sexpr/pcb_io_kicad_sexpr.js';
 import type { PcbScriptApi } from './browser/pcb_script_api.js';
@@ -1535,6 +1537,10 @@ export function PcbEditor({
     refreshInspectionMirrorRef.current();
   });
   const [activeTool, setActiveTool] = useState('selectSetRect');
+  // RocketEDA: KLayout draws the drawing area; the strips and the Appearance panel drive it.
+  const klApi = useRef<ViewportApi | null>(null);
+  const [klState, setKlState] = useState<ViewportState | null>(null);
+  const klLayer = (name: string) => klState?.layers.find((l) => l.name === name);
   /**
    * TRANSITIONAL (#636 stage 3): PCB_SELECTION_TOOL's selection, as the view
    * ids the window's own not-yet-ported tools still read it by. The selection
@@ -1745,6 +1751,9 @@ export function PcbEditor({
   // (`common_tools.cpp:536`), so upstream never writes it explicitly either.
   // [ours] A chip project: decided once, before anything reads it.
   useState(() => showProject(projectName));
+  const [klayout] = useState(klayoutFor);
+  // the shell's DRC reads the saved GDS: it must know of edits that are not in it yet
+  useEffect(() => void (klayout && (chip.unsaved = klState?.dirty ?? false)), [klayout, klState?.dirty]);
   const [gridIU, setGridIU] = useState(() => chip.profile.gridNm ?? storedPcbGridIU(pcbCfg));
   const gridIURef = useRef(gridIU);
   gridIURef.current = gridIU;
@@ -6422,6 +6431,7 @@ export function PcbEditor({
   };
 
   const onTopAction = (id: string): void => {
+    if (klayout && klApi.current?.action(id)) return;
     switch (id) {
       case 'save':
         // Save writes into the project's file manager (cloud storage); users
@@ -7108,7 +7118,7 @@ export function PcbEditor({
             : entry
         ) : pcbTopBar}
         orientation="horizontal"
-        disabledIds={withSaveEnablement(topDisabled, dirty)}
+        disabledIds={klayout ? undefined : withSaveEnablement(topDisabled, dirty)}
         onActivate={onTopAction}
         trailing={
           TopToolbarExtra && (
@@ -7482,6 +7492,14 @@ export function PcbEditor({
               ref={canvasRef}
               style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
             />
+            {klayout && (
+              <KLayoutViewport
+                url={klayout.url}
+                gds={klayout.gds}
+                onReady={(api) => (klApi.current = api)}
+                onState={setKlState}
+              />
+            )}
             {error && (
               <div
                 style={{
@@ -7541,11 +7559,14 @@ export function PcbEditor({
         </div>
 
         <Toolbar
-          entries={pcbRightBar}
+          entries={klayout ? KLAYOUT_RIGHT_BAR : pcbRightBar}
           orientation="vertical"
           side="right"
           activeTool={activeTool}
-          onActivate={setActiveTool}
+          onActivate={(id) => {
+            if (klayout && klApi.current?.action(id) && id === 'deleteTool') return;
+            setActiveTool(id);
+          }}
         />
 
         {/* LayersManager + SelectionFilter dock: Right().Layer(4), outside the
@@ -7568,13 +7589,13 @@ export function PcbEditor({
                 <AppearanceControls
                   tab={tab}
                   onTab={setTab}
-                  layerRows={layerRows}
-                  layerName={layerName}
-                  layerColor={layerColor}
-                  activeLayer={activeLayer}
-                  onActiveLayer={setActiveLayer}
-                  visibleLayers={visible}
-                  onToggleLayer={toggleLayer}
+                  layerRows={klState ? klState.layers.map((l) => l.name) : layerRows}
+                  layerName={klState ? (name) => name : layerName}
+                  layerColor={klState ? (name) => klLayer(name)?.colour ?? '' : layerColor}
+                  activeLayer={klState ? (klState.layers.find((l) => l.active)?.name ?? '') : activeLayer}
+                  onActiveLayer={klState ? (name) => klApi.current?.command('activeLayer', name) : setActiveLayer}
+                  visibleLayers={klState ? new Set(klState.layers.filter((l) => l.visible).map((l) => l.name)) : visible}
+                  onToggleLayer={klState ? (name) => klApi.current?.setLayer(name, { visible: !klLayer(name)?.visible }) : toggleLayer}
                   onLayerContextMenu={(x, y) => setLayerMenu({ x, y })}
                   objects={objects}
                   onToggleObject={(key) => {

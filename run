@@ -11,10 +11,12 @@ export ROCKET_LAYOUT_PORT="${ROCKET_LAYOUT_PORT:-8271}" # not the demo's 8170
 project="${ROCKET_PROJECT:-$repo/work/chip}"
 
 export ROCKET_SIMS_PORT="${ROCKET_SIMS_PORT:-8272}"
+# KLayout draws the IC layout: its server gets a free port, and the app's server tells the page which
+export ROCKET_VIEW_PORT="${ROCKET_VIEW_PORT:-$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')}"
 # Never a server this start did not make: the window, and so Approve, must show these files.
 ports_free() {
     local wanted number what variable
-    for wanted in "$port:the app:ROCKET_PORT" "$ROCKET_LAYOUT_PORT:the layout editor:ROCKET_LAYOUT_PORT" "$ROCKET_SIMS_PORT:the simulations:ROCKET_SIMS_PORT"; do
+    for wanted in "$port:the app:ROCKET_PORT" "$ROCKET_LAYOUT_PORT:the layout editor:ROCKET_LAYOUT_PORT" "$ROCKET_SIMS_PORT:the simulations:ROCKET_SIMS_PORT" "$ROCKET_VIEW_PORT:the layout view:ROCKET_VIEW_PORT"; do
         IFS=: read -r number what variable <<<"$wanted"
         if (exec 3<>"/dev/tcp/127.0.0.1/$number") 2>/dev/null; then
             echo "run: port $number ($what) is already in use: another start of the app, or a server one left behind. Close it, or set $variable to a free port." >&2
@@ -75,13 +77,19 @@ up() { curl -s -o /dev/null -m 2 "http://127.0.0.1:$1/"; }
 uv sync --quiet --frozen --project "$repo/klayout/server"
 (cd "$repo/klayout/server" && exec .venv/bin/python server.py --port "$ROCKET_LAYOUT_PORT") >"${TMPDIR:-/tmp}/rocket-layout.log" 2>&1 &
 pids+=($!)
-# the simulations, for the plots and Run; without the toolchain the plots say it is not running
-toolchain="${PCB_TOOLCHAIN:-$repo/.toolchain}"
-if [ -f "$toolchain/env.sh" ]; then
-    (. "$toolchain/env.sh" >/dev/null && ROCKETEDA_BOARD_PYTHON="$(command -v python3)" exec python3 "$repo/plots/sims/sims.py" \
-        --project "$project" --design "$repo/work/sims" --port "$ROCKET_SIMS_PORT") >"${TMPDIR:-/tmp}/rocket-sims.log" 2>&1 &
+# only a chip project has an IC layout; a board keeps KiCad's own canvas
+if grep -qs '"type"[[:space:]]*:[[:space:]]*"chip"' "$project/rocket.json"; then
+    (cd "$repo/klayout/server" && exec .venv/bin/python viewport.py --root "$project" --port "$ROCKET_VIEW_PORT" --page "$port") >"${TMPDIR:-/tmp}/rocket-view.log" 2>&1 &
     pids+=($!)
 fi
+# the simulations, for the plots and Run; a toolchain folder, when there is one, supplies the tools
+toolchain="${PCB_TOOLCHAIN:-$repo/.toolchain}"
+(
+    [ ! -f "$toolchain/env.sh" ] || . "$toolchain/env.sh" >/dev/null
+    ROCKETEDA_BOARD_PYTHON="$(command -v python3)" exec python3 "$repo/plots/sims/sims.py" \
+        --project "$project" --design "$repo/work/sims" --port "$ROCKET_SIMS_PORT"
+) >"${TMPDIR:-/tmp}/rocket-sims.log" 2>&1 &
+pids+=($!)
 node "$repo/server/serve.mjs" --port "$port" "${files[@]}" >"${TMPDIR:-/tmp}/rocket-ziro.log" 2>&1 &
 pids+=($!)
 for _ in $(seq 240); do

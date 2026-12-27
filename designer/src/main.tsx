@@ -210,5 +210,5 @@ if (missing.length > 0) {
 // RocketEDA: double-click on a block of the schematic (app/ziro/src/code/blocks.ts).
 import '@rocket/code_editor/blocks.js';
 
-// RocketEDA: the digital sheets made from Verilog (app/ziro/src/digital).
+// RocketEDA: the digital sheets made from Verilog (eeschema/yosys).
 import '@rocket/eeschema/yosys/open.js';

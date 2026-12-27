@@ -58,6 +58,8 @@ export const BITMAP: Record<string, string> = {
   drawVia: 'add_via',
   drawZone: 'add_zone',
   drawRuleArea: 'add_keepout_area',
+  moveTool: 'move',
+  editPoints: 'drag_segment',
   drawLine: 'add_graphical_segments',
   drawArc: 'add_arc',
   drawRectangle: 'add_rectangle',

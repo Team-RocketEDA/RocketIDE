@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The digital sheets in the app: a block with nothing inside opens its Verilog at its line (patches/0010),
+// The digital sheets in the app: a block with nothing inside opens its Verilog at its line (eeschema/tools/sch_selection_tool.ts),
 // and after a Verilog save the sheets are drawn again and a reload is offered.
 import { IsOK } from '@ziroeda/common/confirm.js';
 

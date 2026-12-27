@@ -23,8 +23,9 @@ const told = new Map<string, { type: ProjectType; gds: string }>();
 
 export async function loadProjectType(doc: string): Promise<void> {
   const answer = await fetch(`/api/layout?doc=${encodeURIComponent(doc)}`)
-    .then((got) => (got.ok ? got.json() : {}))
-    .catch(() => ({}));
+    .then((got) => (got.ok ? (got.json() as Promise<{ type?: string; gds?: string }>) : {}))
+    .catch(() => ({}))
+    .then((got): { type?: string; gds?: string } => got);
   told.set(doc, { type: answer.type === 'chip' ? 'chip' : 'board', gds: answer.gds ?? '' });
 }
 

@@ -118,15 +118,27 @@ export function Toolbar({
   const [shownEntries, setShownEntries] = useState<number | null>(null);
   const [overflowMenu, setOverflowMenu] = useState<{ x: number; y: number } | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  // RocketEDA: counts resizes. `null` again after "they all fit" is no change to React, so without
+  // this a strip that once fitted would never be cut when the chat pane narrows it.
+  const [sized, setSized] = useState(0);
 
   // `wxEVT_SIZE`. A vertical bar's height and a horizontal bar's width are what
   // decide this, and both change with the window and with the icon size.
   useEffect(() => {
     const bar = barRef.current;
     if (!bar || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => setShownEntries(null));
+    const remeasure = (): void => {
+      setShownEntries(null);
+      setSized((n) => n + 1);
+    };
+    const ro = new ResizeObserver(remeasure);
     ro.observe(bar);
-    return () => ro.disconnect();
+    // The shell dispatches `resize` after it puts its button on the strip.
+    window.addEventListener('resize', remeasure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', remeasure);
+    };
   }, []);
 
   // The entries themselves changing (a different editor's toolbar, or a
@@ -148,8 +160,16 @@ export function Toolbar({
 
     // `clientHeight`/`clientWidth`, not the bounding box: the room a tool may
     // occupy is inside whatever border the strip draws.
-    setShownEntries(visibleCount(ends, vertical ? bar.clientHeight : bar.clientWidth));
-  }, [shownEntries, orientation]);
+    // RocketEDA: what sits at the end of the top toolbar besides its tools (Approve, chat) keeps its
+    // room; in a narrow window the tools go behind the overflow button first.
+    const kept = vertical
+      ? 0
+      : [...bar.querySelectorAll<HTMLElement>(':scope > [data-tbx]')].reduce(
+          (w, el) => w + el.offsetWidth + 6,
+          0,
+        );
+    setShownEntries(visibleCount(ends, vertical ? bar.clientHeight : bar.clientWidth - kept));
+  }, [shownEntries, orientation, sized]);
 
   const cancelTimer = (): void => {
     if (pressTimer.current !== null) {

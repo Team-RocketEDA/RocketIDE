@@ -63,3 +63,17 @@ Vitest suites for all of them, arranged by the module under test.
   conventions (gerber viewer → `gerbview/` ✅, drawing-sheet editor →
   `pagelayout_editor/` ✅, …), with their UI frames in the app. The Gerber
   Viewer's UI frame lives in `designer/src/editors/gerbview/`.
+
+## Folders added in this repository
+
+| Directory         | Contents                                                          |
+| ----------------- | ----------------------------------------------------------------- |
+| `eeschema/yosys/` | Digital blocks as sheets, made from Yosys's netlist               |
+| `klayout/`        | Chip layout: GDS, the KLayout server, the layout window           |
+| `engine/`         | rocket-engine and the app's `/engine/run` bridge                  |
+| `code_editor/`    | Verilog and Python editor, terminal                               |
+| `agent/`          | Chat and approvals                                                |
+| `plots/`          | Plots on the schematic, simulations                               |
+| `server/`         | The one local server                                              |
+| `desktop/`        | Electron window                                                   |
+| `examples/`       | Demo chip and board                                               |

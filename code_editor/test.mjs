@@ -19,8 +19,8 @@ let base;
 let server;
 
 before(async () => {
-  fs.cpSync(path.join(app, 'ziro/drawing/chip'), folder, { recursive: true });
-  fs.cpSync(path.join(app, 'schematic/chip/source'), path.join(folder, 'source'), { recursive: true });
+  fs.cpSync(path.join(app, 'examples/chip'), folder, { recursive: true });
+  fs.cpSync(path.join(app, 'examples/chip/source'), path.join(folder, 'source'), { recursive: true });
   fs.copyFileSync(path.join(app, 'code_editor/code-map.json'), path.join(folder, 'source/code-map.json'));
   server = http.createServer();
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
@@ -46,6 +46,12 @@ test('refuses a request without the token, with another origin, or for a file ou
   assert.equal((await call('/code/terminal', {}, { 'x-code-token': 'wrong-token-0123456789' })).status, 403);
   assert.equal((await call('/code/project', undefined, { 'x-code-token': token, origin: 'http://evil.example' })).status, 403);
   assert.equal((await call('/code/file?path=../../etc/x.py')).status, 400);
+});
+
+test('a generated netlist is not listed as source and is not where a module is found', async () => {
+  assert.ok(fs.existsSync(path.join(folder, 'netlist/waveform_gen.pnl.v')));
+  const { data } = await call('/code/project');
+  assert.doesNotMatch(JSON.stringify(data), /netlist\/|\.pnl\.v/);
 });
 
 test('maps the demo chip blocks to their sources', async () => {

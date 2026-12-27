@@ -487,6 +487,7 @@ export class DIALOG_DRC extends PROGRESS_REPORTER_BASE {
     this.m_statusText = 'Running the engine\u2019s DRC...';
     this.notify();
     void drc().then((answer) => {
+      window.dispatchEvent(new CustomEvent('rocket:drc', { detail: answer })); // the drawing area's boxes
       const board = this.m_frame.GetBoard()!;
       for (const found of markers(answer)) {
         const layer = [0, 4, 6, 8, 10, 2].find((id) => found.layer && board.GetLayerName(id).startsWith(found.layer));

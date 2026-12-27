@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Run before every push to the public repository: what the commits not yet on origin would publish.
+
+    tools/check-public                  checks HEAD against origin's branches
+    CHECK_WORDS=FILE                    words that must not appear (one a line; kept outside the repository).
+                                        Default: ~/.config/check-public-words. Without the list the check fails.
+
+tools/original-blobs.txt names upstream files by content hash (git blob id): their e-mail addresses are already public.
+A file we changed has another hash and is checked like any of ours. Commit authors must already be in origin/main.
+
+Looks at added lines of every commit (a secret removed later is still published), at commit messages,
+and at new files. tools/public-allowed.txt names the design files whose rights are clear, with the reason.
+"""
+
+import fnmatch
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+BIG = 5 * 1024 * 1024
+DESIGN = (".gds", ".oas", ".mag", ".kicad_sch", ".kicad_pcb", ".kicad_sym", ".kicad_mod", ".spice", ".lef", ".lib", ".step")
+SECRETS = re.compile(
+    r"sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}"
+    r"|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    r"|(?i:(?:api[_-]?key|secret|passw(?:or)?d|access[_-]?token)[\"']?\s*[:=]\s*[\"'][A-Za-z0-9_+/=-]{16,}[\"'])"
+)
+HOME = re.compile(r"(?<![\w.~-])(?:/home|/Users)/(?!(?:user|you|me|runner|USER|username)/)[A-Za-z][\w.-]*/|[A-Z]:\\Users\\")
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b")
+NOT_EMAIL = (".png", ".jpg", ".svg", ".js", ".ts")
+
+
+def git(*args):
+    return subprocess.run(["git", "-c", "core.quotepath=off", *args], capture_output=True, check=True).stdout.decode(
+        "utf-8", "replace"
+    )
+
+
+def originals():
+    """Content hashes of unchanged upstream files."""
+    listed = Path("tools/original-blobs.txt")
+    return {line.split()[0] for line in listed.read_text().splitlines() if line.strip() and line[0] != "#"} if listed.exists() else set()
+
+
+def pristine():
+    """Commits that are an upstream's own source, unchanged: their lines are already public."""
+    listed = Path("tools/pristine-commits.txt")
+    return {line.split()[0] for line in listed.read_text().splitlines() if line.strip() and line[0] != "#"} if listed.exists() else set()
+
+
+def already_public(address):
+    refs = [r for r in git("for-each-ref", "--format=%(refname)", "refs/remotes/origin").split() if not r.endswith("HEAD")]
+    for ref in [*refs, *pristine()]:
+        if subprocess.run(["git", "grep", "-qF", address, ref], capture_output=True).returncode == 0:
+            return True
+    return False
+
+
+def check():
+    problems, notes = [], []
+    words_file = Path(os.environ.get("CHECK_WORDS") or Path.home() / ".config" / "check-public-words")
+    if not words_file.is_file():
+        return [f"no list of private words at {words_file}: cannot say this is safe"], notes
+    words = [w.strip().lower() for w in words_file.read_text().splitlines() if w.strip() and w[0] != "#"]
+    allowed_file = Path("tools/public-allowed.txt")
+    allowed = [line.split()[0] for line in allowed_file.read_text().splitlines() if line.strip() and line[0] != "#"] if allowed_file.exists() else []
+    known = originals()
+    skip = pristine()
+    commits = git("rev-list", "--reverse", "HEAD", "--not", "--remotes=origin").split()
+    checked_addresses = {}
+
+    public_people = set(git("log", "origin/main", "--format=%ae%n%ce").split()) if commits else set()
+
+    def scan(text, where, addresses=True):
+        for label, pattern in (("key or token", SECRETS), ("home folder path", HOME)):
+            if pattern.search(text):
+                problems.append(f"{where}: {label}")
+        # asked only of text with an @: the pattern is slow on long runs of letters
+        for address in EMAIL.findall(text) if addresses and "@" in text else []:
+            if address.lower().endswith(NOT_EMAIL) or address.endswith(("@example.com", "@users.noreply.github.com")):
+                continue
+            if address not in checked_addresses:
+                checked_addresses[address] = already_public(address)
+            if not checked_addresses[address]:
+                problems.append(f"{where}: e-mail address not in the originals")
+        lowered = text.lower()
+        for number, word in enumerate(words, 1):
+            if word in lowered:
+                problems.append(f"{where}: private word number {number} of the list")
+
+    for commit in commits:
+        short = commit[:8]
+        scan(git("log", "-1", "--format=%B", commit), f"{short} message")
+        if any(person not in public_people for person in git("log", "-1", "--format=%ae%n%ce", commit).split()):
+            problems.append(f"{short}: author or committer e-mail not in origin/main's history")
+        if any(commit.startswith(s) for s in skip):
+            continue
+        unchanged = set()
+        for entry in git("diff-tree", "-r", "--root", "--no-commit-id", "--no-renames", "--diff-filter=AM", commit).splitlines():
+            meta, path = entry.split("\t", 1)
+            blob, status = meta.split()[3], meta.split()[4]
+            scan(path, f"{short} file name {path}")
+            size = int(git("cat-file", "-s", blob))
+            if blob in known:
+                unchanged.add(path)
+            if status == "A":
+                if size > BIG:
+                    notes.append(f"over 5 MB: {path} ({size // (1024 * 1024)} MB)")
+                if path.endswith(DESIGN) and not any(fnmatch.fnmatch(path, pattern) for pattern in allowed):
+                    problems.append(f"{short} {path}: design file not listed in tools/public-allowed.txt")
+        current = ""
+        for line in git("show", "--format=", "--no-renames", "--unified=0", "--diff-merges=first-parent", commit).splitlines():
+            if line.startswith("+++ "):
+                current = line[6:]
+            elif line.startswith("+"):
+                scan(line[1:], f"{short} {current}", current not in unchanged)
+    notes.append(f"checked {len(commits)} commits not yet on origin")
+    return problems, notes
+
+
+if __name__ == "__main__":
+    os.chdir(git("rev-parse", "--show-toplevel").strip())
+    found, said = check()
+    for line in said:
+        print(line)
+    unique = list(dict.fromkeys(found))
+    for line in unique[:100]:
+        print("FAIL", line)
+    print(f"{len(unique)} problem(s): do NOT push" if unique else "OK to push mvp")
+    sys.exit(1 if unique else 0)

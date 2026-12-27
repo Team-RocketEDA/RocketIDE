@@ -6,7 +6,7 @@ export interface Finding {
   rule?: string;
   message?: string;
   layer?: string;
-  boxes?: number[][]; // [x0, y0, x1, y1] in nm, y up as in the GDS
+  boxes?: [number, number, number, number][]; // [x0, y0, x1, y1] in nm, y up as in the GDS
 }
 export interface Answer {
   verdict?: 'PASS' | 'FAIL' | 'ERROR';

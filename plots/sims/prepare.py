@@ -10,14 +10,13 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import subprocess
 from pathlib import Path
 
 APP = Path(__file__).resolve().parent
 REPO = APP.parents[1]
 DESIGN = REPO / "work/sims"
 SOURCE = Path(os.environ.get("ROCKETEDA_SOURCE", APP.parents[1] / "examples/waveform-generator"))
-# Read only: files are taken from the source repository's HEAD, never its working tree.
+# Read only: copied into the run's own design folder, never written here (PROVENANCE.md says where they are from).
 FILES = (
     "design/analog/r2r_dac8.spice",
     "design/analog/rc_filter.spice",
@@ -31,6 +30,7 @@ FILES = (
     "scripts/gen_spice_tb.py",
     "scripts/check_waveform.py",
 )
+COMMIT = "d9b67793c0b959ee713ff7b3aa2adec516add2c9"  # of Team-RocketEDA/waveform-generator
 # recorded results, shown as recorded: path in the repository -> name in the design
 RECORDED = {
     "exports/tb_replay_sine.png": "recorded/tb_replay_sine.png",
@@ -45,8 +45,8 @@ BOARD_FILES = ("demo.json", "linear.cir")
 BOARD_ATO = "main.ato"
 
 
-def git(*args: str) -> bytes:
-    return subprocess.run(["git", "-C", str(SOURCE), *args], check=True, capture_output=True).stdout
+def read(name: str) -> bytes:
+    return (SOURCE / name).read_bytes()
 
 
 def copy_sources() -> str:
@@ -56,21 +56,20 @@ def copy_sources() -> str:
         if target.is_file():
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(git("show", f"HEAD:{name}"))
-    # what the recorded results belong to, taken from the commit, not from the working copy
+        target.write_bytes(read(name))
+    # what the recorded results belong to: the files as they came
     made = DESIGN / "recorded/inputs.json"
     if not made.is_file():
-        hashes = {name: hashlib.sha256(git("show", f"HEAD:{name}")).hexdigest() for name in FILES}
+        hashes = {name: hashlib.sha256(read(name)).hexdigest() for name in FILES}
         made.write_text(json.dumps(hashes, indent=1) + "\n")
-    for name in BOARD_FILES:
+    # the example board's deck, where this repository has one
+    demo = REPO / "examples/demo-regulator"
+    for source, name in [(demo / "sim" / n, n) for n in BOARD_FILES] + [(demo / "design" / BOARD_ATO, BOARD_ATO)]:
         target = DESIGN / "source-board" / name
-        if not target.is_file():
+        if source.is_file() and not target.is_file():
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes((REPO / "examples/demo-regulator/sim" / name).read_bytes())
-    ato = DESIGN / "source-board" / BOARD_ATO
-    if not ato.is_file():
-        ato.write_bytes((REPO / "examples/demo-regulator/design" / BOARD_ATO).read_bytes())
-    return git("rev-parse", "HEAD").decode().strip()
+            target.write_bytes(source.read_bytes())
+    return COMMIT
 
 
 def pane(url: str | None, note: str, files: list[Path] | None = None, **more: str) -> dict[str, object]:

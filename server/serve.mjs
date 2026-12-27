@@ -50,6 +50,7 @@ const server = await vite
     root: designer,
     cacheDir: path.join(repo, `build/ziro-vite/${port}`),
     define: {
+      __ROCKET_VIEW__: JSON.stringify(Number(process.env.ROCKET_VIEW_PORT) || 0), // KLayout's server (klayout/server/viewport.py)
       __ROCKET_LAYOUT__: JSON.stringify(`http://127.0.0.1:${process.env.ROCKET_LAYOUT_PORT || 8271}/`),
     },
     plugins: [
