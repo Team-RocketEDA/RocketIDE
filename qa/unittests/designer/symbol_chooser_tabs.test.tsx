@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 ZiroEDA and contributors.
 /**
- * ZIRO: Choose Symbol with a parts provider is a notebook - KiCad's chooser first, ZIRO Parts
- * second, opening on the tab used last. ZIRO Parts is not built until it is opened (its catalogue is thousands
+ * ZIRO: Choose Symbol with a parts provider is a notebook - KiCad's chooser first, Rocket Parts
+ * second, opening on the tab used last. Rocket Parts is not built until it is opened (its catalogue is thousands
  * of parts, and the notebook keeps every page mounted: it froze the dialog behind the KiCad tab).
  */
 import { forwardRef } from 'react';
@@ -46,24 +46,24 @@ const open = (aProvider: boolean) =>
 const tabs = () =>
   screen.queryAllByRole('tab').map((t) => [t.textContent, t.getAttribute('aria-selected')]);
 
-describe('Choose Symbol with ZIRO Parts', () => {
-  it('opens on KiCad, with ZIRO Parts second and not built yet', () => {
+describe('Choose Symbol with Rocket Parts', () => {
+  it('opens on KiCad, with Rocket Parts second and not built yet', () => {
     open(true);
     expect(tabs()).toEqual([
       ['KiCad', 'true'],
-      ['ZIRO Parts', 'false'],
+      ['Rocket Parts', 'false'],
     ]);
     expect(screen.queryByTestId('kicad')).not.toBeNull();
     expect(screen.queryByTestId('ziro')).toBeNull();
   });
 
-  it('builds ZIRO Parts when its tab is opened, and opens on the tab used last', () => {
+  it('builds Rocket Parts when its tab is opened, and opens on the tab used last', () => {
     open(true);
-    fireEvent.click(screen.getByRole('tab', { name: 'ZIRO Parts' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Rocket Parts' }));
     expect(screen.queryByTestId('ziro')).not.toBeNull();
     cleanup();
     open(true);
-    expect(tabs()[1]).toEqual(['ZIRO Parts', 'true']);
+    expect(tabs()[1]).toEqual(['Rocket Parts', 'true']);
     expect(screen.queryByTestId('ziro')).not.toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'KiCad' }));
     cleanup();
@@ -77,7 +77,7 @@ describe('Choose Symbol with ZIRO Parts', () => {
     const box = () => screen.getByRole('dialog').getAttribute('style');
     const kicad = box();
     expect(kicad).toContain('1120px');
-    fireEvent.click(screen.getByRole('tab', { name: 'ZIRO Parts' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Rocket Parts' }));
     expect(box()).toBe(kicad);
     fireEvent.click(screen.getByRole('tab', { name: 'KiCad' }));
     expect(box()).toBe(kicad);

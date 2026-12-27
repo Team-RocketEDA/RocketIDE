@@ -398,6 +398,8 @@ export const TREE_EXCEPTIONS: Record<string, string> = {
     "UNAUDITED: no KiCad file of this name - port it under KiCad's name, fold it into its owner, or justify it here",
   'eeschema/tools/transform.ts':
     "UNAUDITED: no KiCad file of this name - port it under KiCad's name, fold it into its owner, or justify it here",
+  'eeschema/yosys/open.ts':
+    'RocketEDA: the digital sheets drawn from Verilog (eeschema/yosys/), which KiCad does not do',
   'eeschema/types.ts':
     "UNAUDITED: no KiCad file of this name - port it under KiCad's name, fold it into its owner, or justify it here",
   'eeschema/widgets/panel_ziro_parts.tsx':
