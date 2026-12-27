@@ -336,6 +336,10 @@ class ChipSession(demo.Session):
         return found
 
 
+class ChangedOnDisk(demo.EditError):
+    """The file is not the one that was read: the person chooses what happens."""
+
+
 class Project:
     """What every connection to one project folder shares: the open chip."""
 
@@ -394,12 +398,25 @@ class Project:
         assert self.session
         target = self.gds(name, must_exist=False) if name else self.session.path
         if self.read and target == self.read[0] and target.is_file() and stamp(target) != self.read:
-            raise demo.EditError(f"{target.name} changed on disk since it was read, so nothing was written. "
+            raise ChangedOnDisk(f"{target.name} changed on disk since it was read, so nothing was written. "
                                  "Save under another name, or undo your edits and Refresh.")
         self.session.path = target
         saved = self.session.save()
         self.read = stamp(saved)
         return saved
+
+    def save_copy(self) -> Path:
+        """The drawing beside its file, under a free name; the file and the session stay as they are."""
+        assert self.session
+        path = self.session.path
+        target, n = path.with_name(f"{path.stem}-copy.gds"), 1
+        while target.exists():
+            n += 1
+            target = path.with_name(f"{path.stem}-copy{n}.gds")
+        partial = target.with_name(f".{target.stem}.saving.gds")
+        self.session.layout.write(str(partial))
+        os.replace(partial, target)
+        return target
 
     def fit(self) -> None:
         if self.session and self.size:
@@ -515,8 +532,21 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
         elif msg in ("goCell", "up"):
             session.go(str(js["value"]) if msg == "goCell" else None)
         elif msg == "save":
-            saved = project.save(js.get("file"))
+            try:
+                saved = project.save(js.get("file"))
+            except ChangedOnDisk:
+                await self.tell(websocket, {"msg": "changedOnDisk", "file": session.path.name})
+                return
             await self.toast(f"Saved {saved.name}")
+        elif msg == "saveCopy":
+            await self.toast(f"Copy saved as {project.save_copy().name}; {session.path.name} is unchanged")
+        elif msg == "loadDisk":
+            # the person's choice in the dialog: their edits go, the file on disk is shown
+            project.session = None
+            project.open(str(session.path))
+            self.marker_group.clear()
+            for editor in list(project.editors):
+                await editor.show()
         elif msg == "goto":
             left, bottom, right, top = (float(v) for v in js["box"])
             session.zoom_to((left, bottom, right, top))

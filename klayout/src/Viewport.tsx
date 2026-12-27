@@ -2,6 +2,7 @@
 // The viewport contract drawn by KLayout: pictures from viewport.py (kweb's server) on a canvas,
 // input back to it. No bar, menu or button here: the editor's shell sends the commands.
 import { useEffect, useRef, useState } from 'react';
+import { DialogShim } from '../../common/dialog_shim.js';
 
 export interface ViewportLayer {
   name: string;
@@ -123,6 +124,10 @@ export default function KLayoutViewport(props: Props) {
   latest.current = props;
   // Said over the drawing area until there is a picture to trust: never an empty canvas as the chip.
   const [problem, setProblem] = useState('Opening the layout...');
+  // What the server said, on the drawing: a save or an error is never silent
+  const [notice, setNotice] = useState('');
+  const [refused, setRefused] = useState(''); // the file a save was refused for
+  const commands = useRef<(name: string) => void>(() => {});
 
   useEffect(() => {
     const stage = host.current!;
@@ -178,6 +183,11 @@ export default function KLayoutViewport(props: Props) {
         default:
           return send(name, { value: arg });
       }
+    };
+    commands.current = command;
+    const say = (text: string) => {
+      setNotice(text);
+      latest.current.onMessage?.(text);
     };
     const move = () => {
       if (waiting) return;
@@ -242,10 +252,11 @@ export default function KLayoutViewport(props: Props) {
         }
         const message = JSON.parse(event.data);
         if (message.msg === 'loaded' || message.msg === 'reloaded') cells = message.hierarchy;
-        if (message.msg === 'toast') latest.current.onMessage?.(message.text);
-        if (message.msg === 'agent') latest.current.onMessage?.(`Agent: ${message.text}`);
+        if (message.msg === 'changedOnDisk') setRefused(message.file);
+        if (message.msg === 'toast') say(message.text);
+        if (message.msg === 'agent') say(`Agent: ${message.text}`);
         if (message.msg === 'error') {
-          latest.current.onMessage?.(message.details);
+          say(message.details);
           if (!state) setProblem(message.details); // it could not open the file
         }
         if (message.msg !== 'state') return;
@@ -386,6 +397,17 @@ export default function KLayoutViewport(props: Props) {
     };
   }, [props.url, props.gds]);
 
+  useEffect(() => {
+    if (!notice) return;
+    const gone = setTimeout(() => setNotice(''), 8000);
+    return () => clearTimeout(gone);
+  }, [notice]);
+
+  const answer = (command: string | null) => {
+    setRefused('');
+    if (command) commands.current(command);
+  };
+
   return (
     <div
       ref={host}
@@ -394,6 +416,28 @@ export default function KLayoutViewport(props: Props) {
       style={{ position: 'absolute', inset: 0, zIndex: 5, outline: 'none', background: '#08080a' }}
     >
       <canvas ref={canvas} style={{ width: '100%', height: '100%', display: 'block', cursor: 'crosshair' }} />
+      {notice && !problem && (
+        <div role="status" style={{ position: 'absolute', left: 8, bottom: 8, maxWidth: '90%', padding: '4px 8px', background: '#202028', color: '#e8e8e8', pointerEvents: 'none' }}>
+          {notice}
+        </div>
+      )}
+      {refused && (
+        <DialogShim title="File changed on disk" resizable={false} onClose={() => answer(null)}>
+          <div className="ze-msgdlg-body">
+            <div className="ze-msgdlg-text">
+              <div className="ze-msgdlg-message">{refused} changed on disk since it was opened. Nothing was saved.</div>
+              <div className="ze-msgdlg-extended">
+                Reload from disk drops your unsaved edits. Save as a copy keeps them in a new file beside it.
+              </div>
+            </div>
+          </div>
+          <div className="ze-msgdlg-buttons">
+            <button type="button" className="ze-btn" onClick={() => answer('loadDisk')}>Reload from disk</button>
+            <button type="button" className="ze-btn" onClick={() => answer('saveCopy')}>Save as a copy</button>
+            <button type="button" className="ze-btn primary" onClick={() => answer(null)}>Cancel</button>
+          </div>
+        </DialogShim>
+      )}
       {problem && (
         <div role="alert" style={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', padding: 24, textAlign: 'center', background: '#08080a', color: '#e8e8e8' }}>
           {problem}
