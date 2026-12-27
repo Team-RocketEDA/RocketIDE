@@ -34,7 +34,7 @@
     "reference": "rgb(86, 182, 194)",
     "shadow": "rgba(102, 179, 255, 0.800)",
     "sheet": "rgb(198, 120, 221)",
-    "sheet_background": "rgb(0, 0, 0)",
+    "sheet_background": "rgba(128, 140, 170, 0.150)",
     "sheet_fields": "rgb(132, 0, 132)",
     "sheet_filename": "rgb(198, 120, 221)",
     "sheet_label": "rgb(198, 120, 221)",
