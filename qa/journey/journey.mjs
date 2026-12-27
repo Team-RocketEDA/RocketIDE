@@ -98,7 +98,7 @@ const PARTS = [
     await shot('drc');
     want((await bodyText(page)).includes('Engine DRC: PASS'), 'the untouched demo layout does not pass the engine DRC');
     await page.keyboard.press('Escape');
-    const lvs = button(page, 'Compare Layout with Schematic (LVS)');
+    const lvs = button(page, 'Compare Layout with Schematic'); // its title goes on with the key or (LVS)
     want((await lvs.count()) > 0, 'no LVS button in the layout (pcb-icm-2)');
     await lvs.click();
     await page.waitForFunction(() => /LVS:? (PASS|FAIL)/.test(document.body.innerText), null, { timeout: 40000 });
@@ -116,8 +116,10 @@ const PARTS = [
     await run.click();
     await wait(page, 30000);
     await shot('simulated');
-    const text = await bodyText(page);
-    want(!/__\w+|error|failed/i.test(text) && /V\(\/?v(out|filt)\)/i.test(text), "the chip's analog half does not simulate in KiCad's Simulator");
+    // ngspice's own output is in a text box, which innerText leaves out
+    const text = `${await bodyText(page)}\n${(await page.locator('textarea').evaluateAll((all) => all.map((t) => t.value))).join('\n')}`;
+    // not /__\w+/: the DAC's own nets are /R-2R_DAC__sky130_/..., from the sheet's name
+    want(/No\. of Data Rows\s*:\s*[1-9]/.test(text) && !/\berror\b|\bfailed\b|aborted/i.test(text) && /V\(\/?v(out|filt)\)/i.test(text), "the chip's analog half does not simulate in KiCad's Simulator");
   }],
   ['chip, board, chip', 'pcb-icm-4', async (page, shot) => {
     const recent = async (name) => {

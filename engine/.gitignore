@@ -1,0 +1,24 @@
+__pycache__/
+*.pyc
+.venv/
+.uv-cache/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+results/
+.rocket/
+*.gds
+*.oas
+.env
+# Vendored upstream fixtures (FIXTURE-FETCH): fetched trees stay local,
+# per-design notes (fixtures/upstream/*.md) commit.
+fixtures/upstream/*/
+# Mutation scratch (MUTATE-HARNESS): CLI staging copies, never committed.
+tmp/
+# Repo-local provision roots (BUILD-LOCAL): the toolchain and the
+# engine store live inside the repo by default, never committed.
+.tools/
+.stores/
