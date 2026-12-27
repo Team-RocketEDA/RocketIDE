@@ -556,7 +556,7 @@ class LayoutViewServerEndpoint(WebSocketEndpoint):
                 if self.drawn[id(view)] != sent:
                     sent = self.drawn[id(view)]
                     await self.send_image(websocket, view.get_screenshot_pixels().to_png_data())
-            await asyncio.sleep(0.03)
+            await asyncio.sleep(0.01)
 
     def buttons_from_js(self, js: dict[str, int]) -> int:
         buttons = 0

@@ -22,6 +22,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent / "kweb/src"))
 
 import klayout.db as db
+import klayout.lay as lay
 import klayout.rdb as rdb
 import uvicorn
 from kweb.layout_server import LayoutViewServerEndpoint
@@ -32,7 +33,11 @@ from starlette.websockets import WebSocket
 import chips
 import session as demo
 
-MODES = ("select", "move", "box", "polygon", "path", "ruler", "partial")
+# A layout editor draws on every process layer, not only the demo's four.
+demo.DRAW_LAYERS.update({name: key for key, (name, _) in demo.STYLES.items()})
+
+MODES = ("select", "move", "box", "polygon", "path", "text", "instance", "ruler", "partial")
+EVERY_LEVEL = 99
 DEFAULT_PORT = 8274
 CANVAS = "#001023"  # KiCad's board canvas, so the drawing area looks like the shell's
 MOUSE = {
@@ -48,10 +53,173 @@ class ChipSession(demo.Session):
     """The demo's session with every KLayout tool and no checks of its own."""
 
     def load(self) -> None:
+        self.filled, self.grid_um, self.label = True, demo.GRID_UM, "label"
+        self.place, self.parents = "", []
         super().load()
         self.view.set_config("background-color", CANVAS)
+        self.view.set_config("text-visible", "true")
         for (name, _), node in self.layer_nodes():
             node.name = name  # what kweb's layer list calls it
+            node.visible = True
+
+    def _style_layers(self) -> None:
+        """Every layer keeps its own colour, whichever one is being drawn on."""
+        for (_, colour), node in self.layer_nodes():
+            node.fill_color = node.frame_color = colour
+            node.dither_pattern = demo.HATCH if self.filled else demo.HOLLOW
+            node.transparent = False
+
+    def _point(self, x: float, y: float) -> db.Point:
+        dbu = self.layout.dbu
+        grid = max(1, round(self.grid_um / dbu))
+        return db.Point(round(x / dbu / grid) * grid, round(y / dbu / grid) * grid)
+
+    def at(self, x: float, y: float) -> db.DPoint:
+        """The layout point (um) under view pixel (x, y)."""
+        return self.view.viewport_trans().inverted() * db.DPoint(x, self.view.viewport_height() - y)
+
+    # ---------------------------------------------------- picking and editing
+
+    def pick(self, x: float, y: float) -> bool:
+        """Select the shape or label under the pointer, else the placed cell."""
+        self.view.clear_selection()
+        at, reach = self.at(x, y), 6 / self.view.viewport_trans().mag
+        area = db.DBox(at.x - reach, at.y - reach, at.x + reach, at.y + reach).to_itype(self.layout.dbu)
+        probe = db.Region(area)
+        hits: list[tuple[bool, int, int, object]] = []
+        for index in self.layout.layer_indexes():
+            info = self.layout.get_info(index)
+            style = demo.STYLES.get((info.layer, info.datatype))
+            for shape in self.top.shapes(index).each_touching(area):
+                if not shape.is_text():
+                    outline = db.Region(shape.polygon)
+                    if (outline & probe).is_empty():
+                        continue
+                hits.append((not style or style[0] != self.layer, shape.bbox().area(), index, shape))
+        item = lay.ObjectInstPath()
+        item.cv_index = self.view.active_cellview_index
+        item.top = self.top.cell_index()
+        if hits:
+            _, _, item.layer, item.shape = min(hits, key=lambda hit: hit[:3])
+        else:
+            cells = [i for i in self.top.each_touching_inst(area)]
+            if not cells:
+                return False
+            found = min(cells, key=lambda i: i.bbox().area())
+            item.append_path(db.InstElement(found))
+        self.view.select_object(item)
+        return True
+
+    def after_input(self) -> demo.Step | None:
+        return self._record("you")  # placed cells move like anything else
+
+    def add_at(self, x: float, y: float) -> None:
+        """A label or a cell where the person clicked."""
+        dbu_point = self._point(self.at(x, y).x, self.at(x, y).y)
+        move = db.Trans(dbu_point.x, dbu_point.y)
+        if self.mode == "text":
+            index = self.layout.layer(*demo.DRAW_LAYERS[self.layer])
+            with self._transaction("label"):
+                self.top.shapes(index).insert(db.Text(self.label, move))
+        else:
+            cell = self.layout.cell(self.place)
+            if cell is None or cell.cell_index() == self.top.cell_index():
+                raise demo.EditError("choose a cell to place first")
+            with self._transaction("place cell"):
+                self.top.insert(db.CellInstArray(cell.cell_index(), move))
+        self._record("you")
+
+    def _picked(self) -> list[lay.ObjectInstPath]:
+        items = [item.dup() for item in self.view.each_object_selected()]
+        if not items:
+            raise demo.EditError("select something first")
+        return items
+
+    def _box(self, items: list[lay.ObjectInstPath]) -> db.Box:
+        box = db.Box()
+        for item in items:
+            box += item.inst().bbox() if item.is_cell_inst() else item.shape.bbox()
+        return box
+
+    def turn(self, how: db.Trans) -> None:
+        """Rotate or mirror the selection about its own centre."""
+        items = self._picked()
+        centre = self._box(items).center()
+        there = db.Trans(centre.x, centre.y)
+        about = there * how * there.inverted()
+        with self._transaction("turn"):
+            for item in items:
+                (item.inst() if item.is_cell_inst() else item.shape).transform(about)
+        for item in items:
+            self.view.select_object(item)
+        self._record("you")
+
+    def delete_selected(self) -> None:
+        items = self._picked()
+        with self._transaction("delete"):
+            for item in items:
+                if item.is_cell_inst():
+                    item.inst().delete()
+                else:
+                    item.shape.delete()
+        self._record("you")
+
+    def zoom_selection(self) -> None:
+        dbu = self.layout.dbu
+        box = self._box(self._picked())
+        area = db.DBox(box.left * dbu, box.bottom * dbu, box.right * dbu, box.top * dbu)
+        area.enlarge(max(area.width() * 0.2, 1.0), max(area.height() * 0.2, 1.0))
+        self.view.zoom_box(area)
+
+    # ------------------------------------------------------------------- look
+
+    def set_value(self, name: str, value: object) -> None:
+        if name == "width":
+            width = float(value)  # type: ignore[arg-type]
+            if width <= 0:
+                raise demo.EditError("a wire needs a width")
+            self.view.set_config("edit-path-width", str(width))
+        elif name == "grid":
+            grid = float(value)  # type: ignore[arg-type]
+            if grid < self.layout.dbu:
+                raise demo.EditError(f"the grid cannot be finer than {self.layout.dbu} um")
+            self.grid_um = grid
+            self.view.set_config("edit-grid", str(grid))
+        elif name == "depth":
+            self.view.min_hier_levels = 0
+            if int(value) >= EVERY_LEVEL:  # type: ignore[call-overload]
+                self.view.max_hier()
+            else:
+                self.view.max_hier_levels = max(0, int(value))  # type: ignore[call-overload]
+        elif name == "fill":
+            self.filled = bool(value)
+            self._style_layers()
+        elif name == "labels":
+            self.view.set_config("text-visible", "true" if value else "false")
+        elif name == "labelText":
+            self.label = str(value)
+        elif name == "cellName":
+            self.place = str(value)
+
+    def go(self, name: str | None) -> None:
+        """Into a cell by name, or (None) back to where this one was entered from."""
+        if self.dirty:
+            raise demo.EditError("save or undo your changes first")
+        if name is None:
+            if not self.parents:
+                return
+            cell = self.layout.cell(self.parents.pop())
+        else:
+            cell = self.layout.cell(name)
+            if cell is None:
+                raise demo.EditError(f"no cell {name}")
+            self.parents.append(self.top.name)
+        self.cancel()
+        self.view.clear_selection()
+        self.view.active_cellview().cell = cell
+        self.view.zoom_fit()
+        self.history, self.cursor = [], 0
+        self._current = self._saved = self.snapshot()
 
     def set_mode(self, mode: str) -> None:
         if mode not in MODES:
@@ -172,6 +340,10 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
             "dirty": session.dirty,
             "history": [step.as_dict() for step in session.history[: session.cursor]],
             "layer": session.layer,
+            "cell": session.top.name,
+            "widthUm": float(view.get_config("edit-path-width")),
+            "gridUm": session.grid_um,
+            "depth": view.max_hier_levels,
             "layers": [{k: v for k, v in layer.items() if k != "img"} for layer in self.layer_dump()],
             "selection": session.selection(),
             "markers": self.project.marks,
@@ -229,6 +401,14 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
             await self.toast(f"Redone: {session.redo().text}")
         elif msg == "delete":
             session.delete_selected()
+        elif msg in ("rotate", "mirror"):
+            session.turn(db.Trans.R90 if msg == "rotate" else db.Trans.M90)
+        elif msg == "zoomSelection":
+            session.zoom_selection()
+        elif msg in ("width", "grid", "depth", "fill", "labels", "labelText", "cellName"):
+            session.set_value(msg, js["value"])
+        elif msg in ("goCell", "up"):
+            session.go(str(js["value"]) if msg == "goCell" else None)
         elif msg == "save":
             if js.get("file"):
                 session.path = project.gds(js["file"], must_exist=False)
@@ -272,6 +452,10 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
         if session.mode == "select":
             if action == "press":
                 session.pick(js["x"], js["y"])
+            return
+        if session.mode in ("text", "instance"):
+            if action == "press":
+                session.add_at(js["x"], js["y"])
             return
         if session.mode == "move" and not session.carrying(js["x"], js["y"], action):
             return
