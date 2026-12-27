@@ -172,6 +172,18 @@ const LAST = [
     const sheet = path.join(repo, 'work/chip/waveform_generator.kicad_sch');
     const pin = () => fs.readFileSync(sheet, 'utf8').includes('(pin "busy_o" output');
     want(!pin(), 'the top sheet has busy_o before it was typed');
+    // every pin of the digital block on the top sheet, however the file is laid out
+    const pins = () => {
+      const text = fs.readFileSync(sheet, 'utf8');
+      const at = text.lastIndexOf('(sheet', text.indexOf('"digital.kicad_sch"'));
+      let depth = 0;
+      let end = at;
+      do depth += text[end] === '(' ? 1 : text[end] === ')' ? -1 : 0;
+      while (++end < text.length && depth);
+      return [...text.slice(at, end).matchAll(/\(pin\s+"([^"]+)"/g)].map((m) => m[1]).sort().join(' ');
+    };
+    const wanted = [...pins().split(' '), 'busy_o'].sort().join(' ');
+    const whole = (when) => want(pins() === wanted, `${when}, the digital block's pins are "${pins()}", not "${wanted}"`);
     const home = () => page.getByRole('toolbar', { name: 'Open windows' }).getByRole('button').first().click();
     await openSchematic(page); // the pins go onto the open schematic
     await home();
@@ -196,6 +208,7 @@ const LAST = [
     const inside = () => fs.readFileSync(path.join(repo, 'work/chip/digital.kicad_sch'), 'utf8').includes('busy_o');
     for (let i = 0; i < 40 && !(pin() && inside()); i++) await wait(page, 500);
     want(pin() && inside(), `after Run alone busy_o is on disk: top sheet ${pin()}, inside sheet ${inside()}`);
+    whole('after Run');
     const asked = () => page.getByRole('button', { name: /^(Yes|No|OK)$/ }).filter({ visible: true }).count();
     want((await asked()) === 0, 'Run asked a question');
     const unsaved = () => page.evaluate(() => window.rocketUnsaved?.().schematic ?? []);
@@ -210,6 +223,7 @@ const LAST = [
     want((await asked()) === 0, `Save after two Runs said: ${(await bodyText(page)).match(/NOT SAVED.*/)?.[0]}`);
     want(pin() && inside(), 'busy_o was lost from the sheets after the second Run and Save');
     const copied = fs.readdirSync(path.join(repo, 'work/chip')).filter((f) => f.includes('.kept'));
+    whole('after the second Run and Save');
     want(copied.length === 0, `copies were kept of sheets nobody touched by hand: ${copied.join(', ')}`);
   }],
 ];

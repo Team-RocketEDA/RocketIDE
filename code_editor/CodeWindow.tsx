@@ -249,6 +249,29 @@ export default function CodeWindow({ active }: { active: boolean }): JSX.Element
     [read, say],
   );
 
+  // A file changed on disk by someone else is read again, unless it holds unsaved typing.
+  useEffect(() => {
+    const changed = async (event: Event) => {
+      for (const { name, version } of (event as CustomEvent<{ files: { name: string; version: string | null }[] }>).detail.files) {
+        const open = files.current.get(name);
+        if (!open || !version) continue;
+        const { text } = await call<{ text: string }>(`/code/file?path=${encodeURIComponent(name)}`);
+        if (text === open.disk) continue; // our own save
+        if (open.model.getValue() !== open.disk) {
+          say(`${name} changed on disk. Your unsaved edits are kept.`, true);
+          continue;
+        }
+        open.disk = text;
+        const view = editor.current?.getModel() === open.model ? editor.current?.saveViewState() : null;
+        open.model.setValue(text);
+        if (view) editor.current?.restoreViewState(view);
+      }
+    };
+    const listen = (event: Event) => void changed(event).catch((e: Error) => say(e.message, true));
+    window.addEventListener('rocket:files', listen);
+    return () => window.removeEventListener('rocket:files', listen);
+  }, [say]);
+
   /** Lights blocks, and their lines in the file on screen. */
   const light = useCallback((blocks: DesignBlock[], files: Record<string, string>) => {
     setLit(new Set(blocks.map((b) => b.id)));

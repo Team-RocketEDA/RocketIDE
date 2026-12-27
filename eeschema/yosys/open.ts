@@ -39,5 +39,11 @@ async function redraw(): Promise<void> {
   note(`Drawn again from the Verilog: ${body.changed.join(', ')}. Open the project again to see the new drawing.`);
 }
 
+// Verilog changed by someone else (an assistant, a terminal) draws the sheets again, as a save here does.
+window.addEventListener('rocket:files', (event) => {
+  const { files } = (event as CustomEvent<{ files: { name: string }[] }>).detail;
+  if (files.some((f) => /\.s?v$/.test(f.name))) void redraw().catch((error) => console.error(error));
+});
+
 // Once when the editor loads, so that a copy kept while the app started is said too.
 void redraw().catch(() => undefined);

@@ -111,6 +111,14 @@ export function projects(
       const text = book?.unsaved.get(name);
       if (book && text !== undefined) await book.write([{ name, text }]);
     },
+    /** The window takes `text`, which someone else wrote to the file, as its own copy. */
+    fresh(project: string, name: string, text: string): void {
+      const book = books.get(project);
+      if (!book) return;
+      book.onDisk.set(name, text);
+      for (const held of [book.unsaved, book.reported, book.saved]) held.delete(name);
+      book.redrawn.delete(name);
+    },
     /** A Save in `project`: its files handed over, with those of its own still waiting. */
     save(project: string, files: readonly Written[]): Promise<void> {
       const book = books.get(project);
