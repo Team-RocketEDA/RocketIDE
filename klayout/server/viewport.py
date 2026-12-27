@@ -907,7 +907,7 @@ def build_app(root: Path, port: int, pages: list[int]) -> ASGIApp:
         origin = request.headers.get("origin")
         return JSONResponse(found, headers={"access-control-allow-origin": origin} if origin else {})
 
-    routes = [Route("/api/results", results), WebSocketRoute("/ws", Endpoint), Route("/api/info", info),
+    routes = [WebSocketRoute("/ws", Endpoint), Route("/api/results", results), Route("/api/info", info),
               Route("/api/revision", revision), Route("/api/snapshot", snapshot), Mount("/", tools)]
     app = Starlette(routes=routes, lifespan=lifespan)
     return LocalOnly(app, port, pages)
