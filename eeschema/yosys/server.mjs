@@ -9,6 +9,30 @@ import { blockOf, digitalSheets } from './sheets.mjs';
 
 const MADE = /rocket-digital|Made from the Verilog/;
 const VERSION = 6; // raise when the drawing changes, so that old sheets are drawn again
+const RECORD = '.rocket-drawn.json'; // beside the sheets: {file: sha1 of what was last drawn into it}
+const sha1 = (text) => createHash('sha1').update(text).digest('hex');
+
+/**
+ * Writes drawn files. A file that is not exactly what was drawn into it last holds a person's work
+ * (drawn by hand, or edited since), so a copy is kept beside it first, and `say` is told.
+ */
+function writeDrawn(folder, files, say) {
+  const record = path.join(folder, RECORD);
+  const drawn = fs.existsSync(record) ? JSON.parse(fs.readFileSync(record, 'utf8')) : {};
+  for (const [name, text] of Object.entries(files)) {
+    const full = path.join(folder, name);
+    const was = fs.existsSync(full) ? fs.readFileSync(full, 'utf8') : text;
+    if (was !== text && sha1(was) !== drawn[name]) {
+      const end = path.extname(name);
+      const copy = `${name.slice(0, -end.length)}.kept-${sha1(was).slice(0, 8)}${end}`;
+      fs.writeFileSync(path.join(folder, copy), was);
+      say(`${name} was drawn again from the Verilog. What you had in it is kept as ${copy}.`);
+    }
+    fs.writeFileSync(full, text);
+    drawn[name] = sha1(text);
+    fs.writeFileSync(record, `${JSON.stringify(drawn, null, 2)}\n`);
+  }
+}
 
 /** A sheet's file and every file under it. */
 function under(folder, file, found = new Set()) {
@@ -20,10 +44,10 @@ function under(folder, file, found = new Set()) {
 }
 
 /** The project's table of symbol libraries with the drawn one in it, so that KiCad's rule check knows it. */
-function withLibrary(folder, { nick, file, text }) {
+function withLibrary(folder, { nick, file, text }, say) {
   const full = path.join(folder, file);
   if (fs.existsSync(full) && !MADE.test(fs.readFileSync(full, 'utf8'))) throw new Error(`${file} is not one of the drawn libraries: not written over`);
-  fs.writeFileSync(full, text);
+  writeDrawn(folder, { [file]: text }, say);
   const table = path.join(folder, 'sym-lib-table');
   const was = fs.existsSync(table) ? fs.readFileSync(table, 'utf8') : '(sym_lib_table\n  (version 7)\n)\n';
   if (was.includes(`(name "${nick}")`)) return;
@@ -31,8 +55,11 @@ function withLibrary(folder, { nick, file, text }) {
   fs.writeFileSync(table, was.replace(/\)\s*$/, `${row})\n`));
 }
 
-/** Draws every block of the top schematic that is a Verilog module; returns the files that changed. */
-export async function drawDigital(project) {
+/**
+ * Draws every block of the top schematic that is a Verilog module; returns the files that changed.
+ * `say` hears of every file of which a copy had to be kept.
+ */
+export async function drawDigital(project, say = (note) => console.warn(`rocket: ${note}`)) {
   const { top, blocks } = await describe(project);
   const changed = [];
   for (const b of blocks.filter((b) => b.level === 0 && b.module && /\.s?v$/.test(b.source))) {
@@ -58,11 +85,9 @@ export async function drawDigital(project) {
       if (!own.has(name) && fs.existsSync(full) && !MADE.test(fs.readFileSync(full, 'utf8')))
         throw new Error(`a Verilog module would be drawn over ${name}, which is another sheet of this schematic`);
     }
-    withLibrary(folder, made.library);
-    for (const [name, text] of Object.entries(made.files)) {
-      fs.writeFileSync(path.join(folder, name), text);
-      changed.push(name);
-    }
+    withLibrary(folder, made.library, say);
+    writeDrawn(folder, made.files, say);
+    changed.push(...Object.keys(made.files));
   }
   return changed;
 }
@@ -71,7 +96,12 @@ export async function drawDigital(project) {
 export function digitalVitePlugin({ projectDir, hosts }) {
   const allowed = new Set(hosts);
   let last = Promise.resolve([]);
-  const draw = () => (last = last.catch(() => []).then(() => drawDigital(projectDir)));
+  const unsaid = []; // kept copies no page has heard of yet, also those made when the app started
+  const say = (note) => {
+    console.warn(`rocket: ${note}`);
+    unsaid.push(note);
+  };
+  const draw = () => (last = last.catch(() => []).then(() => drawDigital(projectDir, say)));
   return {
     name: 'rocketeda-digital',
     async configureServer(server) {
@@ -85,8 +115,8 @@ export function digitalVitePlugin({ projectDir, hosts }) {
         if (req.method !== 'POST' || !allowed.has(req.headers.host) || (origin && !allowed.has(origin.replace(/^http:\/\//, ''))))
           return answer(403, { error: 'refused' });
         void draw().then(
-          (changed) => answer(200, { changed }),
-          (error) => answer(400, { error: error.message }),
+          (changed) => answer(200, { changed, kept: unsaid.splice(0) }),
+          (error) => answer(400, { error: error.message, kept: unsaid.splice(0) }),
         );
       });
     },

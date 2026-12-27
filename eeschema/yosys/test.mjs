@@ -135,3 +135,43 @@ test('a module named like a sheet of the analog half never writes over it', asyn
   await assert.rejects(drawDigital(project), /filter\.kicad_sch/);
   assert.equal(fs.readFileSync(path.join(project, 'filter.kicad_sch'), 'utf8'), analog);
 });
+
+/** A fresh copy of the example chip project, as `run` makes it. */
+function chipProject(name) {
+  const project = path.join(scratch, name);
+  fs.rmSync(project, { recursive: true, force: true });
+  fs.cpSync(path.join(repo, 'examples/chip'), project, { recursive: true });
+  fs.cpSync(path.join(repo, 'examples/chip/source'), path.join(project, 'source'), { recursive: true });
+  return project;
+}
+const touch = (project) => fs.appendFileSync(path.join(project, 'source/waveform_gen.v'), '\n// a change\n');
+const copies = (project) => fs.readdirSync(project).filter((f) => /\.kept-[0-9a-f]{8}\./.test(f)).sort();
+
+test('a sheet drawn by hand under a Verilog block is never lost: a copy is kept beside it, and said', async () => {
+  const project = chipProject('hand');
+  const hand = '(kicad_sch (version 20250114) (generator "eeschema")\n(text "my own drawing" (at 10 10 0)))\n';
+  fs.writeFileSync(path.join(project, 'digital.kicad_sch'), hand);
+  const said = [];
+  await drawDigital(project, (note) => said.push(note));
+  assert.equal(copies(project).length, 1);
+  assert.equal(fs.readFileSync(path.join(project, copies(project)[0]), 'utf8'), hand);
+  assert.match(said.join('\n'), new RegExp(`digital\\.kicad_sch.*${copies(project)[0].replaceAll('.', '\\.')}`));
+});
+
+test('edits made by hand in a drawn sheet are kept the same way when the Verilog changes', async () => {
+  const project = chipProject('edited');
+  const said = [];
+  const say = (note) => said.push(note);
+  await drawDigital(project, say);
+  touch(project);
+  await drawDigital(project, say);
+  // the example's own sheet and our own untouched drawing are replaced without a word
+  assert.deepEqual([copies(project), said], [[], []]);
+  const sheet = path.join(project, 'sine_rom.kicad_sch');
+  fs.appendFileSync(sheet, '\n');
+  const edited = fs.readFileSync(sheet, 'utf8');
+  touch(project);
+  await drawDigital(project, say);
+  assert.equal(said.length, 1);
+  assert.equal(fs.readFileSync(path.join(project, copies(project)[0]), 'utf8'), edited);
+});
