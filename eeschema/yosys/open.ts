@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The digital sheets in the app: a block with nothing inside opens its Verilog at its line (eeschema/tools/sch_selection_tool.ts),
 // and after a Verilog save the sheets are drawn again and a reload is offered.
-import { DisplayInfoMessage, IsOK } from '@ziroeda/common/confirm.js';
+import { DisplayInfoMessage } from '@ziroeda/common/confirm.js';
 
 import { openRocketWindow } from '../../designer/src/rocket/windows.js';
 
@@ -19,12 +19,24 @@ window.fetch = async (input, init) => {
   return answer;
 };
 
+/** Says something without asking anything: a line at the bottom that goes away by itself. */
+function note(text: string): void {
+  const line = document.body.appendChild(document.createElement('div'));
+  line.textContent = text;
+  line.setAttribute('role', 'status');
+  line.style.cssText = 'position:fixed;left:16px;bottom:56px;z-index:9999;max-width:520px;padding:8px 12px;border-radius:6px;background:#262422;color:#eee;font-size:13px;pointer-events:none';
+  setTimeout(() => line.remove(), 8000);
+}
+window.addEventListener('rocket:note', (event) => note((event as CustomEvent<string>).detail));
+
 async function redraw(): Promise<void> {
   const answer = await send('/digital/draw', { method: 'POST' });
   const body: { changed?: string[]; kept?: string[]; error?: string } = await answer.json();
   if (body.kept?.length) await DisplayInfoMessage(body.kept.join('\n'));
   if (!body.changed?.length) return;
-  if (await IsOK('The digital block was drawn again from the Verilog. Reload now to see it? (The app opens again at the Project Manager.)')) window.location.reload();
+  // this window's copies of the drawn sheets are old now: a Save must leave them as the generator wrote them
+  window.dispatchEvent(new CustomEvent('rocket:redrawn', { detail: { files: body.changed } }));
+  note(`Drawn again from the Verilog: ${body.changed.join(', ')}. Open the project again to see the new drawing.`);
 }
 
 // Once when the editor loads, so that a copy kept while the app started is said too.

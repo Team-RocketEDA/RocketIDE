@@ -102,7 +102,39 @@ async function post(doc: string, changed: Change[]): Promise<Record<string, stri
 
 /** An edit the editor reports in `project`. */
 export function noteChange(name: string, text: string, project: string): void {
-  if (open) disk.note(project, name, text);
+  if (!open) return;
+  if (disk.book(project)?.redrawn.has(name)) {
+    if (name === absorbing) held.set(name, text);
+    else void keep(project, name, text);
+  }
+  else disk.note(project, name, text);
+}
+
+/** What this window held for each redrawn sheet, last time it was looked at. */
+const held = new Map<string, string | undefined>();
+let copies = 0;
+/** What the Verilog's pins made of a sheet: not the person's work, so never copied aside. */
+const ours = new Map<string, string | undefined>();
+/** Sheets the pins went onto, written along with the drawn ones. */
+const pinnedSheets = new Set<string>();
+let absorbing: string | null = null;
+
+window.addEventListener('rocket:pinned', (event) => {
+  const { sheet, inner } = (event as CustomEvent<{ sheet: string | null; inner: string | null }>).detail;
+  if (sheet) pinnedSheets.add(sheet);
+  absorbing = inner;
+  report();
+  absorbing = null;
+  if (inner) ours.set(inner, disk.book(first)?.redrawn.has(inner) ? held.get(inner) : disk.book(first)?.reported.get(inner));
+});
+
+/** A drawn sheet is not written from this window; anything else it holds for one goes into a new file. */
+async function keep(doc: string, name: string, text: string): Promise<void> {
+  if (held.get(name) === text) return;
+  held.set(name, text);
+  const copy = name.replace(/\.kicad_sch$/, `.kept-window-${Date.now()}-${copies++}.kicad_sch`);
+  if (await post(doc, [{ name: copy, text, base: undefined }]))
+    window.dispatchEvent(new CustomEvent('rocket:note', { detail: `What this window had in ${name} is kept as ${copy}.` }));
 }
 
 // ZIRO reports every sheet as it opens it, rewritten in its own layout: that is not an edit of the person's
@@ -131,6 +163,25 @@ async function saveAll(): Promise<void> {
     await disk.save(doc, []);
   }
 }
+
+// the digital sheets were drawn again from the Verilog (eeschema/yosys/open.ts), in the project being served
+window.addEventListener('rocket:redrawn', (event) => {
+  const { files } = (event as CustomEvent<{ files: string[] }>).detail;
+  report();
+  const book = disk.book(first);
+  if (!book) return;
+  const work = pending(first).filter((name) => files.includes(name) && book.reported.get(name) !== ours.get(name));
+  for (const name of files) held.set(name, book.reported.get(name));
+  disk.redrawn(first, files);
+  for (const name of work) {
+    const text = held.get(name);
+    held.delete(name);
+    if (text !== undefined) void keep(first, name, text);
+  }
+  // the sheets the new pins went onto, which held nothing unsaved of the person's: written now, with the drawn ones
+  for (const name of pinnedSheets) void disk.only(first, name);
+  pinnedSheets.clear();
+});
 
 // Approve covers the first project and reads 'schematic': null while it has not been read from disk
 reportUnsaved('schematic', () => (open && disk.book(first) ? pending(first) : null), saveAll);

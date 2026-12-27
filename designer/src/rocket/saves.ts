@@ -18,6 +18,8 @@ export type Book = {
   reported: Map<string, string>;
   /** what the editor had reported when a Save wrote the file: its Save writes another format */
   saved: Map<string, string>;
+  /** files the generator wrote itself since they were read: this window's copy is old and is not written */
+  redrawn: Set<string>;
   write: (files: Written[]) => Promise<void>;
 };
 
@@ -69,6 +71,7 @@ export function projects(
     const unsaved = new Map<string, string>();
     const reported = new Map<string, string>();
     const saved = new Map<string, string>();
+    const redrawn = new Set<string>();
     const send = async (given: Written[]): Promise<void> => {
       const changed = given.filter((f) => WRITTEN.test(f.name) && onDisk.get(f.name) !== f.text);
       if (!changed.length) return;
@@ -82,7 +85,7 @@ export function projects(
       }
     };
     // one Save arrives once for every sheet: gathered and sent together
-    books.set(project, { onDisk, unsaved, reported, saved, write: writer(() => [], send) });
+    books.set(project, { onDisk, unsaved, reported, saved, redrawn, write: writer(() => [], send) });
   }
 
   return {
@@ -90,8 +93,23 @@ export function projects(
     book: (project: string): Book | undefined => books.get(project),
     /** An edit the editor made in `project`, not yet saved. */
     note(project: string, name: string, text: string): void {
+      if (books.get(project)?.redrawn.has(name)) return;
       books.get(project)?.unsaved.set(name, text);
       books.get(project)?.reported.set(name, text);
+    },
+    /** The Verilog's sheets were drawn again on disk. One stale file would have the whole Save refused. */
+    redrawn(project: string, names: readonly string[]): void {
+      const book = books.get(project);
+      for (const name of names) {
+        book?.redrawn.add(name);
+        book?.unsaved.delete(name);
+      }
+    },
+    /** Writes one file's waiting text and nothing else: the sheet the generator's own change went onto. */
+    async only(project: string, name: string): Promise<void> {
+      const book = books.get(project);
+      const text = book?.unsaved.get(name);
+      if (book && text !== undefined) await book.write([{ name, text }]);
     },
     /** A Save in `project`: its files handed over, with those of its own still waiting. */
     save(project: string, files: readonly Written[]): Promise<void> {
@@ -111,7 +129,7 @@ export function projects(
         queueMicrotask(() => (reporting = false));
         report();
       }
-      for (const f of files) book.unsaved.set(f.name, f.text);
+      for (const f of files) if (!book.redrawn.has(f.name)) book.unsaved.set(f.name, f.text);
       // taken now: a report that arrives while the files are on their way is not part of them
       const held = files.map((f) => [f, book.reported.get(f.name)] as const);
       return book.write([...book.unsaved].map(([name, text]) => ({ name, text }))).then(() => {

@@ -423,3 +423,16 @@ test('refuses a sheet or project file of another project, either way, also under
   // its own sheet, edited, and a new one are still written
   assert.equal(await post('chip', [{ name: 'power.kicad_sch', text: '(kicad_sch (uuid "c1") (text "x"))\n', base: texts.chip['power.kicad_sch'] }, { name: 'new.kicad_sch', text: leaf('c9'), base: null }]), 200);
 });
+
+// The Verilog's drawn sheets are written by the generator itself; the window's copy of them is then old.
+test('a Save after the digital sheets were drawn again still writes the other sheets, and not the drawn ones', async () => {
+  const posted = [];
+  const disk = projects(async (project, files) => (posted.push(...files.map((f) => f.name)), {}), () => {}, writer);
+  disk.read('chip', [{ name: 'top.kicad_sch', text: 'old top' }, { name: 'digital.kicad_sch', text: 'old drawn' }]);
+  disk.note('chip', 'digital.kicad_sch', 'edited before the redraw');
+  disk.redrawn('chip', ['digital.kicad_sch']);
+  disk.note('chip', 'digital.kicad_sch', 'reported after the redraw');
+  await disk.save('chip', [{ name: 'top.kicad_sch', text: 'top with a new pin' }, { name: 'digital.kicad_sch', text: 'the old copy' }]);
+  assert.deepEqual(posted, ['top.kicad_sch']);
+  assert.equal(disk.book('chip').unsaved.size, 0);
+});
