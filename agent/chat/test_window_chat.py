@@ -10,6 +10,7 @@ ROCKET_CHROME names a Chromium to use; ROCKET_CHAT_PNG saves a picture of the wi
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -24,6 +25,7 @@ import time
 import unittest
 import urllib.request
 from pathlib import Path
+from typing import Any, Callable
 
 import klayout.db as db
 from playwright.sync_api import sync_playwright
@@ -35,7 +37,7 @@ REAL = os.environ.get("ROCKET_REAL_CHAT") == "1"
 
 # What the model did, replayed: check, look where the finding is, delete what is there, check again.
 RECORDED = """
-import json, sys, time, urllib.request
+import base64, json, sys, time, urllib.request
 if "--version" in sys.argv:
     print("recorded"); raise SystemExit
 servers = json.loads(sys.argv[sys.argv.index("--mcp-config") + 1])["mcpServers"]
@@ -61,7 +63,16 @@ def chip(tool, **arguments):
 
 message = sys.stdin.read()
 say({"type": "system", "subtype": "init", "session_id": "recorded", "model": "recorded"})
-if "slow reply" in message:
+if "draw on the chip" in message:
+    if "switch first" in message:
+        time.sleep(20)  # the person opens another project meanwhile
+    out = {"offered": "chip" in servers}
+    if "chip" in servers:
+        done = call("chip", "add_box", layer="met1", x1=0, y1=0, x2=1, y2=1)
+        out["draw"] = [bool(done.get("isError")), done["content"][0]["text"][:400]]
+    out["checks"] = call("rocket", "read_checks")["content"][0]["text"]
+    text("OUT " + base64.b64encode(json.dumps(out).encode()).decode() + " END")
+elif "slow reply" in message:
     text("First half. ")
     time.sleep(45)
     text("Second half, the end.")
@@ -202,6 +213,58 @@ class FromHomeTest(Window):
                 break
         self.assertEqual(self.drc(), "FAIL")
         self.assertEqual(self.gds.read_bytes(), saved)
+
+
+class OpenProjectOnlyTest(Window):
+    """The assistant edits only the project that is open."""
+
+    seeded = False
+
+    def turn(self, words: str, meanwhile: Callable[[], None] = lambda: None) -> dict[str, Any]:
+        with self.page.expect_response(lambda r: r.url.endswith("/agent/chat"), timeout=90000) as reply:
+            self.send(words)
+        meanwhile()
+        reply.value.finished()
+        self.page.wait_for_timeout(1500)
+        said = self.page.locator(".ze-ai-list").inner_text()
+        return json.loads(base64.b64decode(said.rsplit("OUT ", 1)[1].split(" END", 1)[0]))
+
+    def info(self) -> dict[str, Any]:
+        with urllib.request.urlopen(f"http://127.0.0.1:{PORTS['ROCKET_VIEW_PORT']}/api/info", timeout=10) as r:
+            return json.load(r)
+
+    def open_board(self) -> None:
+        page = self.page
+        page.get_by_text("File", exact=True).filter(visible=True).first.click()
+        page.get_by_text("Open Recent").first.hover()
+        page.wait_for_timeout(800)
+        page.get_by_text("example-board").last.click()
+        page.wait_for_timeout(3000)
+
+    def test_only_the_open_project(self) -> None:
+        self.home()
+        self.page.locator(PANE).wait_for()
+        chip = self.info()["project"]
+        # another project opens in the middle of a turn: the chip's tools stop
+        out = self.turn("switch first, then draw on the chip", self.open_board)
+        self.assertTrue(out["offered"])
+        self.assertTrue(out["draw"][0], out)
+        self.assertIn(chip, out["draw"][1])
+        self.assertNotIn("IC layout DRC", out["checks"])
+        self.assertEqual(self.info()["unsaved"], [])
+        # another project is on screen at the start: no chip tools, no chip DRC
+        out = self.turn("draw on the chip")
+        self.assertFalse(out["offered"], out)
+        self.assertNotIn("IC layout DRC", out["checks"])
+        self.assertEqual(self.info()["unsaved"], [])
+        # the chip project on screen: both are there
+        self.page.goto(self.url)
+        self.home()
+        out = self.turn("draw on the chip")
+        self.assertTrue(out["offered"], out)
+        self.assertFalse(out["draw"][0], out)
+        self.assertIn("IC layout DRC", out["checks"])
+        self.assertNotEqual(self.info()["unsaved"], [])
 
 
 class OnePaneTest(Window):

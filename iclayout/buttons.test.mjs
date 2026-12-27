@@ -27,3 +27,8 @@ test('nothing on the page is for boards', () => {
   const board = /track|via(?!ew)|footprint|zone|ratsnest|route|tune|drill|3d|gerber|updatePcb[^F]|boardSetup|diffPair|netInspector/i;
   assert.deepEqual([...toolbars, ...menus].filter((id) => board.test(id)), []);
 });
+
+test('LVS and the close guard see the unsaved layout, not the hidden board', () => {
+  assert.match(frame, /<LvsDialog[\s\S]{0,600}?unsaved=\{klState\?\.dirty \?\? false\}/);
+  assert.match(frame, /reportUnsaved\(\s*'layout'/);
+});

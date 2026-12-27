@@ -164,7 +164,7 @@ import { KiStatusBar } from '@ziroeda/common/widgets/kistatusbar.js';
 import { buttonTooltipFor, tooltipFor } from '@ziroeda/common/widgets/tooltip.js';
 import { ProjectTreePane, mgrUrl } from './project_tree_pane.js';
 import { type MgrAction, MGR_TOOLS, TILES, tileIcon } from './launcher_tiles.js';
-import { projectType } from '@rocket/klayout/chip/chip.js';
+import { chip, projectType, showProject } from '@rocket/klayout/chip/chip.js';
 import { FEATURES } from '@rocket/designer/src/rocket/features.js';
 import { learnEnabled, setLearn, useLearn } from '../learn/learn_flag.js';
 import { WelcomeBanner } from './WelcomeBanner.js';
@@ -431,7 +431,9 @@ export function HomePage({
   useEffect(() => {
     if (!projectKey) return;
     void preloadBundle('symbols');
-    void preloadBundle('footprints');
+    // the open project's type, for what asks outside the editors (a chip has no footprints)
+    showProject(projectKey.split('/').pop()?.replace(/\.kicad_pro$/i, ''));
+    if (!chip.on) void preloadBundle('footprints');
   }, [projectKey]);
   /**
    * Whether what is open came from the demo library.

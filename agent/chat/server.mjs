@@ -16,8 +16,8 @@ const toolList = (tools) =>
     .filter((t) => /^[a-z_0-9]{1,64}$/.test(t?.name) && typeof t.description === 'string' && t.inputSchema?.type === 'object')
     .map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
 
-const system = (project, chip) => `You are the assistant of RocketEDA, an app to design chips and circuit boards, docked at the side of its window. The open project is ${project ? `"${project}"` : 'none'}. The person may be new to electronics: answer briefly, in plain words.
-Your tools act on what is open in their window. window_state says which project and editor are up, open_editor switches, read_checks reads the checks.${chip ? ' For the chip layout, first open_editor ic_layout so the person sees your work, then use the chip tools (drc, look, delete, ...).' : ''}
+const system = (project, chip, chipName) => `You are the assistant of RocketEDA, an app to design chips and circuit boards, docked at the side of its window. The open project is ${project ? `"${project}"` : 'none'}. The person may be new to electronics: answer briefly, in plain words.
+Your tools act on what is open in their window. window_state says which project and editor are up, open_editor switches, read_checks reads the checks.${chip ? ' For the chip layout, first open_editor ic_layout so the person sees your work, then use the chip tools (drc, look, delete, ...).' : chipName ? ` You edit only the open project: the chip layout tools belong to "${chipName}" and are here only while it is open. If asked to change it, ask the person to open "${chipName}" first.` : ''}
 Change things only when asked, then say what you changed. Every edit is visible and the person can undo it. Never invent component values, pin numbers or datasheet facts: if you do not know, say so. You cannot save files; the person saves with Ctrl+S.`;
 
 const found = () => {
@@ -68,6 +68,52 @@ export function chatVitePlugin({ port, hosts }) {
 
   const view = Number(process.env.ROCKET_VIEW_PORT) || 0; // the layout server, on the person's shared session
 
+  // Only the open project is edited: the layout server draws one, and its tools work only while the
+  // page says that one is on screen. Asked again at every call, so a switch in mid-turn counts.
+  async function served() {
+    try {
+      const got = await fetch(`http://127.0.0.1:${view}/api/info`, { signal: AbortSignal.timeout(2000) });
+      return (await got.json()).project;
+    } catch {
+      return null;
+    }
+  }
+
+  async function ask_page(turn, event) {
+    const id = randomUUID();
+    const answer = new Promise((resolve) => waiting.set(id, resolve));
+    turn.calls.add(id);
+    turn.send({ ...event, id });
+    const out = await answer;
+    turn.calls.delete(id);
+    return out;
+  }
+
+  const onScreen = async (turn) => String((await ask_page(turn, { type: 'whereami' })).text ?? '');
+
+  // The layout server's MCP, passed on. Listing is free; a call needs its project on screen.
+  async function chipMcp(req, res, key) {
+    const turn = turns.get(key);
+    if (!turn || req.headers.origin) return json(res, 404);
+    if (req.method !== 'POST') return json(res, 405);
+    const message = await body(req);
+    if (message.method === 'tools/call') {
+      const [name, open] = [await served(), await onScreen(turn)];
+      if (name !== open) {
+        const text = `Nothing done: the open project is "${open}", and these tools edit only the chip project "${name}". Ask the person to open "${name}" first.`;
+        return json(res, 200, { jsonrpc: '2.0', id: message.id, result: { content: [{ type: 'text', text }], isError: true } });
+      }
+    }
+    if (message.id === undefined) return json(res, 202);
+    const passed = await fetch(`http://127.0.0.1:${view}/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+      body: JSON.stringify(message),
+      signal: AbortSignal.timeout(200_000),
+    });
+    return json(res, passed.status, await passed.json());
+  }
+
   async function drc() {
     try {
       const response = await fetch(`http://127.0.0.1:${view}/mcp`, {
@@ -103,7 +149,10 @@ export function chatVitePlugin({ port, hosts }) {
       const out = await answer;
       turn.calls.delete(call);
       let said = String(out.text ?? '');
-      if (params.name === 'read_checks' && view) said += `\n${await drc()}`;
+      if (params.name === 'read_checks' && view) {
+        const name = await served();
+        if (name && name === (await onScreen(turn))) said += `\n${await drc()}`;
+      }
       const content = [{ type: 'text', text: said }];
       if (out.imagePng) content.push({ type: 'image', data: out.imagePng, mimeType: 'image/png' });
       return reply({ content, isError: !!out.isError });
@@ -124,13 +173,15 @@ export function chatVitePlugin({ port, hosts }) {
 
     const project = String(ask.project ?? '').replace(/[^\w .()-]/g, '').slice(0, 80);
     const mcpServers = { rocket: { type: 'http', url: `http://127.0.0.1:${port}/agent/mcp/${key}` } };
-    if (view) mcpServers.chip = { type: 'http', url: `http://127.0.0.1:${view}/mcp` };
+    const chipName = view ? await served() : null;
+    const chipOpen = !!chipName && chipName === String(ask.project ?? '');
+    if (chipOpen) mcpServers.chip = { type: 'http', url: `http://127.0.0.1:${port}/agent/chip/${key}` };
 
     const args = [
       '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
       '--mcp-config', JSON.stringify({ mcpServers }),
       '--strict-mcp-config', '--setting-sources', '', '--tools', '', '--allowedTools', 'mcp__rocket,mcp__chip',
-      '--permission-mode', 'dontAsk', '--system-prompt', system(project, !!view),
+      '--permission-mode', 'dontAsk', '--system-prompt', system(project, chipOpen, chipName),
     ];
     const model = ask.model || process.env.ROCKET_CHAT_MODEL;
     if (model && /^[\w.[\]-]+$/.test(model)) args.push('--model', model);
@@ -238,7 +289,8 @@ export function chatVitePlugin({ port, hosts }) {
     configureServer(server) {
       server.middlewares.use('/agent', (req, res) => {
         const key = /^\/mcp\/([\w-]+)$/.exec(req.url)?.[1];
-        (key ? mcp(req, res, key) : page(req, res)).catch((error) => {
+        const chip = /^\/chip\/([\w-]+)$/.exec(req.url)?.[1];
+        (key ? mcp(req, res, key) : chip ? chipMcp(req, res, chip) : page(req, res)).catch((error) => {
           if (!res.headersSent) json(res, 400, { error: error.message });
           else res.end();
         });

@@ -185,6 +185,16 @@ class ViewportTest(unittest.IsolatedAsyncioTestCase):
                 met1_id = view.layers()["met1"]["id"]
                 before_hide = view.frame
 
+                self.assertTrue(view.layers()["met1"]["img"])  # the swatch with its fill pattern
+                self.assertFalse(view.state["labelsShown"])  # the whole chip: no room for labels
+                left, bottom, right, top = view.state["box"]
+                await view.command("goto", box=[left, bottom, left + 20, bottom + 12])
+                self.assertTrue(view.state["labelsShown"])
+                await view.command("labels", value=False)
+                self.assertFalse(view.state["labelsShown"])
+                await view.command("labels", value=True)
+                await view.command("zoom-f")
+                before_hide = view.frame
                 await view.command("layer-v", id=met1_id, value=False)
                 self.assertFalse(view.layers()["met1"]["v"])
                 self.assertNotEqual(view.frame, before_hide)

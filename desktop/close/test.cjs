@@ -20,7 +20,7 @@ async function fakeLayout() {
       if ((frame[0] & 0x0f) !== 1) return socket.end(); // a close frame
       const mask = frame.subarray(2, 6);
       const text = Buffer.from(frame.subarray(6, 6 + (frame[1] & 0x7f)).map((byte, i) => byte ^ mask[i % 4])).toString();
-      assert.deepEqual(JSON.parse(text), { type: "cmd", name: "save" });
+      assert.deepEqual(JSON.parse(text), { msg: "save" });
       layout.saves++;
       if (!layout.refuses) layout.unsaved = [];
     });

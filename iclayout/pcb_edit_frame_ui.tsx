@@ -98,6 +98,7 @@ import { Infobar } from '@ziroeda/common/widgets/wx_infobar.js';
 import { useHotkeyCyclePopup } from '@ziroeda/common/dialogs/hotkey_cycle_popup_ui.js';
 import type { WX_INFOBAR, WX_INFOBAR_HYPERLINK } from '@ziroeda/common/eda_base_frame.js';
 import { buildIcMenus } from './menubar_ic.js';
+import { standardHelpMenu } from '@ziroeda/common/eda_base_frame_help_menu.js';
 import { enabledLayerNames, netNamesByCode, usePcbItemDialogs } from '@ziroeda/pcbnew/pcb_base_edit_frame_ui.js';
 import { itemHasEditableCorners } from '@ziroeda/pcbnew/tools/edit_tool.js';
 
@@ -1544,7 +1545,7 @@ export function PcbEditor({
     () =>
       reportUnsaved(
         'layout',
-        () => (klDirty.current ? [chip.gds] : []),
+        () => (klDirty.current ? [chip.gds || 'IC layout'] : []),
         async () => {
           if (!klDirty.current) return;
           klApi.current?.command('save');
@@ -2569,6 +2570,17 @@ export function PcbEditor({
       highlightChanged: () => refreshInspectionMirrorRef.current(),
       showBoardStatisticsDialog: () => setStatsOpen(true),
     });
+    // A line clicked in the DRC dialog asks the frame to focus its marker: KLayout draws here, so zoom it there.
+    const frame = frameRef.current;
+    const focus = frame.FocusOnItem.bind(frame) as (...args: unknown[]) => void;
+    frame.FocusOnItem = ((...args: unknown[]) => {
+      const item = args[0] as { GetMarkerType?: unknown; GetPosition(): { x: number; y: number } } | null;
+      if (chip.on && item?.GetMarkerType) {
+        const { x, y } = item.GetPosition(); // the editor's y runs down, the layout's up
+        if (x || y) window.dispatchEvent(new CustomEvent('rocket:zoom', { detail: [x, -y, x, -y] }));
+      }
+      focus(...args);
+    }) as typeof frame.FocusOnItem;
     // `PCB_EDIT_FRAME::PCB_EDIT_FRAME`: `SetBoard( new BOARD() )` (:250) --
     // the frame never has no board, and the empty one's drawing sheet is on
     // the VIEW from the first frame, fitted by the constructor's
@@ -6443,6 +6455,7 @@ export function PcbEditor({
   // A toolbar or menu id: the frame's own, a view switch, or one of KLayout's commands.
   function onIc(id: string): void {
     if (id === 'lvs') return setLvsOpen(true);
+    if (id === 'preferences') return setPrefsOpen(true);
     if (id === 'runDRC' || id === 'showEeschema' || id === 'close') return onTopAction(id);
     if (id === 'filled' || id === 'labels' || id === 'cellContents' || id === 'panels') {
       const on = !icShow[id];
@@ -7022,7 +7035,10 @@ export function PcbEditor({
         return `${picked.length} selected  ${((Math.max(...xs) - Math.min(...xs)) / 1000).toFixed(3)} x ${((Math.max(...ys) - Math.min(...ys)) / 1000).toFixed(3)} um`;
       })()
     : '';
-  const menus: Menu[] = buildIcMenus(onIc);
+  const menus: Menu[] = buildIcMenus(
+    onIc,
+    standardHelpMenu({ showHotkeys: showHotkeyList, showAbout: () => setAboutOpen(true) }),
+  );
 
   menusRef.current = menus;
 

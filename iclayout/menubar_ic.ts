@@ -3,7 +3,7 @@
 import type { Menu } from '@ziroeda/wx/menu.js';
 import { _ } from '@ziroeda/wx/translation.js';
 
-export function buildIcMenus(action: (id: string) => void): Menu[] {
+export function buildIcMenus(action: (id: string) => void, help: Menu): Menu[] {
   const row = (label: string, id: string, shortcut?: string) => ({
     label: _(label),
     action: () => action(id),
@@ -25,5 +25,7 @@ export function buildIcMenus(action: (id: string) => void): Menu[] {
       items: [row('Box', 'box'), row('Wire', 'wire'), row('Polygon', 'polygon'), row('Label', 'label'), row('Place cell', 'placeCell'), sep, row('Ruler', 'ruler')],
     },
     { label: _('Verify'), items: [row('DRC', 'runDRC'), row('LVS', 'lvs')] },
+    { label: _('Preferences'), items: [row('Preferences...', 'preferences')] },
+    help,
   ];
 }

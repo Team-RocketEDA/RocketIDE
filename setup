@@ -3,6 +3,11 @@
 set -euo pipefail
 repo="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 cd "$repo"
+node_major="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
+if [ "$node_major" -lt 20 ]; then
+    echo "setup: needs Node 20 or newer (tested with Node 24); found: $(node -v 2>/dev/null || echo none)" >&2
+    exit 1
+fi
 if ! cmp -s pnpm-lock.yaml node_modules/.rocket-lock; then
     pnpm install --frozen-lockfile --ignore-scripts >/dev/null
     cp pnpm-lock.yaml node_modules/.rocket-lock
