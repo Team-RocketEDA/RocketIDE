@@ -19,7 +19,7 @@ os.environ.setdefault("ROCKETEDA_HOME", str(ROOT / ".stores" / "rocketeda"))
 # KLayout's Python module, which rocket-engine does not install: the layout editor's copy, last on the path
 # so that the engine's own packages come first
 _VERSION = f"python{sys.version_info.major}.{sys.version_info.minor}"
-_LAYOUT = Path(__file__).resolve().parents[4] / "demo" / "layout" / ".venv" / "lib" / _VERSION / "site-packages"
+_LAYOUT = Path(__file__).resolve().parents[2] / "klayout" / "server" / ".venv" / "lib" / _VERSION / "site-packages"
 sys.path.append(os.environ.get("ROCKET_KLAYOUT_SITE") or str(_LAYOUT))
 
 from rocket_engine.composition import Engine  # noqa: E402

@@ -43,8 +43,9 @@ const want = (ok, missing) => {
   if (!ok) throw new Error(missing);
 };
 const bodyText = (page) => page.evaluate(() => document.body.innerText);
+const seen = (found) => found.filter({ visible: true }).first();
 const tool = async (page, name) => {
-  await page.getByText(name, { exact: true }).first().click();
+  await seen(page.getByText(name, { exact: true })).click(); // hidden windows keep their menus
   await wait(page, 5000);
 };
 const openSchematic = (page) => tool(page, 'Schematic Editor');
@@ -80,9 +81,9 @@ const PARTS = [
     await shot('layout');
     want((await page.locator('iframe').count()) === 0, "the layout is our own web page in a frame, not KiCad's shell");
     await tool(page, 'Inspect');
-    await page.getByText(/Design Rules Checker/).first().click();
+    await seen(page.getByText(/Design Rules Checker/)).click();
     await wait(page, 1500);
-    await page.getByRole('button', { name: /Run DRC/ }).first().click();
+    await seen(page.getByRole('button', { name: /Run DRC/ })).click();
     await page.waitForFunction(() => /Engine DRC: (PASS|FAIL|ERROR)/.test(document.body.innerText), null, { timeout: 40000 });
     await shot('drc');
     want((await bodyText(page)).includes('Engine DRC: PASS'), 'the untouched demo layout does not pass the engine DRC');
@@ -97,7 +98,7 @@ const PARTS = [
     await openSchematic(page);
     want((await page.locator('[data-tool-id="placePlot"]').count()) > 0, 'no Place Plot button (pcb-icm-2)');
     await tool(page, 'Inspect');
-    await page.getByText(/^Simulator/).first().click();
+    await seen(page.getByText(/^Simulator/)).click();
     await wait(page, 5000);
     await shot('simulator');
     const run = button(page, 'Run Simulation');
