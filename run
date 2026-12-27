@@ -11,10 +11,11 @@ export ROCKET_LAYOUT_PORT="${ROCKET_LAYOUT_PORT:-8271}" # not the demo's 8170
 project="${ROCKET_PROJECT:-$repo/work/chip}"
 
 export ROCKET_SIMS_PORT="${ROCKET_SIMS_PORT:-8272}"
+view="${ROCKET_VIEW_PORT:-8273}" # KLayout's drawing area of the IC layout
 # Never a server this start did not make: the window, and so Approve, must show these files.
 ports_free() {
     local wanted number what variable
-    for wanted in "$port:the app:ROCKET_PORT" "$ROCKET_LAYOUT_PORT:the layout editor:ROCKET_LAYOUT_PORT" "$ROCKET_SIMS_PORT:the simulations:ROCKET_SIMS_PORT"; do
+    for wanted in "$port:the app:ROCKET_PORT" "$ROCKET_LAYOUT_PORT:the layout editor:ROCKET_LAYOUT_PORT" "$ROCKET_SIMS_PORT:the simulations:ROCKET_SIMS_PORT" "$view:the layout view:ROCKET_VIEW_PORT"; do
         IFS=: read -r number what variable <<<"$wanted"
         if (exec 3<>"/dev/tcp/127.0.0.1/$number") 2>/dev/null; then
             echo "run: port $number ($what) is already in use: another start of the app, or a server one left behind. Close it, or set $variable to a free port." >&2
@@ -75,6 +76,8 @@ up() { curl -s -o /dev/null -m 2 "http://127.0.0.1:$1/"; }
 uv sync --quiet --frozen --project "$repo/klayout/server"
 (cd "$repo/klayout/server" && exec .venv/bin/python server.py --port "$ROCKET_LAYOUT_PORT") >"${TMPDIR:-/tmp}/rocket-layout.log" 2>&1 &
 pids+=($!)
+(cd "$repo/klayout/server" && exec .venv/bin/python viewport.py --root "$project" --port "$view" --page "$port") >"${TMPDIR:-/tmp}/rocket-view.log" 2>&1 &
+pids+=($!)
 # the simulations, for the plots and Run; without the toolchain the plots say it is not running
 toolchain="${PCB_TOOLCHAIN:-$repo/.toolchain}"
 if [ -f "$toolchain/env.sh" ]; then
@@ -91,8 +94,8 @@ done
 up "$port" || { echo "did not start; see ${TMPDIR:-/tmp}/rocket-ziro.log" >&2; exit 1; }
 
 if [ "${1:-}" = "--web" ]; then
-    echo "open http://127.0.0.1:$port/#codetoken=$ROCKETEDA_TOKEN ; Ctrl+C here stops it"
+    echo "open http://127.0.0.1:$port/?klayout=$view#codetoken=$ROCKETEDA_TOKEN ; Ctrl+C here stops it"
     wait
 else
-    ROCKET_URL="http://127.0.0.1:$port/#codetoken=$ROCKETEDA_TOKEN" "$repo/node_modules/electron/dist/electron" "$repo/desktop" ${ROCKETEDA_ELECTRON_ARGS:-}
+    ROCKET_URL="http://127.0.0.1:$port/?klayout=$view#codetoken=$ROCKETEDA_TOKEN" "$repo/node_modules/electron/dist/electron" "$repo/desktop" ${ROCKETEDA_ELECTRON_ARGS:-}
 fi
