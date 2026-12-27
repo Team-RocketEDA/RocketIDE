@@ -17,12 +17,13 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
+import hashlib
 import json
 import os
 import sys
 import tempfile
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -53,7 +54,8 @@ EVERY_LEVEL = 99
 LYP = Path(os.environ.get("ROCKET_LYP", Path.home() / ".local/share/pdk/sky130A/libs.tech/klayout/tech/sky130A.lyp"))
 DEFAULT_PORT = 8274
 ENGINE_BRIDGE = Path(__file__).resolve().parents[2] / "engine/bridge/engine.py"
-CANVAS = "#001023"  # KiCad's board canvas, so the drawing area looks like the shell's
+CANVAS = "#08080a"  # near black, as layout tools draw
+LABEL_PX_PER_UM = 12  # further out than this, labels only overlap each other
 MOUSE = {
     "mouse_pressed": ("press", "send_mouse_press_event"),
     "mouse_released": ("release", "send_mouse_release_event"),
@@ -65,11 +67,22 @@ QUIET = ("mouse_move", "mouse_enter", "mouse_leave")  # change nothing to report
 PAN_BUTTONS = 2 | 4  # right and middle drags go straight to KLayout
 
 
+def engine_root(env: Mapping[str, str]) -> Path:
+    """rocket-engine's folder: ROCKET_ENGINE, else the one in this repository, as the app's bridge has it."""
+    return Path(env.get("ROCKET_ENGINE") or ENGINE_BRIDGE.parents[1])
+
+
+def stamp(path: Path) -> tuple[Path, str]:
+    """The file and what is in it: a new time on the same bytes is no change."""
+    return (path, hashlib.sha256(path.read_bytes()).hexdigest())
+
+
 class ChipSession(demo.Session):
     """The demo's session with every KLayout tool and no checks of its own."""
 
     def load(self) -> None:
         self.filled, self.grid_um, self.label = True, demo.GRID_UM, "label"
+        self.labels = True
         self.place, self.parents = "", []
         self.patterns: dict[int, int] = {}  # node id -> the fill pattern it has when filled
         super().load()
@@ -220,6 +233,14 @@ class ChipSession(demo.Session):
 
     # ------------------------------------------------------------------- look
 
+    def fit_labels(self) -> bool:
+        """Show labels when they are wanted and there is room for them."""
+        room = self.view.viewport_width() / self.view.box().width() >= LABEL_PX_PER_UM
+        shown = self.labels and room
+        if (self.view.get_config("text-visible") == "true") != shown:
+            self.view.set_config("text-visible", "true" if shown else "false")
+        return shown
+
     def set_value(self, name: str, value: object) -> None:
         if name == "width":
             width = float(value)  # type: ignore[arg-type]
@@ -242,7 +263,8 @@ class ChipSession(demo.Session):
             self.filled = bool(value)
             self._style_layers()
         elif name == "labels":
-            self.view.set_config("text-visible", "true" if value else "false")
+            self.labels = bool(value)
+            self.fit_labels()
         elif name == "labelText":
             self.label = str(value)
         elif name == "cellName":
@@ -319,7 +341,7 @@ class Project:
     def __init__(self, root: Path) -> None:
         self.root = root.resolve()
         self.session: ChipSession | None = None
-        self.read: tuple[Path, int] | None = None  # the open file and when it was written
+        self.read: tuple[Path, str] | None = None  # the open file as it was read or written
         self.size: tuple[int, int] | None = None
         self.marks: list[list[float]] = []
         self.editors: set[Editor] = set()
@@ -350,16 +372,33 @@ class Project:
             raise demo.EditError(f"no such file: {name}")
         return path
 
-    def open(self, name: object) -> None:
+    def open(self, name: object) -> str | None:
+        """Show this file. Returns a warning when unsaved edits are kept instead of reading it."""
         path = self.gds(name, must_exist=True)
         # The same file again keeps the unsaved edits and the history, unless it changed on disk.
-        stamp = (path, path.stat().st_mtime_ns)
-        if self.session is None or stamp != self.read:
+        found = stamp(path)
+        warning = None
+        if self.session is None or (found != self.read and not self.session.dirty):
             chip = chips.Chip("edit", path.stem, path.name, "", editable=True)
             self.session = ChipSession(chip, path)
             self.marks = []
-            self.read = stamp
+            self.read = found
+        elif found != self.read:
+            warning = (f"{path.name} changed on disk. Your unsaved edits are kept and the new file is not shown: "
+                       "undo them and Refresh to see it.")
         self.fit()
+        return warning
+
+    def save(self, name: object = None) -> Path:
+        assert self.session
+        target = self.gds(name, must_exist=False) if name else self.session.path
+        if self.read and target == self.read[0] and target.is_file() and stamp(target) != self.read:
+            raise demo.EditError(f"{target.name} changed on disk since it was read, so nothing was written. "
+                                 "Save under another name, or undo your edits and Refresh.")
+        self.session.path = target
+        saved = self.session.save()
+        self.read = stamp(saved)
+        return saved
 
     def fit(self) -> None:
         if self.session and self.size:
@@ -409,7 +448,8 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
             "widthUm": float(view.get_config("edit-path-width")),
             "gridUm": session.grid_um,
             "depth": view.max_hier_levels,
-            "layers": [{k: v for k, v in layer.items() if k != "img"} for layer in self.layer_dump()],
+            "labelsShown": session.fit_labels(),
+            "layers": self.layer_dump(),  # with each layer's swatch ("img")
             "selection": session.selection(),
             "markers": self.project.marks,
             "ack": self.ack,
@@ -435,10 +475,12 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
         msg = js["msg"]
         project, session = self.project, self.project.session
         if msg == "open":
-            project.open(js["file"])
+            warning = project.open(js["file"])
             self.marker_group.clear()
             for editor in list(project.editors):
                 await editor.show()
+            if warning:
+                await self.tell(websocket, {"msg": "error", "details": warning})
             return
         if msg == "resize":
             project.size = (max(200, min(3840, int(js["width"]))), max(150, min(2160, int(js["height"]))))
@@ -472,10 +514,7 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
         elif msg in ("goCell", "up"):
             session.go(str(js["value"]) if msg == "goCell" else None)
         elif msg == "save":
-            if js.get("file"):
-                session.path = project.gds(js["file"], must_exist=False)
-            saved = session.save()
-            project.read = (saved, saved.stat().st_mtime_ns)
+            saved = project.save(js.get("file"))
             await self.toast(f"Saved {saved.name}")
         elif msg == "goto":
             left, bottom, right, top = (float(v) for v in js["box"])
@@ -492,6 +531,7 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
                 raise demo.EditError("save or undo your changes first")
             if msg == "reload":
                 session.load()
+                project.read = stamp(session.path)
                 project.fit()
                 await self.show()
             else:
@@ -612,17 +652,18 @@ class AgentSide:
 
     async def drc(self) -> dict[str, object]:
         """rocket-engine's DRC of the drawing as it is now, saved or not."""
-        root = os.environ.get("ROCKET_ENGINE")
-        python = Path(root or "") / ".venv/bin/python"
-        if not root or not python.is_file():
-            return {"verdict": "ERROR", "findings": [], "log": "rocket-engine is not here: set ROCKET_ENGINE"}
+        root = engine_root(os.environ)
+        python = root / ".venv/bin/python"
+        if not python.is_file():
+            return {"verdict": "ERROR", "findings": [], "log": f"rocket-engine is not set up in {root}"}
         session = self.edit
         env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
         with tempfile.TemporaryDirectory(prefix="rocket-drc-") as folder:
             target = Path(folder) / session.path.name  # a copy: the person's file stays as they saved it
             session.layout.write(str(target))
             run = await asyncio.create_subprocess_exec(
-                str(python), str(ENGINE_BRIDGE), env=env | {"PYTHONDONTWRITEBYTECODE": "1"},
+                str(python), str(ENGINE_BRIDGE),
+                env=env | {"ROCKET_ENGINE": str(root), "PYTHONDONTWRITEBYTECODE": "1"},
                 stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
             )
             request = {"id": 1, "op": "drc", "target": str(target), "options": {}}

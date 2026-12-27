@@ -10,6 +10,7 @@ export interface ViewportLayer {
   visible: boolean;
   colour: string;
   active: boolean;
+  swatch: string; // a picture of the colour and fill pattern, as a data: address
 }
 export interface ViewportCell {
   name: string;
@@ -102,6 +103,7 @@ interface WireLayer {
   s: string; // "68/20@1"
   v: boolean;
   c: number;
+  img: string;
 }
 type Wire = Omit<ViewportState, 'layers' | 'cells'> & { msg: string; ack: number; layers: WireLayer[] };
 
@@ -263,6 +265,7 @@ export default function KLayoutViewport(props: Props) {
                 visible: layer.v,
                 colour: `#${(layer.c & 0xffffff).toString(16).padStart(6, '0')}`,
                 active: layer.name === wire.layer,
+                swatch: `data:image/png;base64,${layer.img}`,
               };
             }),
         };
@@ -388,11 +391,11 @@ export default function KLayoutViewport(props: Props) {
       ref={host}
       tabIndex={0}
       data-testid="klayout-viewport"
-      style={{ position: 'absolute', inset: 0, zIndex: 5, outline: 'none', background: '#001023' }}
+      style={{ position: 'absolute', inset: 0, zIndex: 5, outline: 'none', background: '#08080a' }}
     >
       <canvas ref={canvas} style={{ width: '100%', height: '100%', display: 'block', cursor: 'crosshair' }} />
       {problem && (
-        <div role="alert" style={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', padding: 24, textAlign: 'center', background: '#001023', color: '#e8e8e8' }}>
+        <div role="alert" style={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', padding: 24, textAlign: 'center', background: '#08080a', color: '#e8e8e8' }}>
           {problem}
         </div>
       )}

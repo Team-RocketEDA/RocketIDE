@@ -28,6 +28,7 @@
  * assignment list and ERC's footprint tests stop waiting mid-work.
  */
 
+import { chip } from '@rocket/klayout/chip/chip.js';
 import type { Schematic } from '@ziroeda/eeschema';
 import { preloadBundle, preloadLibraries, workQueueAdapter } from '../../libraryPreload.js';
 import { PgmOrNull } from '@ziroeda/common/pgm_base.js';
@@ -91,8 +92,9 @@ export function preloadSchematicLibraries(docs: Iterable<Schematic>): void {
         // it, and nothing else uses the pool once the preload has drained.
         .finally(terminatePreloadPool),
     );
-    void preloadBundle('footprints').then(() =>
-      preloadLibraries('footprints', workQueueAdapter(footprints)),
-    );
+    if (!chip.on)
+      void preloadBundle('footprints').then(() =>
+        preloadLibraries('footprints', workQueueAdapter(footprints)),
+      );
   }, 0);
 }

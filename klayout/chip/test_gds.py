@@ -5,6 +5,8 @@ from __future__ import annotations
 import collections
 import os
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -60,6 +62,23 @@ class Layout(unittest.TestCase):
     def test_saving_unchanged_changes_nothing(self) -> None:
         gds.apply(self.gds, self.pcb, self.pcb)
         self.assertEqual(self.difference(), ([], []))
+
+    def test_a_sheet_save_after_the_layout_editor_saved_is_not_refused(self) -> None:
+        board = self.gds.with_suffix(".kicad_pcb")
+        def run(action: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                [sys.executable, "-B", gds.__file__, action, str(self.gds), str(board)], capture_output=True, text=True)
+        self.assertEqual(run("open").returncode, 0)
+        layout = db.Layout()  # KLayout saves the GDS itself
+        layout.read(str(self.gds))
+        layout.top_cell().shapes(layout.layer(68, 20)).insert(db.Box(0, 0, 1000, 1000))
+        layout.write(str(self.gds))
+        written = self.gds.read_bytes()
+        answer = run("save")  # the project's save of a schematic sheet: the board did not change
+        self.assertEqual(answer.returncode, 0, answer.stderr)
+        self.assertEqual(self.gds.read_bytes(), written)
+        board.write_text(board.read_text().replace("(gr_poly", "(gr_poly ", 1))  # a changed board still may not
+        self.assertEqual(run("save").returncode, 2)
 
     def test_move_one_shape(self) -> None:
         line = next(l for l in self.pcb.splitlines() if l.startswith("(gr_poly") and '"In1.Cu"' in l)

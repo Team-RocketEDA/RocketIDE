@@ -95,6 +95,35 @@ class Viewport:
 
 
 class ViewportTest(unittest.IsolatedAsyncioTestCase):
+    def test_an_outside_change_loses_neither_side(self) -> None:
+        import viewport
+
+        root = Path(tempfile.mkdtemp(prefix="s1-outside-"))
+        self.addCleanup(shutil.rmtree, root, True)
+        shutil.copyfile(GDS, root / "chip.gds")
+        project = viewport.Project(root)
+        self.assertIsNone(project.open("chip.gds"))
+        project.session.add_box("met1", 0, 0, 1, 1, "you")
+        layout = db.Layout()
+        layout.read(str(root / "chip.gds"))
+        layout.create_cell("made_outside")
+        layout.write(str(root / "chip.gds"))
+        written = (root / "chip.gds").read_bytes()
+        warning = project.open("chip.gds")  # a page opens again at every reconnect
+        self.assertIn("changed on disk", warning or "")
+        self.assertTrue(project.session.dirty)
+        with self.assertRaisesRegex(viewport.demo.EditError, "changed on disk"):
+            project.save()
+        self.assertEqual((root / "chip.gds").read_bytes(), written)
+        project.save("copy.gds")  # the edits can still be kept
+        self.assertTrue((root / "copy.gds").is_file())
+
+    def test_drc_looks_for_the_engine_in_the_repository(self) -> None:
+        import viewport
+
+        self.assertEqual(viewport.engine_root({}), HERE.parents[2] / "engine")
+        self.assertEqual(viewport.engine_root({"ROCKET_ENGINE": "/elsewhere"}), Path("/elsewhere"))
+
     def test_the_endpoint_is_kwebs(self) -> None:
         from kweb.layout_server import LayoutViewServerEndpoint
 
@@ -156,6 +185,16 @@ class ViewportTest(unittest.IsolatedAsyncioTestCase):
                 met1_id = view.layers()["met1"]["id"]
                 before_hide = view.frame
 
+                self.assertTrue(view.layers()["met1"]["img"])  # the swatch with its fill pattern
+                self.assertFalse(view.state["labelsShown"])  # the whole chip: no room for labels
+                left, bottom, right, top = view.state["box"]
+                await view.command("goto", box=[left, bottom, left + 20, bottom + 12])
+                self.assertTrue(view.state["labelsShown"])
+                await view.command("labels", value=False)
+                self.assertFalse(view.state["labelsShown"])
+                await view.command("labels", value=True)
+                await view.command("zoom-f")
+                before_hide = view.frame
                 await view.command("layer-v", id=met1_id, value=False)
                 self.assertFalse(view.layers()["met1"]["v"])
                 self.assertNotEqual(view.frame, before_hide)
@@ -212,7 +251,11 @@ class ViewportTest(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(view.state["dirty"])
                 shutil.copyfile(root / "chip.gds", root / "moved.gds")
                 await view.command("open", file="moved.gds")
+                self.assertTrue(view.state["dirty"])  # unsaved edits are not thrown away
+                await view.command("redo")  # nothing left unsaved
+                await view.command("open", file="moved.gds")
                 self.assertFalse(view.state["dirty"])
+                self.assertEqual(view.state["history"], [])
 
                 await view.command("zoom-f")
                 times = []

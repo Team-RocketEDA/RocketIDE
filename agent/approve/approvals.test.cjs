@@ -85,3 +85,22 @@ test("a saved source file shows as changed since approval, and is listed once", 
   fs.writeFileSync(path.join(dir, "source/top.v"), "module top; wire a; endmodule");
   assert.deepEqual(approvals.status(dir, full).changed, ["source/top.v"]);
 });
+
+test("the chip's approval covers the GDS the IC Layout editor writes, and refuses its unsaved edits", () => {
+  const project = require("./project.cjs");
+  const { dir } = throwaway();
+  fs.writeFileSync(path.join(dir, "rocket.json"), JSON.stringify({ type: "chip", gds: "layout/top.gds" }));
+  fs.mkdirSync(path.join(dir, "layout"));
+  fs.writeFileSync(path.join(dir, "layout/top.gds"), "layout");
+  const gds = project.gdsOf(dir);
+  assert.equal(gds, path.join(dir, "layout/top.gds"));
+  approvals.approve(dir, project.tab(dir, gds), "Test Person", approvals.shown(dir, project.tab(dir, gds)));
+  assert.match(project.standing(dir, gds), /approved by/);
+  fs.writeFileSync(gds, "another layout");
+  assert.equal(project.standing(dir, gds), "CHANGED since approval");
+
+  // what the IC Layout page reports, with no layout server answering
+  assert.match(project.refusal({ schematic: [], layout: [gds] }, null, {}), /top\.gds/);
+  assert.equal(project.refusal({ schematic: [], layout: [] }, null, {}), null);
+  assert.ok(project.refusal(null, null, {}), "a silent page is not saved");
+});

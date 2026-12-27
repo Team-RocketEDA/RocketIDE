@@ -1,5 +1,5 @@
 /**
- * The app-wide AI chat pane, docked on the right of every editor.
+ * The window's AI chat pane, docked on the right of every screen.
  *
  * It talks to whatever editor registered a bridge (ai_bridge.ts). Each turn
  * sends the compact view of the open document only when it changed since the
@@ -14,6 +14,7 @@ import { AgentStatus, useAgentLink } from './agent_link.js';
 import { hideDoc, showDoc } from './doc_viewer.js';
 import { Markdown } from './markdown.js';
 import { AI_AGENT_URL } from './ai_flag.js';
+import { aiTools } from './tools.js';
 import type { ChatEvent, ToolResult } from './protocol.js';
 import './chat_pane.css';
 
@@ -107,6 +108,8 @@ export function AiChatPane(): JSX.Element {
   const [project, setProject] = useState<string | null>(() => currentProject());
   const [chats, setChats] = useState<SavedChat[]>(() => loadChats(currentProject()));
   const [chatId, setChatId] = useState(() => newId());
+  /** The project this chat began in: it is kept under it, wherever the person goes. */
+  const [began, setBegan] = useState<string | null>(() => currentProject());
   const recognizer = useRef<SpeechRecognitionLike | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const session = useRef<string | undefined>(undefined);
@@ -134,6 +137,7 @@ export function AiChatPane(): JSX.Element {
     setTotals(ZERO);
     setLast(null);
     setChatId(newId());
+    setBegan(project);
     setMenuOpen(false);
   };
 
@@ -145,10 +149,11 @@ export function AiChatPane(): JSX.Element {
     setTotals(c.totals);
     setLast(null);
     setChatId(c.id);
+    setBegan(project);
     setMenuOpen(false);
   };
 
-  // The chat on screen is saved under the open project as it changes.
+  // The chat on screen is saved under the project it began in, as it changes.
   useEffect(() => {
     if (msgs.length === 0) return;
     const firstUser = msgs.find(
@@ -163,14 +168,12 @@ export function AiChatPane(): JSX.Element {
       msgs: msgs.map((m) => (m.role !== 'steps' && m.images ? { ...m, images: undefined } : m)),
       totals,
     };
-    setChats((list) => {
-      const next = [saved, ...list.filter((c) => c.id !== chatId)].slice(0, MAX_CHATS);
-      storeChats(project, next);
-      return next;
-    });
-  }, [msgs, totals, chatId, project]);
+    const kept = [saved, ...loadChats(began).filter((c) => c.id !== chatId)].slice(0, MAX_CHATS);
+    storeChats(began, kept);
+    setChats(loadChats(currentProject()));
+  }, [msgs, totals, chatId, began]);
 
-  // Another project opened: its own chats, starting from a fresh one.
+  // Another project opened: the conversation stays, and the menu lists that project's chats.
   useEffect(() => {
     const id = setInterval(() => {
       const p = currentProject();
@@ -179,16 +182,10 @@ export function AiChatPane(): JSX.Element {
       // The spec on screen was the old project's.
       hideDoc();
       setChats(loadChats(p));
-      if (!busy) {
-        session.current = undefined;
-        lastSeen.current.clear();
-        setMsgs([]);
-        setTotals(ZERO);
-        setChatId(newId());
-      }
+      lastSeen.current.clear();
     }, 1000);
     return () => clearInterval(id);
-  }, [project, busy]);
+  }, [project]);
 
   const attach = async (files: FileList | File[]) => {
     const pics = [...files].filter((f) => f.type.startsWith('image/'));
@@ -250,6 +247,7 @@ export function AiChatPane(): JSX.Element {
     if (override === undefined) setDraft('');
     setAttached([]);
     setBusy(true);
+    if (msgs.length === 0) setBegan(currentProject());
     // Each open editor's view, when it changed since the model last saw it.
     const views: string[] = [];
     for (const b of allBridges()) {
@@ -312,6 +310,8 @@ export function AiChatPane(): JSX.Element {
         body: JSON.stringify({
           sessionId: session.current,
           message: message || 'See the picture.',
+          tools: aiTools(),
+          project: currentProject(),
           ...(pics.length
             ? { images: pics.map((p) => ({ mediaType: p.mediaType, data: p.data })) }
             : {}),
@@ -336,6 +336,9 @@ export function AiChatPane(): JSX.Element {
             setStatus(e.text ? { text: e.text, since: Date.now() } : null);
           else if (e.type === 'session') {
             session.current = e.sessionId;
+          } else if (e.type === 'show') {
+            // the model is at work in an editor the person is not looking at: bring it up
+            await aiBridge('app')?.run('open_editor', { editor: e.editor });
           } else if (e.type === 'tool') {
             setStatus(null);
             stepStart(runningLabel(e.name));
@@ -471,8 +474,8 @@ export function AiChatPane(): JSX.Element {
         <div className="ze-ai-list" ref={listRef}>
           {msgs.length === 0 && (
             <div className="ze-ai-empty">
-              Ask about the schematic, or ask for a change. The assistant edits the schematic only (not
-              the board, layout or code yet). Each edit is one undo step.
+    Ask about the project, or ask for a change. The assistant edits the schematic and the IC
+              layout (not the board or code yet). Each edit is one undo step.
             </div>
           )}
           {msgs.map((m, i) =>
@@ -515,6 +518,11 @@ export function AiChatPane(): JSX.Element {
             </div>
           )}
         </div>
+        {msgs.length > 0 && project && project !== began && (
+          <div className="ze-ai-note" data-testid="ai-now-in">
+            Now in: {project}
+          </div>
+        )}
         <div className="ze-ai-composer">
           {attached.length > 0 && (
             <div className="ze-ai-thumbs">

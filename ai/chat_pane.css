@@ -112,13 +112,6 @@ html.ze-ai-open #root .ze-statusbar {
 .ze-ai-toggle:hover {
   background: var(--chrome-hover);
 }
-/* RocketEDA: in an editor's top toolbar, a button like its neighbours. */
-.ze-ai-toggle.in-toolbar {
-  position: static;
-  order: 99;
-  flex: none;
-  align-self: center;
-}
 /* The sash between editor and pane carries a pane border on each side,
    the token a right-docked AUI pane draws on its edge (.ze-leftdock.on-right),
    so it reads as a resizer the way the manager's splitter does. */
