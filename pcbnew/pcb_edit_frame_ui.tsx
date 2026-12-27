@@ -3275,26 +3275,6 @@ export function PcbEditor({
   const textRef = useRef(text);
   textRef.current = text;
 
-  // [ours] A board someone else wrote on disk (designer/src/rocket/disk.ts) is read again by the
-  // load below, with the view and the layers left as they are. Never over unsaved work.
-  const diskText = useRef<string | null>(null);
-  const keepView = useRef(false);
-  const [reread, setReread] = useState(0);
-  useEffect(() => {
-    const changed = (event: Event) => {
-      const wrote = (event as CustomEvent<{ name: string; text: string; open: boolean }>).detail;
-      const mine = fileName === wrote.name || fileName.endsWith(`/${wrote.name}`) || wrote.name.endsWith(`/${fileName}`);
-      if (!mine || dirtyRef.current || parsedOpen.current === null) return;
-      wrote.open = true;
-      diskText.current = wrote.text;
-      keepView.current = true;
-      parsedOpen.current = null;
-      setReread((n) => n + 1);
-    };
-    window.addEventListener('rocket:board', changed);
-    return () => window.removeEventListener('rocket:board', changed);
-  }, [fileName]);
-
   /** The open this frame has read: `openNonce` + file, set as the parse begins. */
   const parsedOpen = useRef<string | null>(null);
   /** The project and file the frame last loaded, `/<project>/<file>`. */
@@ -3341,11 +3321,7 @@ export function PcbEditor({
     // `Loading %s...` (pcb_io_kicad_sexpr.cpp:3144) is the loader's first
     // Report(); the gauge stays at 0 because the parse is one call with no
     // checkpoint() to move it.
-    const again = keepView.current; // silent: no dialog, same view
-    if (!again) {
-      diskText.current = null; // another open reads what the app holds
-      setLoading({ message: wxFormat(wxGetTranslation('Loading %s...'), fileName), value: 0 });
-    }
+    setLoading({ message: wxFormat(wxGetTranslation('Loading %s...'), fileName), value: 0 });
     const id = setTimeout(async () => {
       // Claimed only once the read actually starts: a frame hidden again
       // inside these 30 ms cancels the timer, and must read when next shown.
@@ -3366,7 +3342,7 @@ export function PcbEditor({
         KeepRefreshing: () => !cancelled,
         IsCancelled: () => cancelled,
         Report: (message) => {
-          if (!cancelled && !again) setLoading({ message, value });
+          if (!cancelled) setLoading({ message, value });
         },
       };
       try {
@@ -3385,7 +3361,7 @@ export function PcbEditor({
         // `PROF_TIMER` + `wxLogTrace( traceAllegroPerf, ... )` in
         // OpenProjectFiles: the open's phases, under `WXTRACE=KICAD_ALLEGRO_PERF`.
         const postLoadTimer = new PROF_TIMER();
-        const b: BoardHandle = { k: ParseBoard(diskText.current ?? textRef.current), fileName };
+        const b: BoardHandle = { k: ParseBoard(textRef.current), fileName };
         wxLogTrace(traceAllegroPerf, () => `Load: ${postLoadTimer.msecs(true).toFixed(3)} ms`);
         if (cancelled) return;
         const kb = b.k;
@@ -3476,15 +3452,13 @@ export function PcbEditor({
           );
         }
         // The first fit went to the blank sheet; the loaded board gets its own.
-        if (!again) fittedRef.current = false;
+        fittedRef.current = false;
         // The dialog stays up until this board has been painted (see `draw`):
         // the first frame caches every item, and an empty sheet under a
         // vanished dialog reads as "no board".
-        if (!again) firstPaintPendingRef.current = b;
+        firstPaintPendingRef.current = b;
         setBoard(b);
-        if (!again) setVisible(new Set(enabledLayerNames(b.k)));
-        keepView.current = false;
-        setTimeout(() => window.dispatchEvent(new CustomEvent('rocket:board-ready')));
+        setVisible(new Set(enabledLayerNames(b.k)));
         // `PCB_EDIT_FRAME::OpenProjectFiles`' preload (pcbnew/files.cpp:610):
         // the footprint libraries are paid for now, in the background. See
         // ./preload.ts.
@@ -3503,7 +3477,7 @@ export function PcbEditor({
       firstPaintPendingRef.current = null;
       setLoading(null);
     };
-  }, [openNonce, fileName, emptyBoard, shown, reread]);
+  }, [openNonce, fileName, emptyBoard, shown]);
 
   /**
    * The `.kicad_pro` / `.kicad_dru` content Board Setup is derived from.

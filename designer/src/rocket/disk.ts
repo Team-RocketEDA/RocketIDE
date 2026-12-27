@@ -189,7 +189,7 @@ type Changed = { name: string; version: string | null };
 window.addEventListener('rocket:files', (event) => void reload((event as CustomEvent<{ files: Changed[] }>).detail.files));
 
 async function reload(changed: Changed[]): Promise<void> {
-  const names = changed.filter((f) => f.version && /\.kicad_(sch|pcb)$/.test(f.name) && !f.name.includes('.kept-')).map((f) => f.name);
+  const names = changed.filter((f) => f.version && f.name.endsWith('.kicad_sch') && !f.name.includes('.kept-')).map((f) => f.name);
   const book = disk.book(first);
   if (!names.length || !book) return;
   const project = await read(first);
@@ -204,22 +204,8 @@ async function reload(changed: Changed[]): Promise<void> {
       window.dispatchEvent(new CustomEvent('rocket:note', { detail: `${name} changed on disk. Your unsaved edits are kept; it was not reloaded.` }));
       continue;
     }
-    if (name.endsWith('.kicad_pcb')) showBoard(name, text);
-    else show(name, text);
+    show(name, text);
   }
-}
-
-// The board editor takes a change itself; one that is not there yet is told when it has read its board.
-const boards = new Map<string, string>();
-window.addEventListener('rocket:board-ready', () => {
-  for (const [name, text] of [...boards]) showBoard(name, text);
-});
-function showBoard(name: string, text: string): void {
-  const board = { name, text, open: false };
-  window.dispatchEvent(new CustomEvent('rocket:board', { detail: board }));
-  if (!board.open) return void boards.set(name, text);
-  boards.delete(name);
-  disk.fresh(first, name, text);
 }
 
 /** Changes no editor has been there to take yet. */
