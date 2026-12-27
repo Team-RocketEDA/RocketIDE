@@ -82,13 +82,14 @@ if grep -qs '"type"[[:space:]]*:[[:space:]]*"chip"' "$project/rocket.json"; then
     (cd "$repo/klayout/server" && exec .venv/bin/python viewport.py --root "$project" --port "$ROCKET_VIEW_PORT" --page "$port") >"${TMPDIR:-/tmp}/rocket-view.log" 2>&1 &
     pids+=($!)
 fi
-# the simulations, for the plots and Run; without the toolchain the plots say it is not running
+# the simulations, for the plots and Run; a toolchain folder, when there is one, supplies the tools
 toolchain="${PCB_TOOLCHAIN:-$repo/.toolchain}"
-if [ -f "$toolchain/env.sh" ]; then
-    (. "$toolchain/env.sh" >/dev/null && ROCKETEDA_BOARD_PYTHON="$(command -v python3)" exec python3 "$repo/plots/sims/sims.py" \
-        --project "$project" --design "$repo/work/sims" --port "$ROCKET_SIMS_PORT") >"${TMPDIR:-/tmp}/rocket-sims.log" 2>&1 &
-    pids+=($!)
-fi
+(
+    [ ! -f "$toolchain/env.sh" ] || . "$toolchain/env.sh" >/dev/null
+    ROCKETEDA_BOARD_PYTHON="$(command -v python3)" exec python3 "$repo/plots/sims/sims.py" \
+        --project "$project" --design "$repo/work/sims" --port "$ROCKET_SIMS_PORT"
+) >"${TMPDIR:-/tmp}/rocket-sims.log" 2>&1 &
+pids+=($!)
 node "$repo/server/serve.mjs" --port "$port" "${files[@]}" >"${TMPDIR:-/tmp}/rocket-ziro.log" 2>&1 &
 pids+=($!)
 for _ in $(seq 240); do
