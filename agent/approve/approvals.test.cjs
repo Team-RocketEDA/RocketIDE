@@ -99,8 +99,9 @@ test("the chip's approval covers the GDS the IC Layout editor writes, and refuse
   fs.writeFileSync(gds, "another layout");
   assert.equal(project.standing(dir, gds), "CHANGED since approval");
 
-  // what the IC Layout page reports, with no layout server answering
-  assert.match(project.refusal({ schematic: [], layout: [gds] }, null, {}), /top\.gds/);
-  assert.equal(project.refusal({ schematic: [], layout: [] }, null, {}), null);
+  // what the IC Layout page reports counts even when the layout server says it holds nothing
+  assert.match(project.refusal({ schematic: [], layout: [gds] }, { unsaved: [] }, {}), /top\.gds/);
+  assert.equal(project.refusal({ schematic: [], layout: [] }, { unsaved: [] }, {}), null);
+  assert.ok(project.refusal({ schematic: [], layout: [] }, null, {}), "a silent layout server is not saved");
   assert.ok(project.refusal(null, null, {}), "a silent page is not saved");
 });

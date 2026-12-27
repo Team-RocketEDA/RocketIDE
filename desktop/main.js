@@ -69,7 +69,6 @@ app.whenReady().then(() => {
   const folder = process.env.ROCKET_PROJECT || path.join(repo, "work/chip"); // as run
   require("../agent/approve/main.cjs").install(window, {
     folder,
-    layout: require("../agent/approve/project.cjs").gdsOf(folder),
     layoutPort: Number(process.env.ROCKET_LAYOUT_PORT || 8271),
     sims: path.join(repo, "work/sims"),
     simsPort: Number(process.env.ROCKET_SIMS_PORT || 8272),
