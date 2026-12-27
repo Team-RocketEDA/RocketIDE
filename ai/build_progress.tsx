@@ -14,10 +14,19 @@ interface Row {
 interface Results {
   project: string;
   stages: { name: string; state: string; seconds: number; detail: string }[];
-  checks: { title: string; verdict: string; detail: string; outdated?: boolean }[];
+  checks: { check: string; title: string; verdict: string; detail: string; outdated?: boolean }[];
 }
 
-const WANTED = ['Verilog', 'simulation', 'schematic sheets', 'synthesis', 'place and route', 'DRC', 'LVS'];
+const WANTED = [
+  'Verilog',
+  'simulation',
+  'schematic sheets',
+  'synthesis',
+  'place and route',
+  'DRC',
+  'LVS',
+];
+const NAMES: Record<string, string> = { drc: 'DRC', lvs: 'LVS', sim: 'simulation' }; // check.json's ids
 const MARK: Record<string, string> = { PASS: '✓', FAIL: '✗', running: '…' };
 const COLOUR: Record<string, string> = { PASS: '#58b368', FAIL: '#e5534b', running: '#d9a441' };
 
@@ -27,12 +36,14 @@ function rows(results: Results): Row[] {
     const name = stage.name === 'testbench' ? 'simulation' : stage.name;
     found.set(name, { ...stage, name });
   }
-  for (const check of results.checks)
-    found.set(check.title, {
-      name: check.title,
+  for (const check of results.checks) {
+    const name = NAMES[check.check] ?? check.title;
+    found.set(name, {
+      name,
       state: check.outdated ? 'outdated' : check.verdict,
       detail: check.detail,
     });
+  }
   const extra = [...found.keys()].filter((name) => !WANTED.includes(name));
   return [...WANTED, ...extra].map((name) => found.get(name) ?? { name, state: 'not run' });
 }
@@ -49,7 +60,8 @@ export function BuildProgress({ project }: { project: string | null }) {
         .catch(() => !gone && setResults(null)); // no chip project is served
     const changed = (event: Event) => {
       const { files } = (event as CustomEvent<{ files?: { name: string }[] }>).detail;
-      if ((files ?? []).some((file) => file.name.startsWith('out/'))) read();
+      // the results, and every file they were made from
+      if ((files ?? []).some((file) => /^(out|source|netlist)\/|\.gds$/.test(file.name))) read();
     };
     read();
     window.addEventListener('rocket:files', changed);
@@ -60,13 +72,23 @@ export function BuildProgress({ project }: { project: string | null }) {
   }, [project]);
 
   // only the open project's own build, and only once there is one
-  if (!results || results.project !== project || !(results.stages.length || results.checks.length)) return null;
+  if (!results || results.project !== project || !(results.stages.length || results.checks.length))
+    return null;
   return (
-    <div data-testid="build-progress" style={{ padding: '6px 10px', borderBottom: '1px solid #ffffff1f', fontSize: 12 }}>
+    <div
+      data-testid="build-progress"
+      style={{ padding: '6px 10px', borderBottom: '1px solid #ffffff1f', fontSize: 12 }}
+    >
       <div style={{ opacity: 0.7, marginBottom: 4 }}>Chip build · agent: Claude Code</div>
       {rows(results).map((row) => (
-        <div key={row.name} title={row.detail} style={{ display: 'flex', gap: 8, lineHeight: '18px' }}>
-          <span style={{ width: 12, color: COLOUR[row.state] ?? '#888' }}>{MARK[row.state] ?? '·'}</span>
+        <div
+          key={row.name}
+          title={row.detail}
+          style={{ display: 'flex', gap: 8, lineHeight: '18px' }}
+        >
+          <span style={{ width: 12, color: COLOUR[row.state] ?? '#888' }}>
+            {MARK[row.state] ?? '·'}
+          </span>
           <span style={{ flex: 1 }}>{row.name}</span>
           <span style={{ color: COLOUR[row.state] ?? '#888' }}>
             {row.state}

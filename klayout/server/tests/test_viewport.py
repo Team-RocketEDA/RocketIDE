@@ -182,6 +182,36 @@ class ViewportTest(unittest.IsolatedAsyncioTestCase):
         box = project.session.view.box()
         self.assertTrue(box.left <= 0 and box.right >= 500 and box.top >= 500, str(box))  # all of it shown
 
+    def test_old_results_are_never_shown_as_current(self) -> None:
+        import hashlib
+
+        import viewport
+
+        root = Path(tempfile.mkdtemp(prefix="s1-results-"))
+        self.addCleanup(shutil.rmtree, root, True)
+        for folder in ("source", "netlist", "out", "layout"):
+            (root / folder).mkdir()
+        files = {"source/a.v": "module a;", "netlist/chip.pnl.v": "net", "layout/chip.gds": "gds"}
+        for name, text in files.items():
+            (root / name).write_text(text)
+        sha = {name: hashlib.sha256(text.encode()).hexdigest() for name, text in files.items()}
+        source = {"source/a.v": sha["source/a.v"]}
+        (root / "rocket.json").write_text('{"gds": "layout/chip.gds"}')
+        (root / "out/stages.json").write_text('{"run": "r1", "stages": [{"name": "testbench", "state": "PASS"}]}')
+        (root / "netlist/chip.built.json").write_text(json.dumps({"run": "r1", "inputs": source}))
+        inputs = source | {"gds": sha["layout/chip.gds"], "netlist": sha["netlist/chip.pnl.v"]}
+        (root / "out/check.json").write_text(json.dumps([{"check": "drc", "verdict": "PASS", "inputs": inputs}]))
+        now = viewport.build_results(root)
+        self.assertEqual(now["stages"][0]["state"], "PASS")
+        self.assertNotIn("outdated", now["checks"][0])
+        (root / "layout/chip.gds").write_text("edited")
+        self.assertTrue(viewport.build_results(root)["checks"][0]["outdated"])
+        (root / "layout/chip.gds").write_text("gds")
+        (root / "source/a.v").write_text("module a2;")
+        later = viewport.build_results(root)
+        self.assertEqual(later["stages"][0]["state"], "outdated")
+        self.assertTrue(later["checks"][0]["outdated"])
+
     def test_drc_looks_for_the_engine_in_the_repository(self) -> None:
         import viewport
 

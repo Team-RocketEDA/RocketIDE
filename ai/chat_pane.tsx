@@ -482,8 +482,9 @@ export function AiChatPane(): JSX.Element {
         <div className="ze-ai-list" ref={listRef}>
           {msgs.length === 0 && (
             <div className="ze-ai-empty">
-    Ask about the project, or ask for a change. The assistant edits the schematic and the IC
-              layout (not the board or code yet). Each edit is one undo step.
+    Ask about the project, or ask for a change. In a project set up for it (AGENTS.md) the
+              assistant writes its files and runs its build; otherwise it edits the schematic and the IC
+              layout.
             </div>
           )}
           {msgs.map((m, i) =>

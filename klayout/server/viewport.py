@@ -365,6 +365,43 @@ class ChipSession(demo.Session):
         return found
 
 
+def file_hash(path: Path) -> str | None:
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError:
+        return None
+
+
+def build_results(root: Path) -> dict[str, list[dict[str, Any]]]:
+    """out/stages.json and out/check.json; what was made from other files than today's says 'outdated'."""
+    stages: list[dict[str, Any]] = []
+    checks: list[dict[str, Any]] = []
+    run = None
+    with contextlib.suppress(OSError, ValueError, KeyError):
+        told = json.loads((root / "out/stages.json").read_text())
+        run, stages = told.get("run"), told["stages"]
+    source = {f"source/{f.name}": file_hash(f) for f in sorted((root / "source").glob("*.v"))}
+    for record in (root / "netlist").glob("*.built.json"):
+        with contextlib.suppress(OSError, ValueError, KeyError):
+            built = json.loads(record.read_text())
+            if built["run"] == run and built["inputs"] != source:
+                stages = [stage | {"state": "outdated"} for stage in stages]
+    with contextlib.suppress(OSError, ValueError):
+        newer = root / "out/stages.json"
+        if (root / "out/check.json").stat().st_mtime >= (newer.stat().st_mtime if newer.is_file() else 0):
+            checks = json.loads((root / "out/check.json").read_text())
+    gds = netlist = None
+    with contextlib.suppress(OSError, ValueError, KeyError):
+        named = root / json.loads((root / "rocket.json").read_text())["gds"]
+        gds, netlist = file_hash(named), file_hash(root / "netlist" / f"{named.stem}.pnl.v")
+    for check in checks:
+        inputs = check.get("inputs") or {}
+        then = {key: value for key, value in inputs.items() if key.startswith("source/")}
+        if inputs and (inputs.get("gds") != gds or inputs.get("netlist") != netlist or (then and then != source)):
+            check["outdated"] = True
+    return {"stages": stages, "checks": checks}
+
+
 class ChangedOnDisk(demo.EditError):
     """The file is not the one that was read: the person chooses what happens."""
 
@@ -896,14 +933,8 @@ def build_app(root: Path, port: int, pages: list[int]) -> ASGIApp:
 
     tools = mcp.streamable_http_app()  # serves POST /mcp
     async def results(request: Request) -> JSONResponse:
-        """The build's own result files; checks older than the last build are not shown as its results."""
-        out, found = shared.root / "out", {"project": named, "stages": [], "checks": []}
-        with contextlib.suppress(OSError, ValueError, KeyError):
-            found["stages"] = json.loads((out / "stages.json").read_text())["stages"]
-        with contextlib.suppress(OSError, ValueError):
-            built = (out / "stages.json").stat().st_mtime if (out / "stages.json").is_file() else 0
-            if (out / "check.json").stat().st_mtime >= built:
-                found["checks"] = json.loads((out / "check.json").read_text())
+        """The build's own result files, each marked if it no longer belongs to the files here."""
+        found = {"project": named, **build_results(shared.root)}
         origin = request.headers.get("origin")
         return JSONResponse(found, headers={"access-control-allow-origin": origin} if origin else {})
 
