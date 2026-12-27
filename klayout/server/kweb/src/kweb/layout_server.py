@@ -118,6 +118,9 @@ class LayoutViewServerEndpoint(WebSocketEndpoint):
     meta_splitter: str
     root: Path
     max_rdb_limit: int = 100
+    origins: set[str] | None = None  # web pages that may connect; None: any
+    drawn: dict[int, int] = {}  # per view: how often KLayout redrew it
+    margin_um: float = 1.0  # least room left around markers that are zoomed to
 
     def __init_subclass__(
         cls,
@@ -139,7 +142,13 @@ class LayoutViewServerEndpoint(WebSocketEndpoint):
         super().__init__(*args, **kwargs)
 
         params = parse_qs(self.scope["query_string"].decode("utf-8"))
-        self.url = str(self.root / params["file"][0])
+        file = params.get("file", [None])[0]  # without one, a view is opened later
+        self.url = str(self.root / file) if file else None
+        self.layout_view: lay.LayoutView | None = None
+        self.sending = asyncio.Lock()  # pictures and messages share one socket
+        self.ticker: asyncio.Task[None] | None = None
+        self.marker_group = ItemMarkerGroup()
+        self.marker_categories: dict[int, MarkerCategory] = defaultdict(MarkerCategory)
         self.layer_props = params.get("layer_props", [None])[0]
         if self.layer_props:
             self.layer_props = str(self.root / self.layer_props)
@@ -153,6 +162,9 @@ class LayoutViewServerEndpoint(WebSocketEndpoint):
         self.rdb_layer: int = -1  # place holder until initialization
 
     async def on_connect(self, websocket: WebSocket) -> None:
+        if self.origins is not None and websocket.headers.get("origin") not in self.origins:
+            await websocket.close(1008)
+            return
         await websocket.accept()
         await self.connection(websocket)
 
@@ -160,14 +172,17 @@ class LayoutViewServerEndpoint(WebSocketEndpoint):
         await self.reader(websocket, data)
 
     async def on_disconnect(self, websocket: WebSocket, close_code: int) -> None:
-        pass
+        if self.ticker:
+            self.ticker.cancel()
+        self.marker_group.clear()
 
     async def send_image(self, websocket: WebSocket, data: bytes) -> None:
-        await websocket.send_bytes(data)
+        async with self.sending:
+            await websocket.send_bytes(data)
 
-    def image_updated(self, websocket: WebSocket) -> None:
-        pixel_buffer = self.layout_view.get_screenshot_pixels()
-        asyncio.create_task(self.send_image(websocket, pixel_buffer.to_png_data()))
+    async def tell(self, websocket: WebSocket, message: dict[str, Any]) -> None:
+        async with self.sending:
+            await websocket.send_text(json.dumps(message))
 
     def mode_dump(self) -> list[str]:
         return self.layout_view.mode_names()
@@ -411,13 +426,16 @@ class LayoutViewServerEndpoint(WebSocketEndpoint):
                     bbox=dbbox,
                     lv=self.layout_view,
                 )
-        dbbox.enlarge(dbbox.width() * 0.1, dbbox.height() * 0.1)
+        if dbbox.empty():
+            return
+        dbbox.enlarge(
+            max(dbbox.width() * 0.1, self.margin_um),
+            max(dbbox.height() * 0.1, self.margin_um),
+        )
         self.layout_view.zoom_box(dbbox)
 
     async def connection(self, websocket: WebSocket, path: str | None = None) -> None:
         self.layout_view = lay.LayoutView(self.editable)
-        self.marker_group = ItemMarkerGroup()
-        self.marker_categories: dict[int, MarkerCategory] = defaultdict(MarkerCategory)
         self.layout_view.load_layout(self.url)
         self.rdb_layer = self.layout_view.active_cellview().layout().layer("RDB View")
         self.layout_view.add_missing_layers()
@@ -461,6 +479,11 @@ class LayoutViewServerEndpoint(WebSocketEndpoint):
             self.layout_view.add_missing_layers()
         self.layout_view.max_hier()
 
+        await self.announce(websocket, loaded_rdb)
+        self.start_timer(websocket)
+
+    async def announce(self, websocket: WebSocket, loaded_rdb: bool = False) -> None:
+        """Tell the page what the open view holds."""
         if self.layout_view.active_cellview().layout().cells():
             await self._send_loaded(
                 websocket=websocket,
@@ -496,7 +519,8 @@ class LayoutViewServerEndpoint(WebSocketEndpoint):
                 )
             )
 
-        asyncio.create_task(self.timer(websocket))
+    def start_timer(self, websocket: WebSocket) -> None:
+        self.ticker = asyncio.create_task(self.timer(websocket))
 
     async def get_records(
         self, category_id: int | None, cell_id: int | None
@@ -509,14 +533,30 @@ class LayoutViewServerEndpoint(WebSocketEndpoint):
             return self.db.each_item_per_cell(cell_id)
         return self.db.each_item()
 
-    async def timer(self, websocket: WebSocket) -> None:
-        def update() -> None:
-            self.image_updated(websocket)
+    def watch(self, view: lay.LayoutView) -> None:
+        """Count the view's redraws, so every connection on it gets the picture."""
+        key = id(view)
+        self.drawn[key] = 0
 
-        self.layout_view.on_image_updated_event = update  # type: ignore[assignment]
+        def update() -> None:
+            self.drawn[key] += 1
+
+        view.on_image_updated_event = update  # type: ignore[assignment]
+
+    async def timer(self, websocket: WebSocket) -> None:
+        watched, sent = None, 0
         while True:
-            self.layout_view.timer()
-            await asyncio.sleep(0.01)
+            view = self.layout_view
+            if view is not None:
+                if view is not watched:
+                    watched, sent = view, -1
+                    if id(view) not in self.drawn:
+                        self.watch(view)
+                view.timer()
+                if self.drawn[id(view)] != sent:
+                    sent = self.drawn[id(view)]
+                    await self.send_image(websocket, view.get_screenshot_pixels().to_png_data())
+            await asyncio.sleep(0.03)
 
     def buttons_from_js(self, js: dict[str, int]) -> int:
         buttons = 0
