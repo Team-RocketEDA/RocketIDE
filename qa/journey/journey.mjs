@@ -166,6 +166,47 @@ const PARTS = [
   }],
 ];
 
+// Parts that change the project: one at a time, after the others, and never on a running app of the user's.
+const LAST = [
+  ['a pin typed in the Code Editor is on the saved top sheet', 'pcb-icm-2', async (page, shot) => {
+    const sheet = path.join(repo, 'work/chip/waveform_generator.kicad_sch');
+    const pin = () => fs.readFileSync(sheet, 'utf8').includes('(pin "busy_o" output');
+    want(!pin(), 'the top sheet has busy_o before it was typed');
+    const home = () => page.getByRole('toolbar', { name: 'Open windows' }).getByRole('button').first().click();
+    await openSchematic(page); // the pins go onto the open schematic
+    await home();
+    await tool(page, 'Code Editor');
+    await page.getByText('waveform_gen.v', { exact: true }).first().click();
+    await wait(page, 2000);
+    const line = (text) => seen(page.locator('.view-line').filter({ hasText: text }));
+    await line(/output\s+wire.*phase_out/).click();
+    await page.keyboard.press('Home');
+    await page.keyboard.type('output wire busy_o,\n');
+    await page.keyboard.press('Control+End');
+    await wait(page, 500);
+    await line(/^\s*endmodule/).click();
+    await page.keyboard.press('Home');
+    await page.keyboard.type('assign busy_o = en;\n');
+    await wait(page, 5000); // the pins follow a pause in the typing
+    await page.getByRole('button', { name: /Run/ }).first().click();
+    await page.waitForFunction(() => /No board simulation|FAILED to run/.test(document.body.innerText), null, { timeout: 180000 });
+    await shot('pin-run');
+    const said = await bodyText(page);
+    want(!/ModuleNotFoundError|FAILED to run/.test(said), `Run failed after the pin: ${said.match(/.*(ModuleNotFoundError|FAILED to run).*/)?.[0]}`);
+    // the digital sheets were drawn again from the Verilog: a reload is offered, and this journey declines it
+    const no = seen(page.getByRole('button', { name: 'No', exact: true }));
+    if (await no.waitFor({ timeout: 10000 }).then(() => true, () => false)) await no.click();
+    const unsaved = await page.evaluate(() => window.rocketUnsaved?.().schematic ?? []);
+    want(unsaved.length > 0, 'the pin is not listed as an unsaved schematic edit, so a reload would drop it');
+    await home();
+    await openSchematic(page);
+    await page.keyboard.press('Control+s');
+    for (let i = 0; i < 40 && !pin(); i++) await wait(page, 500);
+    await shot('pin-sheet');
+    want(pin(), 'busy_o is not on the top sheet on disk after Run and Save');
+  }],
+];
+
 const FIRST_LOAD = 600000;
 const AT_ONCE = 3;
 const seconds = (since) => Math.round((Date.now() - since) / 100) / 10;
@@ -230,6 +271,7 @@ try {
       }
     }),
   );
+  if (app) for (const [i, part] of LAST.entries()) results.push(await run(part, PARTS.length + i));
   red = results.some((r) => r.startsWith('RED'));
   report += `${results.join('\n')}\n`;
 } catch (error) {

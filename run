@@ -58,6 +58,10 @@ if [ -z "${ROCKET_PROJECT:-}" ] && [ ! -f "$project/source/code-map.json" ]; the
     cp -r "$repo/examples/chip/source/." "$project/source"
     cp "$repo/code_editor/code-map.json" "$project/source/"
 fi
+# the netlist the demo chip's layout is compared with (LVS)
+if [ -z "${ROCKET_PROJECT:-}" ] && [ ! -d "$project/netlist" ]; then
+    cp -r "$repo/examples/chip/netlist" "$project/"
+fi
 # the sky130 models KiCad's Simulator reads for the demo chip: one flat file (7 MB), made here from the
 # installed PDK and not kept in the repository
 # without the PDK the file holds one line that the Simulator's log repeats back

@@ -13,6 +13,8 @@ declare global {
   interface Window {
     rocketUnsaved?: () => Record<string, string[] | null>;
     rocketSave?: () => Promise<void>;
+    /** Set by the IC Layout page: undoes what KLayout holds that is not in the file. */
+    rocketDiscardLayout?: () => Promise<void>;
   }
 }
 

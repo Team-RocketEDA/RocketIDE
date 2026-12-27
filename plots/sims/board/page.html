@@ -95,7 +95,7 @@ function facts(item, plots = []) {
 function show(data) {
   const main = $("runs");
   main.replaceChildren();
-  if (data.nothing) { $("when").textContent = ""; main.append(el("p", data.nothing)); return; }
+  if (data.nothing || data.absent) { $("when").textContent = ""; main.append(el("p", data.nothing || data.absent)); return; }
   const when = new Date(data.run_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "medium" });
   $("when").textContent = `Last run ${when}, ${data.took_s} s · design commit ${data.source_commit.slice(0, 7)}`;
   if (data.error) main.append(el("p", "The run failed", "fail"), el("p", data.error));

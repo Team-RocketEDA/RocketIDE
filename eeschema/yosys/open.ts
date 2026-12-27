@@ -24,7 +24,10 @@ async function redraw(): Promise<void> {
   const body: { changed?: string[]; kept?: string[]; error?: string } = await answer.json();
   if (body.kept?.length) await DisplayInfoMessage(body.kept.join('\n'));
   if (!body.changed?.length) return;
-  if (await IsOK('The digital block was drawn again from the Verilog. Reload now to see it? (The app opens again at the Project Manager.)')) window.location.reload();
+  // this window's copies of the drawn sheets are old now: a Save must leave them as the generator wrote them
+  window.dispatchEvent(new CustomEvent('rocket:redrawn', { detail: { files: body.changed } }));
+  const ask = `The digital block was drawn again from the Verilog (${body.changed.join(', ')}). Until you reload, Save does not write those files from this window. Save your work first. Reload now? (The app opens again at the Project Manager.)`;
+  if (await IsOK(ask)) window.location.reload();
 }
 
 // Once when the editor loads, so that a copy kept while the app started is said too.

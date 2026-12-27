@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 ZiroEDA and contributors.
 // Portions derived from KiCad, copyright The KiCad Developers. See NOTICE.md.
+import { ShowUnsavedChangesModal } from '@ziroeda/common/dialogs/dialog_unsaved_changes.js';
 import { OUTPUT_DOWNLOADER } from './output_downloads.js';
 import { FRAME_T } from '@ziroeda/common/frame_type.js';
 import { registerAiBridge } from '@ziroeda/ai';
@@ -2118,9 +2119,15 @@ export function App(): JSX.Element {
   const askToSaveChanges = useCallback(
     async (): Promise<boolean> => {
       // [rocket] the IC layout's unsaved edits live in KLayout: another project would drop them unasked
-      if (window.rocketUnsaved?.().layout?.length) {
-        DisplayErrorMessage('The IC layout has unsaved edits. Save it (or undo them) before opening another project.');
-        return false;
+      const unsaved = (): boolean => Boolean(window.rocketUnsaved?.().layout?.length);
+      if (unsaved()) {
+        const answer = await ShowUnsavedChangesModal('Save the changes to the IC layout before opening another project?');
+        if (answer === 'cancel') return false;
+        await (answer === 'save' ? window.rocketSave?.() : window.rocketDiscardLayout?.());
+        if (unsaved()) {
+          DisplayErrorMessage('The IC layout still has unsaved edits, so the other project was not opened.');
+          return false;
+        }
       }
       return (await simFrameRef.current?.Close()) ?? true;
     },
