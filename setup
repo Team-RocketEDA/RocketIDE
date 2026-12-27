@@ -9,3 +9,5 @@ if ! cmp -s pnpm-lock.yaml node_modules/.rocket-lock; then
 fi
 [ -x node_modules/electron/dist/electron ] || node node_modules/electron/install.js >/dev/null
 uv sync --quiet --frozen --project klayout/server
+# rocket-engine's Python (DRC, LVS, lint, testbenches); its sky130 store is a separate, large step (README.md)
+[ -x engine/.venv/bin/python ] || ENGINE_NO_PDK=1 engine/setup >/dev/null

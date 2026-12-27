@@ -10,6 +10,7 @@ export const chip = {
   type: 'board' as ProjectType,
   gds: '',
   unsaved: false, // set by the editor: DRC checks the saved GDS, never what is only on screen
+  drcState: 'DRC: not checked', // the engine's last verdict, for the status bar
   get on(): boolean {
     return chip.type === 'chip';
   },
@@ -29,6 +30,9 @@ export async function loadProjectType(doc: string): Promise<void> {
   told.set(doc, { type: answer.type === 'chip' ? 'chip' : 'board', gds: answer.gds ?? '' });
 }
 
+/** The type of a project already read from disk, for the home page's tiles. */
+export const projectType = (doc: string | undefined): ProjectType => told.get(doc ?? '')?.type ?? 'board';
+
 /** Called by the editor as it mounts: the project it shows is the one asked about from here on. */
 export function showProject(doc: string | undefined): void {
   const found = told.get(doc ?? '') ?? { type: 'board' as const, gds: '' };
@@ -37,6 +41,13 @@ export function showProject(doc: string | undefined): void {
 }
 
 export async function drc(): Promise<Answer> {
+  const answer = await ask();
+  chip.drcState =
+    answer.verdict === 'PASS' ? 'DRC: clean' : answer.verdict === 'FAIL' ? `DRC: ${markers(answer).length} errors` : 'DRC: not checked';
+  return answer;
+}
+
+async function ask(): Promise<Answer> {
   if (chip.unsaved) return { verdict: 'ERROR', log: 'Save first: DRC checks the saved GDS, not the unsaved changes.' };
   try {
     const answer = await fetch('/engine/run', {

@@ -11,8 +11,10 @@ interface Props {
 }
 
 export function LvsDialog({ gds, unsaved, onClose, onStatus }: Props) {
-  const [schematic, setSchematic] = useState('');
-  const [cell, setCell] = useState('');
+  // layout/<cell>.gds comes with the netlist its place and route wrote; both can be changed
+  const stem = gds.split('/').at(-1)!.replace(/\.[^.]+$/, '');
+  const [schematic, setSchematic] = useState(`netlist/${stem}.pnl.v`);
+  const [cell, setCell] = useState(stem);
   const [answer, setAnswer] = useState<LvsAnswer>();
   const [running, setRunning] = useState(false);
   const close = () => { if (!running) onClose(); };
@@ -34,7 +36,6 @@ export function LvsDialog({ gds, unsaved, onClose, onStatus }: Props) {
         <p><label>Reference netlist <input type="text" value={schematic} disabled={running}
           placeholder="source/circuit.spice" onChange={(event) => setSchematic(event.target.value)} /></label></p>
         <p><label>Layout cell (optional) <input type="text" value={cell} disabled={running}
-          placeholder={gds.split('/').at(-1)?.replace(/\.[^.]+$/, '')}
           onChange={(event) => setCell(event.target.value)} /></label></p>
         {unsaved && <p>Save the layout before running LVS.</p>}
         <p role="status">{running ? 'Running LVS…' : answer?.verdict}</p>

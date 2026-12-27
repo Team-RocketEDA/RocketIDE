@@ -84,7 +84,7 @@ def missing_tool() -> str | None:
             return f"{name} is not installed"
     pdk = Path(os.environ.get("PDK_ROOT", Path.home() / ".local/share/pdk"))
     if not (pdk / "sky130A/libs.tech/ngspice/sky130.lib.spice").is_file():
-        return "the sky130 PDK is not installed"
+        return "sky130 files not installed, run engine/setup"
     return None
 
 

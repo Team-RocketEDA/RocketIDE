@@ -16,12 +16,26 @@ export const BRAND = /\b(ZiroEDA|Ziro EDA|ZIRO EDA|Ziro(?![A-Za-z])|ZIRO(?![A-Za
 
 /** [where, which line, why it stays] */
 const ALLOWED = [
-  [/^common\/dialog_about\//, /Based on|ZiroEDA\/ziro-designer|Copyright/, 'GPL-3.0: the notice of what this is based on'],
-  [/^designer\/src\/(auth\/(?!AuthGate|GateBackdrop)|cloud\/|github\/)|^designer\/src\/(support\/ChatWidget|ui\/EncryptedIcon)\./, /./,
-    "ZiroEDA's own online service: our name does not go on their server; no entry reaches it in this app"],
-  [/^common\/generator\.ts$/, /GENERATOR_(VENDOR|APPLICATION) =/, 'written into saved files; round-trip tests hold it (part 2)'],
-  [/^designer\/src\/pcm\/defaultRepo\.ts$/, /name: 'ZiroEDA', contact|ZiroEDA_[A-Za-z]+'/,
-    'who wrote the bundled libraries, and their library names that saved projects refer to'],
+  [
+    /^common\/dialog_about\//,
+    /Based on|ZiroEDA\/ziro-designer|Copyright/,
+    'GPL-3.0: the notice of what this is based on',
+  ],
+  [
+    /^designer\/src\/(auth\/(?!AuthGate|GateBackdrop)|cloud\/|github\/)|^designer\/src\/(support\/ChatWidget|ui\/EncryptedIcon)\./,
+    /./,
+    "ZiroEDA's own online service: our name does not go on their server; no entry reaches it in this app",
+  ],
+  [
+    /^common\/generator\.ts$/,
+    /GENERATOR_(VENDOR|APPLICATION) =/,
+    'written into saved files; round-trip tests hold it (part 2)',
+  ],
+  [
+    /^designer\/src\/pcm\/defaultRepo\.ts$/,
+    /name: 'ZiroEDA', contact|ZiroEDA_[A-Za-z]+'/,
+    'who wrote the bundled libraries, and their library names that saved projects refer to',
+  ],
 ];
 
 /** The lines of a source file with the comments blanked out. */
@@ -35,7 +49,11 @@ export function code(text) {
 export function sources() {
   return execFileSync('git', ['ls-files'], { cwd: repo, encoding: 'utf8', maxBuffer: 1 << 26 })
     .split('\n')
-    .filter((f) => /\.(ts|tsx|js|jsx|mjs|cjs|html|webmanifest)$/.test(f) && !/^(qa|tools|translation|thirdparty|docs|supabase|api|\.github)\/|\.test\./.test(f))
+    .filter(
+      (f) =>
+        /\.(ts|tsx|js|jsx|mjs|cjs|html|webmanifest)$/.test(f) &&
+        !/^(qa|tools|translation|thirdparty|docs|supabase|api|\.github)\/|\.test\./.test(f),
+    )
     .filter((f) => fs.existsSync(path.join(repo, f)));
 }
 
@@ -61,4 +79,10 @@ test('About says RocketEDA and what it is based on', () => {
   const about = read('common/dialog_about/AboutDialog_main.tsx');
   assert.match(about, /Based on .*ZiroEDA.*\(GPL-3\.0-or-later\)/);
   assert.match(about, /https:\/\/github\.com\/ZiroEDA\/ziro-designer/);
+});
+
+test('no support chat: the app ships no outside chat widget', () => {
+  const files = [...sources(), 'common/widgets/shell.css', 'designer/.env.production', 'designer/.env.example'];
+  const names = /ChatWidget|CHAT_WIDGET|chat-widget|setSupportChatOpener|ze-chat-(frame|handle|close)|Crisp/;
+  assert.deepEqual(files.filter((f) => fs.existsSync(path.join(repo, f)) && names.test(read(f))), []);
 });

@@ -31,6 +31,7 @@
  * inside `#if defined( __WXMAC__ )`, the `#else` branch is the one recorded.
  */
 
+import { chip } from '@rocket/klayout/chip/chip.js';
 import { buttonTooltipFor, translateTooltip } from './tool_action_tooltip.js';
 import { _ } from '@ziroeda/wx/translation.js';
 import { _HKI } from '@ziroeda/include/i18n_utility.js';
@@ -142,7 +143,15 @@ export const EESCHEMA_TOOLBAR_ACTIONS: Readonly<Record<string, ToolbarAction>> =
     name: _HKI('Generate Bill of Materials...'),
     tip: _HKI('Generate a bill of materials for the current schematic'),
   },
-  showPcbNew: { name: _HKI('Switch to PCB Editor'), tip: _HKI('Open PCB in board editor') },
+  // RocketEDA: a chip project's layout is the IC Layout page.
+  showPcbNew: {
+    get name() {
+      return chip.on ? 'Open IC Layout' : _HKI('Switch to PCB Editor');
+    },
+    get tip() {
+      return chip.on ? 'Open the chip layout' : _HKI('Open PCB in board editor');
+    },
+  },
   toggleHiddenPins: { name: _HKI('Show Hidden Pins') },
   // All three share one FriendlyName upstream and differ only in .Tooltip().
   lineModeFree: {
