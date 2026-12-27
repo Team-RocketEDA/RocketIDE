@@ -9,7 +9,7 @@ tools/original-blobs.txt names upstream files by content hash (git blob id): the
 A file we changed has another hash and is checked like any of ours. Commit authors must already be in origin/main.
 
 Looks at added lines of every commit (a secret removed later is still published), at commit messages,
-and at new files. tools/public-allowed.txt names the design files whose rights are clear, with the reason.
+at new files, and at every tracked file of HEAD's tree (a file published by an older commit is still published). tools/public-allowed.txt names the design files whose rights are clear, with the reason.
 """
 
 import fnmatch
@@ -116,7 +116,15 @@ def check():
                 current = line[6:]
             elif line.startswith("+"):
                 scan(line[1:], f"{short} {current}", current not in unchanged)
-    notes.append(f"checked {len(commits)} commits not yet on origin")
+    # Whole tree of HEAD: a file published by an older commit is still published while it is in the tree,
+    # and the walk above never sees it. Looked for: this computer's own home folder. Upstream files hold
+    # other people's example paths, so the general home-path rule stays with what our commits add.
+    home = os.environ.get("HOME", "")
+    if len(home) > 6:
+        found = subprocess.run(["git", "grep", "-z", "-l", "-I", "-F", "-e", home, "HEAD", "--"],
+                               capture_output=True, text=True).stdout.split("\0")
+        problems += [f"HEAD {name.partition(':')[2]}: home folder path" for name in found if name]
+    notes.append(f"checked {len(commits)} commits not yet on origin and the whole tree of HEAD")
     return problems, notes
 
 

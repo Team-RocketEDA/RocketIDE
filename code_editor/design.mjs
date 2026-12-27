@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The Design view of one Verilog module: blocks, wires and code lines, all from Yosys's JSON netlist
-// (F-84.30), placed by elkjs (GPL-3.0-or-later OR EPL-2.0, used here under the GPL).
+//, placed by elkjs (GPL-3.0-or-later OR EPL-2.0, used here under the GPL).
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

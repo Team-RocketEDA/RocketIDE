@@ -119,6 +119,26 @@ class Rules(unittest.TestCase):
     def test_removed_later_is_still_published(self):
         self.red("key or token", files={"a.py": "password = '" + "x9" * 10 + "'\n"})
 
+    def test_a_home_path_in_an_old_published_commit_is_still_found(self):
+        """The file was published long ago and is still in HEAD's tree: nothing new to walk, the tree scan must fail."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            root.mkdir()
+            git = lambda *a: run(root, "git", "-c", "user.name=t", "-c", "user.email=t@example.com", *a)
+            git("init", "-q")
+            (root / "old.py").write_text("p = '/ho" + "me/someone/x'\n")
+            git("add", "-A")
+            git("commit", "-qm", "old commit")
+            (root / "later.txt").write_text("clean\n")
+            git("add", "-A")
+            git("commit", "-qm", "clean commit")
+            git("update-ref", "refs/remotes/origin/main", "HEAD")
+            listed = Path(tmp) / "words"
+            listed.write_text("secretname\n")
+            done = run(root, str(CHECK), CHECK_WORDS=str(listed), HOME="/ho" + "me/someone")
+            self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+            self.assertIn("HEAD old.py: home folder path", done.stdout)
+
     def test_big_file_is_listed(self):
         self.assertIn("over 5 MB", self.check(files={"big.bin": "0" * (5 * 1024 * 1024 + 1)}).stdout)
 
