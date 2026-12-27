@@ -2956,6 +2956,23 @@ export function SchematicEditor({
     [applySheetCommand],
   );
 
+  // [ours] A sheet someone else wrote on disk (designer/src/rocket/disk.ts): shown as an undoable edit, as
+  // a collaborator's is below. Zoom and the open sheet stay.
+  useEffect(() => {
+    const changed = (event: Event) => {
+      const { file, text } = (event as CustomEvent<{ file: string; text: string }>).detail;
+      let next: Schematic;
+      try {
+        next = { ...readSchematic(parse(text)), fileName: file };
+      } catch {
+        return; // half written: the next change brings it
+      }
+      applySheetDocument(file, next, 'Changed on disk');
+    };
+    window.addEventListener('rocket:sheet', changed);
+    return () => window.removeEventListener('rocket:sheet', changed);
+  }, [applySheetDocument]);
+
   // Apply a queued remote sheet-text update (designer/src/sync/). Reuses
   // applySheetDocument, the same primitive Increment Annotations/Sync Sheet
   // Pins use to replace a whole sheet document — so this rides the ordinary

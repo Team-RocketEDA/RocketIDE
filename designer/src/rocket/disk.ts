@@ -184,6 +184,29 @@ window.addEventListener('rocket:redrawn', (event) => {
   pinnedSheets.clear();
 });
 
+// What someone else wrote on disk is shown, where this window holds nothing of the person's for it.
+type Changed = { name: string; version: string | null };
+window.addEventListener('rocket:files', (event) => void reload((event as CustomEvent<{ files: Changed[] }>).detail.files));
+
+async function reload(changed: Changed[]): Promise<void> {
+  const names = changed.filter((f) => f.version && f.name.endsWith('.kicad_sch')).map((f) => f.name);
+  const book = disk.book(first);
+  if (!names.length || !book) return;
+  const project = await read(first);
+  if (!project) return;
+  report();
+  const mine = pending(first);
+  for (const { name, text } of project.files) {
+    if (!names.includes(name) || !book.onDisk.has(name) || book.onDisk.get(name) === text) continue;
+    if (mine.includes(name)) {
+      window.dispatchEvent(new CustomEvent('rocket:note', { detail: `${name} changed on disk. Your unsaved edits are kept; it was not reloaded.` }));
+      continue;
+    }
+    disk.fresh(first, name, text);
+    window.dispatchEvent(new CustomEvent('rocket:sheet', { detail: { file: name, text } }));
+  }
+}
+
 // Approve covers the first project and reads 'schematic': null while it has not been read from disk
 reportUnsaved('schematic', () => (open && disk.book(first) ? pending(first) : null), saveAll);
 reportUnsaved('other projects', () => [...docs].filter((doc) => doc !== first).flatMap(pending));
