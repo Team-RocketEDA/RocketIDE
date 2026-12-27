@@ -29,6 +29,13 @@ function project(top) {
   visit(path.basename(top));
   visit(path.basename(top).replace(/\.kicad_sch$/, '.kicad_pro'));
   visit(path.basename(top).replace(/\.kicad_sch$/, '.kicad_pcb'));
+  // the Simulator's workbook (what it plots), named by the project file
+  try {
+    const workbook = JSON.parse(files.get(path.basename(top).replace(/\.kicad_sch$/, '.kicad_pro'))).schematic.ngspice.workbook_filename;
+    if (typeof workbook === 'string' && workbook.endsWith('.wbk')) visit(workbook);
+  } catch {
+    // no project file, or one that names no workbook
+  }
   return files;
 }
 
@@ -65,7 +72,7 @@ function refuseForeign(top, others, files) {
   }
 }
 
-// Only schematic, board and project files inside the design's folder, and only over what the page was
+// Only schematic, board, project and simulator workbook files inside the design's folder, and only over what the page was
 // given: `base` is the text it loaded (none for a file it did not have). All are checked before any
 // is written.
 function save(top, files) {
@@ -74,7 +81,7 @@ function save(top, files) {
   const written = {}; // what was written where it differs from what was sent
   const writes = files.map(({ name, text, base = null }) => {
     const full = path.resolve(folder, name);
-    if (typeof text !== 'string' || !/\.kicad_(sch|pcb|pro)$/.test(full) || !full.startsWith(folder + path.sep))
+    if (typeof text !== 'string' || !/\.(kicad_sch|kicad_pcb|kicad_pro|wbk)$/.test(full) || !full.startsWith(folder + path.sep))
       throw new Error(`refused to write ${name}`);
     const there = fs.existsSync(full);
     const parent = path.dirname(full);

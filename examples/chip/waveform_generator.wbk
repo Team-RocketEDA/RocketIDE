@@ -1,0 +1,37 @@
+{
+  "tabs": [
+    {
+      "analysis": "TRAN",
+      "commands": [
+        ".tran 20n 16u",
+        ".kicad adjustpaths",
+        ".save all",
+        ".probe alli",
+        ".probe allp"
+      ],
+      "dottedSecondary": false,
+      "showGrid": true,
+      "measurements": [],
+      "traces": [
+        {
+          "color": "rgb(220, 20, 60)",
+          "signal": "V(/vout)",
+          "trace_type": 257
+        },
+        {
+          "color": "rgb(0, 114, 255)",
+          "signal": "V(/vfilt)",
+          "trace_type": 257
+        }
+      ],
+      "legend": {
+        "x": 130,
+        "y": 20
+      }
+    }
+  ],
+  "custom_cursors": 2,
+  "last_sch_text_sim_command": ".tran 20n 16u",
+  "user_defined_signals": [],
+  "version": 7
+}

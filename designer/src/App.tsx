@@ -663,7 +663,13 @@ export function App(): JSX.Element {
   const openProjectFiles = useCallback((files: PickedFile[] | null) => {
     // [rocket] going to another project: what the editors hold goes to this one first
     const held = projectFilesRef.current;
-    if (held && (!files || projectNameOf(files) !== projectNameOf(held))) void flushSavesRef.current();
+    const leaving = held && (!files || projectNameOf(files) !== projectNameOf(held));
+    // [rocket] the IC layout's unsaved edits live in KLayout: another project would drop them unasked
+    if (leaving && window.rocketUnsaved?.().layout?.length) {
+      DisplayErrorMessage('The IC layout has unsaved edits. Save it (or undo them) before opening another project.');
+      return;
+    }
+    if (leaving) void flushSavesRef.current();
     liveEdits.current.clear();
     // "Simulator must be closed before loading another schematic" (files-io.cpp:1711)
     closeSimulatorRef.current();
@@ -2110,7 +2116,14 @@ export function App(): JSX.Element {
   closeSimulatorRef.current = closeSimulator;
   /** Close the simulator before its project goes: it may ask about the workbook. */
   const askToSaveChanges = useCallback(
-    async (): Promise<boolean> => (await simFrameRef.current?.Close()) ?? true,
+    async (): Promise<boolean> => {
+      // [rocket] the IC layout's unsaved edits live in KLayout: another project would drop them unasked
+      if (window.rocketUnsaved?.().layout?.length) {
+        DisplayErrorMessage('The IC layout has unsaved edits. Save it (or undo them) before opening another project.');
+        return false;
+      }
+      return (await simFrameRef.current?.Close()) ?? true;
+    },
     [],
   );
   /**
