@@ -36,6 +36,7 @@ class Stages:
     def __init__(self, job: Path, run: str) -> None:
         self.file = job / "out" / "stages.json"
         self.run = run
+        self.inputs: dict[str, str] = {}  # what this run read, so a later edit marks its results old
         self.stages: list[dict[str, object]] = []
         self.started = time.monotonic()
 
@@ -53,7 +54,7 @@ class Stages:
 
     def write(self) -> None:
         part = self.file.with_suffix(".part")
-        part.write_text(json.dumps({"run": self.run, "stages": self.stages}) + "\n")
+        part.write_text(json.dumps({"run": self.run, "inputs": self.inputs, "stages": self.stages}) + "\n")
         part.replace(self.file)
 
 
@@ -67,6 +68,12 @@ def sha(path: Path) -> str:
 
 def verilog(job: Path) -> list[Path]:
     return sorted((job / "source").glob("*.v"))
+
+
+def inputs(job: Path) -> dict[str, str]:
+    """The sha256 of every Verilog file a run reads, testbenches included."""
+    files = [*verilog(job), *sorted((job / "source" / "bench").glob("*.v"))]
+    return {p.relative_to(job).as_posix(): sha(p) for p in files}
 
 
 def testbench(job: Path) -> str:
@@ -142,7 +149,7 @@ def take(job: Path, run: str, final: Path, before: dict[str, str]) -> str:
     gds, netlist = final / "gds" / f"{top}.gds", final / "pnl" / f"{top}.pnl.v"
     if not gds.is_file() or not netlist.is_file():
         raise Failed("the flow left no layout or netlist")
-    if {f"source/{p.name}": sha(p) for p in verilog(job)} != before:
+    if inputs(job) != before:
         raise Failed("the Verilog changed while the flow ran; build again")
     named = json.loads((job / "rocket.json").read_text())["gds"]
     for source, target in ((netlist, job / "netlist" / f"{top}.pnl.v"), (gds, job / named)):
@@ -170,8 +177,8 @@ def main() -> int:
     stages = Stages(job, run)
     try:
         stages.start("Verilog")
-        before = {f"source/{p.name}": sha(p) for p in verilog(job)}
-        if not before:
+        before = stages.inputs = inputs(job)
+        if not verilog(job):
             raise Failed("source/ has no Verilog yet")
         stages.end("done", ", ".join(before))
         stages.start("testbench")

@@ -56,10 +56,17 @@ RECORDED = {
 
 
 NO_DECK = "No board simulation: this project has no circuit deck."
+NO_CHIP_DECK = "No simulation for this project."
 
 
 def has_deck(design: Path, tab: str) -> bool:
-    return tab != "board" or (design / "source-board/demo.json").is_file()
+    if tab != "board":  # sims.py says so when the chip on screen is not the one these decks are for
+        return not os.environ.get("ROCKETEDA_NO_CHIP_DECK")
+    return (design / "source-board/demo.json").is_file()
+
+
+def absent(tab: str) -> str:
+    return NO_DECK if tab == "board" else NO_CHIP_DECK
 
 
 def tool(folder: Path, *command: str, env: dict[str, str] | None = None, judge: bool = False) -> None:
@@ -311,7 +318,7 @@ def stale(design: Path, tab: str, record: dict[str, object]) -> list[str]:
 def note(design: Path, tab: str) -> str:
     """What a person approving should know about this tab's results."""
     if not has_deck(design, tab):
-        return NO_DECK
+        return absent(tab)
     try:
         record = json.loads((design / f"sims/{tab}.json").read_text())
     except (OSError, ValueError):
@@ -377,7 +384,7 @@ def server(design: Path, port: int) -> ThreadingHTTPServer:
             out = design / "sims" / f"{tab}.json"
             body = b'{"nothing": "Not run."}'
             if not has_deck(design, tab):
-                body = json.dumps({"absent": NO_DECK}).encode()
+                body = json.dumps({"absent": absent(tab)}).encode()
             elif tab in PENDING:
                 body = b'{"nothing": "Running the simulations (about half a minute)..."}'
             elif out.is_file():

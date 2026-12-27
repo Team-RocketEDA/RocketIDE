@@ -36,14 +36,26 @@ function built(root, stem) {
   }
 }
 
+/** The job's Verilog and testbenches, as named in a build record. */
+function verilog(root) {
+  return ['source', 'source/bench'].flatMap((folder) => {
+    const full = path.join(root, folder);
+    return fs.existsSync(full)
+      ? fs.readdirSync(full).filter((f) => f.endsWith('.v')).map((f) => `${folder}/${f}`)
+      : [];
+  });
+}
+
+/** A job (new-job.sh) has its own testbench; the simulation server knows only the example. */
+const isJob = (root) => !!root && fs.existsSync(path.join(root, 'AGENTS.md'));
+
 /** Why the netlist no longer stands for the project's Verilog, or ''. */
 function stale(root, stem) {
   const record = built(root, stem);
   if (!record) return '';
-  const source = path.join(root, 'source');
-  const now = fs.existsSync(source) ? fs.readdirSync(source).filter((f) => f.endsWith('.v')) : [];
+  const now = verilog(root);
   const then = Object.keys(record.inputs ?? {});
-  if (now.length !== then.length || now.some((f) => sha(path.join(source, f)) !== record.inputs[`source/${f}`]))
+  if (now.length !== then.length || now.some((f) => sha(path.join(root, f)) !== record.inputs[f]))
     return 'the netlist is older than the Verilog: place and route again';
   if (sha(path.join(root, 'netlist', `${stem}.pnl.v`)) !== record.netlist)
     return 'the netlist was changed after the build';
@@ -59,6 +71,15 @@ async function lvs(file, root, stem, signal) {
   if (got.verdict === 'PASS' && !built(root, stem))
     return { ...got, detail: 'there is no record of which Verilog this netlist was made from' };
   return got;
+}
+
+/** The name of the chip the project's rocket.json points at. */
+function chipStem(root) {
+  try {
+    return path.basename(JSON.parse(fs.readFileSync(path.join(root, 'rocket.json'), 'utf8')).gds, '.gds');
+  } catch {
+    return '';
+  }
 }
 
 /** DRC and LVS of the layout file the project names, for ./check. */
@@ -203,7 +224,9 @@ export function createChecks({ view, sims }) {
     } catch (error) {
       shot = { error: error.message };
     }
-    const record = shot.file ? built(shot.root, shot.stem) : null;
+    const root = shot.root ?? (await state()).root;
+    const stem = shot.stem ?? (root ? chipStem(root) : '');
+    const record = root && stem ? built(root, stem) : null;
     const jobs = {
       drc: () =>
         shot.file
@@ -212,8 +235,12 @@ export function createChecks({ view, sims }) {
       lvs: () => (shot.file ? lvs(shot.file, shot.root, shot.stem, stopped) : not(shot.error)),
       // a job built here has its own testbench; the simulation server knows only the example's
       sim: () => {
-        if (!record) return simulation(sims, stopped);
-        const old = stale(shot.root, shot.stem);
+        if (!record) {
+          if (!root) return not('the open project is not known');
+          if (!isJob(root)) return simulation(sims, stopped);
+          return not(verilog(root).length ? 'not built yet: ./build runs the testbench' : 'no Verilog yet');
+        }
+        const old = stale(root, stem);
         return old
           ? not(old)
           : { verdict: record.testbench === 'PASS' ? 'PASS' : 'did not run', detail: "the job's own testbench, at the last build" };

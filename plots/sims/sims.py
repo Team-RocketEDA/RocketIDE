@@ -53,7 +53,11 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8272)
     args = parser.parse_args()
     design = args.design.resolve()
-    linked = make(args.project.resolve(), design)
+    project = args.project.resolve()
+    linked = make(project, design)
+    # the decks and testbench are the example's: a chip job, or a project without its Verilog, has none
+    if (project / "AGENTS.md").is_file() or len(linked) < len(VERILOG):
+        os.environ["ROCKETEDA_NO_CHIP_DECK"] = "1"
     print(f"simulating the project's {', '.join(linked) or 'no Verilog'}", flush=True)
     serve = str(APP / "board/serve")
     os.execv(sys.executable, [sys.executable, serve, "--design", str(design), "--port", str(args.port)])

@@ -92,6 +92,13 @@ function shown(text) {
   return [...items.filter((c) => !wire(c)).map(plain), ...runs(items.filter(wire))].sort().join('\n');
 }
 
+/** A new job's sheet: says it is blank and holds nothing but its ports, so nobody's work. */
+function blank(text) {
+  if (!text.includes('Blank until the first build')) return false;
+  const root = tree(text);
+  return (Array.isArray(root) ? root : []).every((c) => !Array.isArray(c) || !ITEMS.has(c[0]) || c[0] === 'hierarchical_label' || c[0] === 'title_block');
+}
+
 /** The mark of a drawn file's content. */
 const mark = (name, text) => sha1(name.endsWith('.kicad_sch') ? shown(text) : text);
 
@@ -106,7 +113,7 @@ function writeDrawn(folder, files, say) {
     const full = path.join(folder, name);
     const was = fs.existsSync(full) ? fs.readFileSync(full, 'utf8') : text;
     // the whole text is also accepted: what a record made before the marks holds
-    if (was !== text && mark(name, was) !== drawn[name] && sha1(was) !== drawn[name]) {
+    if (was !== text && !blank(was) && mark(name, was) !== drawn[name] && sha1(was) !== drawn[name]) {
       const end = path.extname(name);
       const copy = `${name.slice(0, -end.length)}.kept-${sha1(was).slice(0, 8)}${end}`;
       fs.writeFileSync(path.join(folder, copy), was);
