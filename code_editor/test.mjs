@@ -48,6 +48,12 @@ test('refuses a request without the token, with another origin, or for a file ou
   assert.equal((await call('/code/file?path=../../etc/x.py')).status, 400);
 });
 
+test('a generated netlist is not listed as source and is not where a module is found', async () => {
+  assert.ok(fs.existsSync(path.join(folder, 'netlist/waveform_gen.pnl.v')));
+  const { data } = await call('/code/project');
+  assert.doesNotMatch(JSON.stringify(data), /netlist\/|\.pnl\.v/);
+});
+
 test('maps the demo chip blocks to their sources', async () => {
   const { data } = await call('/code/project');
   const source = Object.fromEntries(data.blocks.map((b) => [b.name, b.source]));
