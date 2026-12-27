@@ -250,9 +250,7 @@ class RefusedSaveTest(RunTest):
             page.goto(self.url)
             page.get_by_text("IC Layout", exact=True).first.click()
             page.wait_for_function(DRAWN, timeout=90000)
-            self.change_outside()
-            page.evaluate("path => window.dispatchEvent(new CustomEvent('rocket:file-changed', {detail: {path}}))",
-                          str(self.gds))
+            self.change_outside()  # the app's own watcher says so: nothing is sent by the test
             page.get_by_text("changed on disk and was reloaded").filter(visible=True).first.wait_for()
             browser.close()
 

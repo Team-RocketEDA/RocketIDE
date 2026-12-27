@@ -463,17 +463,17 @@ export default function KLayoutViewport(props: Props) {
       command('goto', [x0! - 1, y0! - 1, x1! + 1, y1! + 1]);
     };
     window.addEventListener('rocket:zoom', go);
-    // The project watcher saw a file change: the server reloads if it is the one drawn
+    // The project watcher saw files change (server/watch_page.js): the server reloads if it draws one
     const changed = (event: Event) => {
-      const path = (event as CustomEvent<{ path?: string }>).detail?.path ?? '';
-      if (path.toLowerCase().endsWith('.gds')) send('changed');
+      const { files } = (event as CustomEvent<{ files?: { name: string }[] }>).detail;
+      if ((files ?? []).some((file) => file.name.toLowerCase().endsWith('.gds'))) send('changed');
     };
-    window.addEventListener('rocket:file-changed', changed);
+    window.addEventListener('rocket:files', changed);
     connect();
     return () => {
       window.removeEventListener('rocket:drc', drc);
       window.removeEventListener('rocket:zoom', go);
-      window.removeEventListener('rocket:file-changed', changed);
+      window.removeEventListener('rocket:files', changed);
       closed = true;
       watcher.disconnect();
       clearInterval(look);
