@@ -12,10 +12,25 @@
  * are engine maths and paying for a document on all of them is a real cost for
  * no gain.
  */
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   esbuild: { jsx: 'automatic' },
+  // RocketEDA: our folders beside ZIRO's are imported as `@rocket/...`, as `server/serve.mjs`
+  // resolves them. They lie outside ZIRO's packages, so React has to stay the one copy.
+  resolve: {
+    alias: { '@rocket': fileURLToPath(new URL('..', import.meta.url)) },
+    dedupe: [
+      'react',
+      'react-dom',
+      '@ziroeda/eeschema',
+      '@ziroeda/common',
+      '@ziroeda/wx',
+      '@ziroeda/bitmaps_png',
+      '@ziroeda/include',
+    ],
+  },
   /**
    * A rendered toolbar reaches KiCad's vendored icons through
    * `import.meta.glob('../assets/toolbar/*.svg', { query: '?url' })`
