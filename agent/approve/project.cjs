@@ -22,9 +22,15 @@ const OPEN = [
 ];
 
 /** The chip's GDS, the file the IC Layout editor writes: the project's rocket.json names it.
+ * Empty for a board project, which has none; never throws, so the window always opens.
  * @param {string} project */
 function gdsOf(project) {
-  return path.resolve(project, JSON.parse(fs.readFileSync(path.join(project, "rocket.json"), "utf8")).gds);
+  try {
+    const gds = JSON.parse(fs.readFileSync(path.join(project, "rocket.json"), "utf8")).gds;
+    return typeof gds === "string" && gds ? path.resolve(project, gds) : "";
+  } catch {
+    return "";
+  }
 }
 
 /** @param {string} project the KiCad project's folder @param {string} layout the GDS the layout editor writes
@@ -39,7 +45,7 @@ function tab(project, layout, sims) {
     id: "chip",
     title: "Chip",
     schematic: { files: names.filter((name) => DRAWING.test(path.basename(name))) },
-    layout: { files: [path.relative(project, layout)] },
+    layout: { files: layout ? [path.relative(project, layout)] : [] },
     sims: { files: results.map((full) => path.relative(project, full)) },
     code: { files: names.filter((name) => SOURCE.test(path.basename(name))) },
     open: OPEN,
@@ -56,8 +62,11 @@ function refusal(page, layout, sims) {
     { pane: "schematic", info: Array.isArray(schematic) ? { unsaved: schematic } : null },
     // the Code window says nothing until it has been opened: then it has no edits
     { pane: "code", info: page ? { unsaved: page.code ?? [] } : null },
-    // the IC Layout page says what it holds (once opened); a layout server that answers adds its own
-    { pane: "layout", info: page ? { unsaved: [...(page.layout ?? []), ...(layout?.unsaved ?? [])], checking: layout?.checking } : null },
+    // the layout server must answer; what the IC Layout page holds is added to what it says
+    {
+      pane: "layout",
+      info: Array.isArray(layout?.unsaved) ? { unsaved: [...(page?.layout ?? []), ...layout.unsaved], checking: layout.checking } : null,
+    },
     { pane: "sims", info: sims ?? {} },
   ]);
 }

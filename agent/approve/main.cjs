@@ -16,7 +16,7 @@ const no = (message) => ({ ok: false, message });
 
 /**
  * @param {any} window the app's window
- * @param {{ folder: string, layout: string, layoutPort: number, sims?: string, simsPort?: number }} where
+ * @param {{ folder: string, layout?: string, layoutPort: number, sims?: string, simsPort?: number }} where
  * @param {any} [electron] stubbed in tests
  */
 function install(window, where, electron = require("electron")) {
@@ -30,7 +30,9 @@ function install(window, where, electron = require("electron")) {
   /** The open items it shows. @type {string[]} */
   let items = [];
 
-  const tabNow = () => project.tab(folder, where.layout, where.sims);
+  // read each time: rocket.json can change while the window is open
+  const layoutNow = () => where.layout ?? project.gdsOf(folder);
+  const tabNow = () => project.tab(folder, layoutNow(), where.sims);
   /** What a local server says, or null if it does not answer. @param {string} url @returns {Promise<any>} */
   const ask = (url) =>
     fetch(url, { signal: AbortSignal.timeout(3000) })
@@ -134,7 +136,7 @@ function install(window, where, electron = require("electron")) {
   const button = (/** @type {any} */ event) =>
     Boolean(event.senderFrame && event.senderFrame === window.webContents.mainFrame);
   ipcMain.handle("rocket-approve:state", (/** @type {any} */ event) =>
-    button(event) ? project.standing(folder, where.layout, where.sims) : null,
+    button(event) ? project.standing(folder, layoutNow(), where.sims) : null,
   );
   ipcMain.handle("rocket-approve:open", (/** @type {any} */ event) => void (button(event) && openBox()));
 }
