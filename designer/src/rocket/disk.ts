@@ -17,6 +17,7 @@ import { reportUnsaved } from '../../../agent/approve/unsaved.js';
 import './godown.js';
 import '../../../plots/overlay.js';
 import { writer } from '../../../server/writes.js';
+import '../../../server/watch_page.js';
 import { mirror, projects, waiting, type Change } from './saves.js';
 
 type File = { name: string; text: string };
