@@ -287,6 +287,9 @@ importers:
       '@ziroeda/gerbview':
         specifier: workspace:*
         version: link:../gerbview
+      '@ziroeda/iclayout':
+        specifier: workspace:*
+        version: link:../iclayout
       '@ziroeda/include':
         specifier: workspace:*
         version: link:../include
@@ -483,6 +486,73 @@ importers:
       fflate:
         specifier: ^0.8.3
         version: 0.8.3
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
+    devDependencies:
+      '@types/react':
+        specifier: ^18.3.18
+        version: 18.3.31
+      vite:
+        specifier: ^6.0.7
+        version: 6.4.3(@types/node@24.19.5)(terser@5.51.2)
+
+  iclayout:
+    dependencies:
+      '@ziroeda/3d-viewer':
+        specifier: workspace:*
+        version: link:../3d-viewer
+      '@ziroeda/bitmaps_png':
+        specifier: workspace:*
+        version: link:../bitmaps_png
+      '@ziroeda/clipper2':
+        specifier: workspace:*
+        version: link:../thirdparty/clipper2
+      '@ziroeda/common':
+        specifier: workspace:*
+        version: link:../common
+      '@ziroeda/core':
+        specifier: workspace:*
+        version: link:../libs/core
+      '@ziroeda/idftools':
+        specifier: workspace:*
+        version: link:../utils/idftools
+      '@ziroeda/include':
+        specifier: workspace:*
+        version: link:../include
+      '@ziroeda/kimath':
+        specifier: workspace:*
+        version: link:../libs/kimath
+      '@ziroeda/kiplatform':
+        specifier: workspace:*
+        version: link:../libs/kiplatform
+      '@ziroeda/libc':
+        specifier: workspace:*
+        version: link:../external/libc
+      '@ziroeda/pcbnew':
+        specifier: workspace:*
+        version: link:../pcbnew
+      '@ziroeda/rectpack2d':
+        specifier: workspace:*
+        version: link:../thirdparty/rectpack2d
+      '@ziroeda/sexpr':
+        specifier: workspace:*
+        version: link:../libs/sexpr
+      '@ziroeda/wx':
+        specifier: workspace:*
+        version: link:../external/wx
+      '@ziroeda/zint':
+        specifier: workspace:*
+        version: link:../thirdparty/zint
+      clipper-lib:
+        specifier: ^6.4.2
+        version: 6.4.2
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.3
+      polygon-clipping:
+        specifier: ^0.15.7
+        version: 0.15.7
       react:
         specifier: ^18.3.1
         version: 18.3.1
