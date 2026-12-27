@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The digital sheets in the app: a block with nothing inside opens its Verilog at its line (eeschema/tools/sch_selection_tool.ts),
 // and after a Verilog save the sheets are drawn again and a reload is offered.
-import { IsOK } from '@ziroeda/common/confirm.js';
+import { DisplayInfoMessage, IsOK } from '@ziroeda/common/confirm.js';
 
 import { openRocketWindow } from '../../designer/src/rocket/windows.js';
 
@@ -21,7 +21,11 @@ window.fetch = async (input, init) => {
 
 async function redraw(): Promise<void> {
   const answer = await send('/digital/draw', { method: 'POST' });
-  const body: { changed?: string[]; error?: string } = await answer.json();
+  const body: { changed?: string[]; kept?: string[]; error?: string } = await answer.json();
+  if (body.kept?.length) await DisplayInfoMessage(body.kept.join('\n'));
   if (!body.changed?.length) return;
   if (await IsOK('The digital block was drawn again from the Verilog. Reload now to see it? (The app opens again at the Project Manager.)')) window.location.reload();
 }
+
+// Once when the editor loads, so that a copy kept while the app started is said too.
+void redraw().catch(() => undefined);

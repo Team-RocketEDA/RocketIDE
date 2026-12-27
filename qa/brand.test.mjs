@@ -82,7 +82,31 @@ test('About says RocketEDA and what it is based on', () => {
 });
 
 test('no support chat: the app ships no outside chat widget', () => {
-  const files = [...sources(), 'common/widgets/shell.css', 'designer/.env.production', 'designer/.env.example'];
-  const names = /ChatWidget|CHAT_WIDGET|chat-widget|setSupportChatOpener|ze-chat-(frame|handle|close)|Crisp/;
-  assert.deepEqual(files.filter((f) => fs.existsSync(path.join(repo, f)) && names.test(read(f))), []);
+  const files = [
+    ...sources(),
+    'common/widgets/shell.css',
+    'designer/.env.production',
+    'designer/.env.example',
+  ];
+  const names =
+    /ChatWidget|CHAT_WIDGET|chat-widget|setSupportChatOpener|ze-chat-(frame|handle|close)|Crisp/;
+  assert.deepEqual(
+    files.filter((f) => fs.existsSync(path.join(repo, f)) && names.test(read(f))),
+    [],
+  );
+});
+
+test('no hosted service of the upstream app is asked unless a build names one', () => {
+  const live = (file) =>
+    file.endsWith('.ts')
+      ? code(read(file))
+      : read(file)
+          .split('\n')
+          .filter((line) => !/^\s*#/.test(line));
+  const hosts = /\.r2\.dev|ziroeda\.com|ziroeda[a-z-]*\.pages\.dev|ingest[a-z.]*\.sentry\.io/i;
+  const files = ['designer/src/libraryHosts.ts', 'designer/.env.production', 'vercel.json'];
+  assert.deepEqual(
+    files.filter((file) => live(file).some((line) => hosts.test(line))),
+    [],
+  );
 });

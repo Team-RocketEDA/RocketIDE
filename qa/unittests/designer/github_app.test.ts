@@ -54,9 +54,8 @@ describe('the App, not the OAuth app', () => {
     expect(u.origin + u.pathname).toBe('https://github.com/login/oauth/authorize');
     expect(u.searchParams.get('client_id')).toBe('Iv23liWBsV0BNxfsmQQ8');
     expect(u.searchParams.has('scope')).toBe(false);
-    expect(u.searchParams.get('redirect_uri')).toBe(
-      'https://designer.ziroeda.com/api/github/callback',
-    );
+    // RocketEDA: no callback address is built in; a build names its own.
+    expect(u.searchParams.get('redirect_uri')).toBe('');
   });
 
   it('installs through github.com/apps/ziroeda, carrying the state', () => {

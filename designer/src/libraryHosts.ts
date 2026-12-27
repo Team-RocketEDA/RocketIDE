@@ -2,42 +2,34 @@
 // Copyright (C) 2026 ZiroEDA and contributors.
 // Portions derived from KiCad, copyright The KiCad Developers. See NOTICE.md.
 /**
- * Where the hosted libraries live.
+ * Where the libraries are fetched from.
  *
- * The full KiCad sets, symbols, footprints, packages3D (pre-converted to .glb)
- * and the demo projects, are served from this project's Cloudflare R2 bucket,
- * so the app has the same library table wherever it runs. `public/symbols`,
- * `public/footprints` and friends hold only a small bundled subset, kept as an
- * offline fallback.
- *
- * The bucket URL is the built-in default *in code* rather than deployment-only
- * configuration: a dev server that silently fell back to the bundled subset
- * would resolve fewer footprints and symbols than production, which quietly
- * changes what ERC and the choosers report. A `VITE_*_URL` still overrides it
- * (vercel.json sets them to this same bucket).
+ * RocketEDA asks no hosted library by itself: every default is what ships in
+ * `public/`, a small subset of KiCad's sets. A `VITE_*_URL` points a build at a
+ * host that serves more (`server/serve.mjs` names the local KiCad libraries).
  */
 
 // The cast keeps this module loadable outside Vite (the qa test runner).
 const viteEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
 
-/** The library bucket's public host. */
-export const LIBRARY_HOST = 'https://pub-ac941e05e1284f409be2ed74ddb151b3.r2.dev';
+/** The bundled subsets under `public/`, also the offline fallback. */
+export const bundledBase = (kind: 'symbols' | 'footprints' | 'models3d' | 'demos'): string =>
+  `${viteEnv?.BASE_URL ?? '/'}${kind}`;
+
+/** `<base>/bundles.json`, the whole-set catalogues. Unset, it is this app's own origin. */
+export const LIBRARY_HOST = viteEnv?.VITE_LIBRARY_URL || '';
 
 /** `<base>/index.json` + `<base>/<Library>.kicad_sym`. */
-export const SYMBOLS_HOST = viteEnv?.VITE_SYMBOLS_URL || `${LIBRARY_HOST}/symbols`;
+export const SYMBOLS_HOST = viteEnv?.VITE_SYMBOLS_URL || bundledBase('symbols');
 
 /** `<base>/index.json` + `<base>/<Library>.pretty/<Footprint>.kicad_mod`. */
-export const FOOTPRINTS_HOST = viteEnv?.VITE_FOOTPRINTS_URL || `${LIBRARY_HOST}/footprints`;
+export const FOOTPRINTS_HOST = viteEnv?.VITE_FOOTPRINTS_URL || bundledBase('footprints');
 
-/** `<base>/<Library>.3dshapes/<Model>.glb`, the bucket root. */
-export const MODELS3D_HOST = viteEnv?.VITE_MODELS3D_URL || LIBRARY_HOST;
+/** `<base>/<Library>.3dshapes/<Model>.glb`. */
+export const MODELS3D_HOST = viteEnv?.VITE_MODELS3D_URL || bundledBase('models3d');
 
 /** `<base>/index.json` + the demo project archives. */
-export const DEMOS_HOST = viteEnv?.VITE_DEMOS_URL || `${LIBRARY_HOST}/demos`;
-
-/** The bundled subsets under `public/`, the offline fallback. */
-export const bundledBase = (kind: 'symbols' | 'footprints'): string =>
-  `${viteEnv?.BASE_URL ?? '/'}${kind}`;
+export const DEMOS_HOST = viteEnv?.VITE_DEMOS_URL || bundledBase('demos');
 
 /**
  * The base each library kind is currently served from. It starts at the hosted

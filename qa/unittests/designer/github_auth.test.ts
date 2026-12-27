@@ -36,10 +36,9 @@ describe('the authorize URL', () => {
     // The App's registration (App ID 5822864, slug ziroeda), not the retired OAuth app's.
     expect(u.searchParams.get('client_id')).toBe('Iv23liWBsV0BNxfsmQQ8');
     expect(GITHUB_CLIENT_ID).toBe('Iv23liWBsV0BNxfsmQQ8');
-    expect(u.searchParams.get('redirect_uri')).toBe(
-      'https://designer.ziroeda.com/api/github/callback',
-    );
-    expect(GITHUB_CALLBACK_URL).toBe('https://designer.ziroeda.com/api/github/callback');
+    // RocketEDA: no callback address is built in; a build names its own.
+    expect(u.searchParams.get('redirect_uri')).toBe('');
+    expect(GITHUB_CALLBACK_URL).toBe('');
     // A GitHub App's token reaches what its installation allows; a scope would be ignored.
     expect(u.searchParams.has('scope')).toBe(false);
     expect(u.searchParams.get('state')).toBe(STATE);

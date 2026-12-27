@@ -2381,6 +2381,7 @@ export function HomePage({
             {session && openProjectId && (
               <ShareButton projectId={openProjectId} projectName={projName || 'this project'} />
             )}
+            {/* RocketEDA: a build without accounts shows no account button. */}
             {session ? (
               <AccountButton
                 email={session.user.email ?? ''}
@@ -2396,16 +2397,15 @@ export function HomePage({
                 sourceUrl={URL_GET_INVOLVED}
                 workspaceUrl={WORKSPACE_URL}
               />
-            ) : (
+            ) : authEnabled ? (
               <AccountButton
                 email={null}
-                // A build without accounts (a self-hosted one, say) has nothing to sign in to.
-                onSignIn={authEnabled ? () => toAuth('signin') : undefined}
+                onSignIn={() => toAuth('signin')}
                 chatUrl={COMMUNITY_CHAT_URL}
                 sourceUrl={URL_GET_INVOLVED}
                 workspaceUrl={WORKSPACE_URL}
               />
-            )}
+            ) : null}
           </>
         }
       />

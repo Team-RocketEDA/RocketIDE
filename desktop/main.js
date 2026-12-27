@@ -63,13 +63,13 @@ app.whenReady().then(() => {
     });
     if (choice === 1) event.preventDefault();
   });
-  require("./close/main.cjs").install(window, { layoutPort: Number(process.env.ROCKET_LAYOUT_PORT || 8271) });
+  require("./close/main.cjs").install(window, { layoutPort: Number(process.env.ROCKET_VIEW_PORT || 8274) });
   // Approve. Only this window can open its dialog, so a browser cannot approve.
   const repo = path.resolve(__dirname, "..");
   const folder = process.env.ROCKET_PROJECT || path.join(repo, "work/chip"); // as run
   require("../agent/approve/main.cjs").install(window, {
     folder,
-    layoutPort: Number(process.env.ROCKET_LAYOUT_PORT || 8271),
+    layoutPort: Number(process.env.ROCKET_VIEW_PORT || 8274), // KLayout's viewport server
     sims: path.join(repo, "work/sims"),
     simsPort: Number(process.env.ROCKET_SIMS_PORT || 8272),
   });

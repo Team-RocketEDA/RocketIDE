@@ -47,20 +47,20 @@ function install(window, where, electron = require("electron"), times = {}) {
     if (page === undefined) return null;
     const drawn = Object.values(page).flatMap((list) => list ?? []);
     const held = await layoutUnsaved();
-    if (held) return [...drawn, ...held];
+    if (held) return [...new Set([...drawn, ...held])]; // the page and the server name the same file
     return drawn.length ? [...drawn, "IC layout: it does not answer, so it cannot tell"] : null;
   }
 
   /** The layout editor's own Save, as its page sends it. */
   async function saveLayout() {
     // Node's WebSocket takes headers; the server answers only its own origin
-    const socket = new WebSocket(`ws://${layout}/ws?chip=edit`, /** @type {any} */ ({ headers: { Origin: `http://${layout}` } }));
+    const socket = new WebSocket(`ws://${layout}/ws`, /** @type {any} */ ({ headers: { Origin: `http://${layout}` } }));
     const opened = new Promise((done) => {
       socket.onopen = () => done(true);
       socket.onerror = () => done(false);
     });
     if (await within(opened, 3000)) {
-      socket.send(JSON.stringify({ type: "cmd", name: "save" }));
+      socket.send(JSON.stringify({ msg: "save" }));
       for (let tries = 0; tries < 30 && (await layoutUnsaved())?.length; tries++) await pause(100);
     }
     socket.close();

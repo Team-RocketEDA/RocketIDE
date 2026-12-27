@@ -105,7 +105,7 @@ function model(json, name, boundary) {
         const constants = parts.map((p) => (p.pin ? '' : `${p.text.length}'b${p.text}`)).filter(Boolean).join(' ');
         // one tap off one source names its range on the box; a join of several names each at its input
         const single = inputs.length === 1 && !constants;
-        const label = single ? inputs[0].shown || '{ }' : constants || '{ }';
+        const label = single ? inputs[0].shown || 'join' : constants || 'join';
         if (single) inputs[0].shown = '';
         const made = { id: `bits:${id}`, kind: 'bits', label, source: '', pins: [...inputs, { name: 'Y', shown: '', output: true, bits }] };
         extra.set(id, made);

@@ -166,8 +166,8 @@ export const shortDescription = (aPart: ZIRO_ROW): string =>
     ? aPart.description.slice(0, -aPart.size.length - 2)
     : aPart.description;
 
-/** Where a part request or an error report goes. */
-const PARTS_MAIL = 'admin@ziroeda.com';
+/** Where a part request or an error report goes. RocketEDA runs no parts service: nobody yet. */
+const PARTS_MAIL = '';
 
 const rupees = (n: number | null): string => (n == null ? 'Price on request' : `₹${n.toFixed(2)}`);
 

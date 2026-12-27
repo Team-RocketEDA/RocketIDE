@@ -13,13 +13,13 @@ const flat = (cells: ViewportState['cells'], seen = new Set<string>()): string[]
 export function IcPanels({ state, api, width }: { state: ViewportState | null; api: () => ViewportApi | null; width: number }) {
   return (
     <div className="ze-rightdock" style={{ width }}>
-      <div className="ze-panel grow">
+      <div className="ze-panel grow" style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <div className="ze-panel-header">Layers</div>
         <div style={{ overflow: 'auto', flex: 1 }} data-testid="ic-layers">
           {state?.layers.map((layer) => (
             <div key={layer.name} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '1px 6px', background: layer.active ? '#4a2b26' : undefined }}>
               <input type="checkbox" checked={layer.visible} title="Show this layer" onChange={() => api()?.setLayer(layer.name, { visible: !layer.visible })} />
-              <span style={{ width: 12, height: 12, background: layer.colour, flex: 'none' }} />
+              <img alt="" src={layer.swatch} style={{ width: 24, height: 12, flex: 'none', background: layer.colour }} />
               <span style={{ cursor: 'default', flex: 1 }} onClick={() => api()?.command('activeLayer', layer.name)}>
                 {layer.name} {layer.layer}/{layer.datatype}
               </span>
@@ -27,7 +27,7 @@ export function IcPanels({ state, api, width }: { state: ViewportState | null; a
           ))}
         </div>
       </div>
-      <div className="ze-panel grow">
+      <div className="ze-panel grow" style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <div className="ze-panel-header">
           Cells <button type="button" title="Back to the cell this one was entered from" onClick={() => api()?.command('up')}>Up</button>
         </div>

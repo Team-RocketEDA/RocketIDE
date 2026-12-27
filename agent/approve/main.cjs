@@ -46,7 +46,7 @@ function install(window, where, electron = require("electron")) {
       window.webContents.executeJavaScript("window.rocketUnsaved ? window.rocketUnsaved() : null").catch(() => null),
       late,
     ]);
-    return project.refusal(page, await ask(`http://127.0.0.1:${where.layoutPort}/api/info`), await simsNow());
+    return project.refusal(page, layoutNow() ? await ask(`http://127.0.0.1:${where.layoutPort}/api/info`) : { unsaved: [] }, await simsNow());
   }
 
   async function list() {

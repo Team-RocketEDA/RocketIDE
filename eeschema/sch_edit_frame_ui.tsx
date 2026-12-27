@@ -7285,7 +7285,7 @@ function renderSheetNode(
       className={`ze-hier-node${isLast ? ' last' : ''}${isFirst ? ' first' : ''}`}
       style={{ '--lvl': level } as React.CSSProperties}
     >
-      <div className="ze-hier-row" onClick={() => onOpen(node.path, node.file)} title={node.file}>
+      <div className="ze-hier-row" onClick={() => onOpen(node.path, node.file)} data-tip={node.file}>
         {/* The dotted lead-in: from the parent's trunk (or, for a top-level
             sheet, from its own button) to the icon. */}
         <span className="ze-hier-guide" />
