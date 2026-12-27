@@ -17,6 +17,7 @@ import sys
 import tempfile
 import time
 import unittest
+import urllib.request
 from collections import Counter
 from pathlib import Path
 
@@ -98,7 +99,7 @@ class ViewportTest(unittest.IsolatedAsyncioTestCase):
         from kweb.layout_server import LayoutViewServerEndpoint
 
         app = viewport.build_app(Path(tempfile.gettempdir()), PORT, [])
-        (route,) = app.routes
+        route = app.app.routes[0]
         self.assertTrue(issubclass(route.endpoint, LayoutViewServerEndpoint), route.endpoint)
 
     def test_the_quick_png_holds_klayouts_pixels(self) -> None:
@@ -338,6 +339,84 @@ class ViewportTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(view.state["cell"], name)
                 await view.command("up")
                 self.assertEqual(view.state["cell"], top.name)
+        finally:
+            server.terminate()
+            server.wait()
+            shutil.rmtree(root)
+
+
+def agent(port: int, tool: str, **arguments: object) -> dict:
+    """One MCP tool call, as an agent makes it; the tool's answer."""
+    call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": arguments}}
+    request = urllib.request.Request(
+        f"http://127.0.0.1:{port}/mcp", json.dumps(call).encode(),
+        {"content-type": "application/json", "accept": "application/json, text/event-stream"},
+    )
+    with urllib.request.urlopen(request, timeout=200) as response:
+        result = json.load(response)["result"]
+    text = result["content"][0]["text"]
+    assert not result["isError"], text
+    return json.loads(text)
+
+
+ENGINE = Path(os.environ.get("ROCKET_ENGINE", Path.home() / "github/rocketEDA/RocketIDE/rocket-engine"))
+EXAMPLE = HERE.parents[2] / "examples/chip"
+
+
+@unittest.skipUnless((ENGINE / ".venv/bin/python").is_file(), "rocket-engine is not here")
+class AgentTest(unittest.IsolatedAsyncioTestCase):
+    async def test_the_agent_edits_the_persons_chip_and_drc_sees_it(self) -> None:
+        root = Path(tempfile.mkdtemp(prefix="s1-agent-"))
+        shutil.copytree(EXAMPLE, root, dirs_exist_ok=True)
+        gds = json.loads((root / "rocket.json").read_text())["gds"]
+        server = subprocess.Popen(
+            [sys.executable, str(HERE.parent / "viewport.py"), "--root", str(root), "--port", str(PORT + 2)],
+            stdout=subprocess.PIPE, text=True, env=os.environ | {"ROCKET_ENGINE": str(ENGINE)},
+        )
+        try:
+            assert server.stdout
+            self.assertIn("ready", server.stdout.readline())
+            for _ in range(100):
+                with socket_module.socket() as probe:
+                    if probe.connect_ex(("127.0.0.1", PORT + 2)) == 0:
+                        break
+                await asyncio.sleep(0.05)
+            port = PORT + 2
+            call = lambda tool, **args: asyncio.to_thread(agent, port, tool, **args)
+            async with websockets.connect(f"ws://127.0.0.1:{port}/ws", origin=f"http://127.0.0.1:{port}", max_size=None) as socket:
+                view = Viewport(socket)
+                await view.command("resize", width=1000, height=800)
+                await view.command("open", file=gds)
+
+                async def page(until) -> None:
+                    """Read what the page is sent, without asking, until it shows the change."""
+                    while not until(view.state):
+                        data = await asyncio.wait_for(socket.recv(), 20)
+                        if isinstance(data, str) and (message := json.loads(data))["msg"] == "state":
+                            view.state = message
+
+                layout = db.Layout()
+                layout.read(str(root / gds))
+                x = layout.top_cell().dbbox().right + 10.0  # empty space beside the chip
+                await call("add_box", layer="met1", x1=x, y1=10, x2=x + 0.05, y2=15)  # too thin
+                await page(lambda state: state["history"])
+                self.assertEqual(view.state["history"][-1]["actor"], "agent")
+                self.assertTrue(view.state["dirty"])
+                found = await call("drc")
+                self.assertEqual(found["verdict"], "FAIL", found)
+                self.assertIn("m1.1", " ".join(f["message"] for f in found["findings"]))
+                await page(lambda state: state["markers"])
+
+                (thin,) = (await call("look", x=x, y=12, half_width=1))["editable_shapes"]
+                await call("delete", shape_id=thin["id"])
+                await call("add_box", layer="met1", x1=x, y1=10, x2=x + 0.5, y2=15)
+                found = await call("drc")
+                self.assertEqual(found["verdict"], "PASS", found)
+                await page(lambda state: len(state["history"]) == 3 and not state["markers"])
+
+                await view.command("undo")  # the person takes back the agent's last change
+                self.assertEqual(len(view.state["history"]), 2)
+                self.assertEqual((await call("look", x=x, y=12, half_width=1))["editable_shapes"], [])
         finally:
             server.terminate()
             server.wait()

@@ -4,8 +4,10 @@
 The server is kweb's (kweb/src/kweb/layout_server.py): its endpoint streams the
 view and handles layers, modes, rulers, mouse, wheel and markers. Added here is
 one editing session (undo, redo, save) that every connection shares. No page and
-no buttons: the editor's shell sends named messages. It serves 127.0.0.1 only and
-opens only .gds files inside --root.
+no buttons: the editor's shell sends named messages. An agent edits the same
+session through the MCP tools of agent.py at /mcp; rocket-engine (ROCKET_ENGINE)
+gives it DRC verdicts. It serves 127.0.0.1 only and opens only .gds files inside
+--root.
 
     python viewport.py --root FOLDER [--port 8274] [--page APP_PORT]
 """
@@ -13,10 +15,14 @@ opens only .gds files inside --root.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import contextlib
 import json
 import os
 import sys
+import tempfile
+import time
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
@@ -28,10 +34,14 @@ import klayout.rdb as rdb
 import uvicorn
 from kweb.layout_server import LayoutViewServerEndpoint
 from starlette.applications import Starlette
-from starlette.routing import WebSocketRoute
+from starlette.responses import JSONResponse
+from starlette.routing import Mount, WebSocketRoute
+from starlette.types import ASGIApp, Receive, Scope, Send
 from starlette.websockets import WebSocket
 
+import agent
 import chips
+import rules
 import session as demo
 
 # A layout editor draws on every process layer, not only the demo's four.
@@ -42,6 +52,7 @@ EVERY_LEVEL = 99
 # The process's colours and fill patterns, read from the installed PDK (Apache-2.0, not copied here)
 LYP = Path(os.environ.get("ROCKET_LYP", Path.home() / ".local/share/pdk/sky130A/libs.tech/klayout/tech/sky130A.lyp"))
 DEFAULT_PORT = 8274
+ENGINE_BRIDGE = Path(__file__).resolve().parents[2] / "engine/bridge/engine.py"
 CANVAS = "#001023"  # KiCad's board canvas, so the drawing area looks like the shell's
 MOUSE = {
     "mouse_pressed": ("press", "send_mouse_press_event"),
@@ -310,6 +321,24 @@ class Project:
         self.size: tuple[int, int] | None = None
         self.marks: list[list[float]] = []
         self.editors: set[Editor] = set()
+        self.tasks: set[asyncio.Task[None]] = set()
+
+    async def publish(self) -> None:
+        for editor in list(self.editors):
+            with contextlib.suppress(RuntimeError):  # one that is just leaving
+                await editor.tell(editor.socket, editor.state())
+
+    async def say(self, message: dict[str, Any]) -> None:
+        for editor in list(self.editors):
+            with contextlib.suppress(RuntimeError):
+                await editor.tell(editor.socket, message)
+        await self.publish()
+
+    def later(self, message: dict[str, Any]) -> None:
+        """Tell the pages from code that cannot wait."""
+        task = asyncio.get_running_loop().create_task(self.say(message))
+        self.tasks.add(task)
+        task.add_done_callback(self.tasks.discard)
 
     def gds(self, name: object, must_exist: bool) -> Path:
         path = (self.root / str(name)).resolve()
@@ -346,7 +375,7 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
         self.project.editors.add(self)
         if self.project.session:
             await self.show()
-            await self.publish()
+            await self.project.publish()
         self.start_timer(websocket)
 
     async def on_disconnect(self, websocket: WebSocket, close_code: int) -> None:
@@ -384,11 +413,6 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
             "ack": self.ack,
         }
 
-    async def publish(self) -> None:
-        for editor in list(self.project.editors):
-            with contextlib.suppress(RuntimeError):  # one that is just leaving
-                await editor.tell(editor.socket, editor.state())
-
     async def reader(self, websocket: WebSocket, data: str) -> None:
         js = json.loads(data)
         try:
@@ -399,7 +423,7 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
             if "seq" in js:  # answer every edit, also one that changed nothing
                 self.ack = int(js["seq"])
             if "seq" in js or js.get("msg") not in QUIET:
-                await self.publish()
+                await self.project.publish()
 
     async def toast(self, text: str) -> None:
         await self.tell(self.socket, {"msg": "toast", "text": text})
@@ -513,7 +537,129 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
         await self.draw_items(dict.fromkeys(self.rdb_items, True))
 
 
-def build_app(root: Path, port: int, pages: list[int]) -> Starlette:
+class AgentSide:
+    """What agent.py's tools work on: the person's chip, changes marked as the agent's."""
+
+    def __init__(self, project: Project) -> None:
+        self.project = project
+
+    @property
+    def edit(self) -> ChipSession:
+        if self.project.session is None:  # no page has opened it yet: the project names its chip
+            told = json.loads((self.project.root / "rocket.json").read_text())
+            self.project.open(told["gds"])
+        assert self.project.session
+        return self.project.session
+
+    def log(self, tool: str, **arguments: object) -> None:
+        """Keep the calls of an agent run."""
+        chips.WORK.mkdir(exist_ok=True)
+        with (chips.WORK / "agent-log.jsonl").open("a") as handle:
+            handle.write(json.dumps({"at": round(time.time(), 1), "tool": tool, "args": arguments}) + "\n")
+
+    def note(self, text: str) -> None:
+        self.project.later({"msg": "agent", "text": text})
+
+    def check_report(self) -> dict[str, object]:
+        found = rules.check(self.edit.layout, self.edit.top)
+        return {
+            "rules_checked": rules.LABEL,
+            "errors": len(found),
+            "violations": [v.as_dict() for v in found[:20]],
+        }
+
+    def show(self, box: tuple[float, float, float, float], margin: float) -> None:
+        left, bottom, right, top = box
+        grow = max(margin, (right - left) * 0.5, (top - bottom) * 0.5)
+        self.edit.zoom_to((left - grow, bottom - grow, right + grow, top + grow))
+
+    def show_check(self) -> None:
+        found = rules.check(self.edit.layout, self.edit.top)
+        if found:
+            self.show(found[0].box, 1.5)
+        self.note(f"quick check: {len(found)} errors ({rules.LABEL})")
+
+    def after_agent_step(self, step: demo.Step) -> dict[str, object]:
+        """Make the change visible on the person's screen and report on it."""
+        if step.box:
+            view = self.edit.view.box()
+            left, bottom, right, top = step.box
+            visible = view.contains(db.DPoint(left, bottom)) and view.contains(db.DPoint(right, top))
+            if not (visible and max(right - left, top - bottom) > view.width() / 60):
+                self.show(step.box, 2.0)
+        self.note(step.text)
+        return {"done": step.text, "changed_area_um": step.as_dict()["box"], "check": self.check_report()}
+
+    def status(self) -> dict[str, object]:
+        session = self.edit
+        window = tuple(round(v, 2) for v in session.view_box())
+        size = session.top.dbbox()
+        return {
+            "chip": session.path.name,
+            "chip_size_um": [round(size.width(), 2), round(size.height(), 2)],
+            "on_screen_um": list(window),
+            "selected_by_the_person": session.look(window)["selected_by_the_person"],  # type: ignore[arg-type]
+            "recent_changes": [
+                f"{step.actor}: {step.text} at {step.as_dict()['box']}"
+                for step in session.history[: session.cursor][-5:]
+            ],
+            "check": self.check_report(),
+        }
+
+    async def drc(self) -> dict[str, object]:
+        """rocket-engine's DRC of the drawing as it is now, saved or not."""
+        root = os.environ.get("ROCKET_ENGINE")
+        python = Path(root or "") / ".venv/bin/python"
+        if not root or not python.is_file():
+            return {"verdict": "ERROR", "findings": [], "log": "rocket-engine is not here: set ROCKET_ENGINE"}
+        session = self.edit
+        env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+        with tempfile.TemporaryDirectory(prefix="rocket-drc-") as folder:
+            target = Path(folder) / session.path.name  # a copy: the person's file stays as they saved it
+            session.layout.write(str(target))
+            run = await asyncio.create_subprocess_exec(
+                str(python), str(ENGINE_BRIDGE), env=env | {"PYTHONDONTWRITEBYTECODE": "1"},
+                stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            )
+            request = {"id": 1, "op": "drc", "target": str(target), "options": {}}
+            out, errors = await run.communicate((json.dumps(request) + "\n").encode())
+        lines = out.splitlines()
+        if not lines:
+            return {"verdict": "ERROR", "findings": [], "log": errors.decode(errors="replace")[-2000:]}
+        result = json.loads(lines[-1])
+        if result["verdict"] in ("PASS", "FAIL"):
+            boxes = [box for finding in result["findings"] for box in finding["boxes"]]
+            editor = next(iter(self.project.editors), None)
+            if editor:
+                editor.layout_view = self.edit.view
+                await editor.mark(boxes)
+            else:
+                self.project.marks = boxes
+        await self.project.say({"msg": "agent", "text": f"DRC: {result['verdict']}"})
+        return {"verdict": result["verdict"], "findings": result["findings"][:20],
+                "log": result["log"][-2000:] if result["verdict"] == "ERROR" else ""}
+
+
+class LocalOnly:
+    """The agent's HTTP door: no other host (DNS rebinding) and no web page but this server's own."""
+
+    def __init__(self, app: ASGIApp, port: int) -> None:
+        self.app = app
+        self.hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            headers = dict(scope["headers"])
+            origin = headers.get(b"origin")
+            if headers.get(b"host", b"").decode("latin-1") not in self.hosts or (
+                origin is not None and origin.decode("latin-1").removeprefix("http://") not in self.hosts
+            ):
+                await JSONResponse({"error": "local use only"}, 403)(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
+def build_app(root: Path, port: int, pages: list[int]) -> ASGIApp:
     shared = Project(root)
 
     class Endpoint(Editor, root=shared.root, editable=True):
@@ -521,7 +667,16 @@ def build_app(root: Path, port: int, pages: list[int]) -> Starlette:
         # the app's pages (and a client of this port itself); no other web page may edit
         origins = {f"http://{host}:{p}" for host in ("127.0.0.1", "localhost") for p in (port, *pages)}
 
-    return Starlette(routes=[WebSocketRoute("/ws", Endpoint)])
+    mcp = agent.build(AgentSide(shared))
+
+    @contextlib.asynccontextmanager
+    async def lifespan(app: Starlette) -> AsyncIterator[None]:
+        async with mcp.session_manager.run():
+            yield
+
+    tools = mcp.streamable_http_app()  # serves POST /mcp
+    app = Starlette(routes=[WebSocketRoute("/ws", Endpoint), Mount("/", tools)], lifespan=lifespan)
+    return LocalOnly(app, port)
 
 
 def main() -> None:
@@ -532,6 +687,7 @@ def main() -> None:
     args = parser.parse_args()
     app = build_app(args.root, args.port, args.page)
     print(f"ready: ws://127.0.0.1:{args.port}/ws", flush=True)
+    print(f"agent tools (MCP): http://127.0.0.1:{args.port}/mcp", flush=True)
     uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
 
 

@@ -107,6 +107,15 @@ def build(hub: Hub, actor: str = "agent") -> FastMCP:
         hub.show_check()
         return hub.check_report()
 
+    if hasattr(hub, "drc"):
+
+        @server.tool()
+        async def drc() -> dict[str, object]:
+            """rocket-engine's full DRC of the layout as it is now, saved or not.
+            Its verdict is the one to report; the violations are marked on screen."""
+            hub.log("drc")
+            return await hub.drc()
+
     return server
 
 

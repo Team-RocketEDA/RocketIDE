@@ -228,6 +228,7 @@ export default function KLayoutViewport(props: Props) {
         const message = JSON.parse(event.data);
         if (message.msg === 'loaded' || message.msg === 'reloaded') cells = message.hierarchy;
         if (message.msg === 'toast') latest.current.onMessage?.(message.text);
+        if (message.msg === 'agent') latest.current.onMessage?.(`Agent: ${message.text}`);
         if (message.msg === 'error') {
           latest.current.onMessage?.(message.details);
           if (!state) setProblem(message.details); // it could not open the file
