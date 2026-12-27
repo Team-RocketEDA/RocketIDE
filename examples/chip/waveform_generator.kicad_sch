@@ -495,6 +495,6 @@
 	(rectangle (start 22.86 71.12) (end 119.38 106.68) (stroke (width 0) (type dash)) (fill (type none)) (uuid "afbb936a-79d8-5321-8864-e29ed639bc06"))
 	(text "Simulation supplies, not on the chip" (exclude_from_sim no) (at 22.86 70.485 0) (effects (font (size 1.524 1.524)) (justify left bottom)) (uuid "1de855b3-589d-5866-aeff-04cdfcec5e3c"))
 	(sheet_instances (path "/" (page "1")))
-	(text ".temp 27\nVb0 /dout0 0 PULSE(0 1.8 1u 1n 1n 999n 2u)\nVb1 /dout1 0 PULSE(0 1.8 2u 1n 1n 1999n 4u)\nVb2 /dout2 0 PULSE(0 1.8 4u 1n 1n 3999n 8u)\nVb3 /dout3 0 PULSE(0 1.8 8u 1n 1n 7999n 16u)\nVb4 /dout4 0 PULSE(0 1.8 1u 1n 1n 999n 2u)\nVb5 /dout5 0 PULSE(0 1.8 2u 1n 1n 1999n 4u)\nVb6 /dout6 0 PULSE(0 1.8 4u 1n 1n 3999n 8u)\nVb7 /dout7 0 PULSE(0 1.8 8u 1n 1n 7999n 16u)" (at 22.86 110.49 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "0f49f207-881f-55fa-85c7-33e48f4f1bdc"))
-	(text ".tran 20n 16u" (at 22.86 134.62 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "4af61c7e-585f-56fe-94bf-0e1919d39b9d"))
+	(text ".temp 27\nVb0 /dout0 0 PULSE(0 1.8 1u 1n 1n 999n 2u)\nVb1 /dout1 0 PULSE(0 1.8 2u 1n 1n 1999n 4u)\nVb2 /dout2 0 PULSE(0 1.8 4u 1n 1n 3999n 8u)\nVb3 /dout3 0 PULSE(0 1.8 8u 1n 1n 7999n 16u)\nVb4 /dout4 0 PULSE(0 1.8 1u 1n 1n 999n 2u)\nVb5 /dout5 0 PULSE(0 1.8 2u 1n 1n 1999n 4u)\nVb6 /dout6 0 PULSE(0 1.8 4u 1n 1n 3999n 8u)\nVb7 /dout7 0 PULSE(0 1.8 8u 1n 1n 7999n 16u)" (at 124.46 88.9 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "0f49f207-881f-55fa-85c7-33e48f4f1bdc"))
+	(text ".tran 20n 16u" (at 124.46 104.14 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "4af61c7e-585f-56fe-94bf-0e1919d39b9d"))
 )

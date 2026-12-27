@@ -58,6 +58,16 @@ if [ -z "${ROCKET_PROJECT:-}" ] && [ ! -f "$project/source/code-map.json" ]; the
     cp -r "$repo/examples/chip/source/." "$project/source"
     cp "$repo/code_editor/code-map.json" "$project/source/"
 fi
+# the sky130 models KiCad's Simulator reads for the demo chip: one flat file (7 MB), made here from the
+# installed PDK and not kept in the repository
+if [ -z "${ROCKET_PROJECT:-}" ] && [ ! -f "$project/sky130-tt.spice" ]; then
+    lib="${PDK_ROOT:-$HOME/.local/share/pdk}/sky130A/libs.tech/ngspice/sky130.lib.spice"
+    if [ -f "$lib" ]; then
+        node "$repo/server/models.mjs" "$lib" tt "$project/sky130-tt.spice"
+    else
+        echo "run: no sky130 models at $lib, so the chip does not simulate in the Simulator (set PDK_ROOT)" >&2
+    fi
+fi
 # the second project: the example board, for ZIRO's own PCB window
 files=(--file "$project/waveform_generator.kicad_sch")
 if [ -z "${ROCKET_PROJECT:-}" ]; then
