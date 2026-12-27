@@ -4,7 +4,9 @@
     tools/check-public                  checks HEAD against origin's branches
     CHECK_WORDS=FILE                    words that must not appear (one a line; kept outside the repository).
                                         Default: ~/.config/check-public-words. Without the list the check fails.
-    CHECK_ORIGINALS=DIR:DIR             unpacked upstream sources whose e-mail addresses may be repeated
+
+tools/original-blobs.txt names upstream files by content hash (git blob id): their e-mail addresses are already public.
+A file we changed has another hash and is checked like any of ours. Commit authors must already be in origin/main.
 
 Looks at added lines of every commit (a secret removed later is still published), at commit messages,
 and at new files. tools/public-allowed.txt names the design files whose rights are clear, with the reason.
@@ -36,13 +38,9 @@ def git(*args):
 
 
 def originals():
-    """E-mail addresses the upstream sources already carry."""
-    found = set()
-    for folder in filter(None, os.environ.get("CHECK_ORIGINALS", "").split(os.pathsep)):
-        for path in Path(folder).rglob("*"):
-            if path.is_file() and ".git" not in path.parts and path.stat().st_size < BIG:
-                found.update(a for line in path.read_text("utf-8", "replace").splitlines() if "@" in line for a in EMAIL.findall(line))
-    return found
+    """Content hashes of unchanged upstream files."""
+    listed = Path("tools/original-blobs.txt")
+    return {line.split()[0] for line in listed.read_text().splitlines() if line.strip() and line[0] != "#"} if listed.exists() else set()
 
 
 def pristine():
@@ -72,13 +70,15 @@ def check():
     commits = git("rev-list", "--reverse", "HEAD", "--not", "--remotes=origin").split()
     checked_addresses = {}
 
-    def scan(text, where):
+    public_people = set(git("log", "origin/main", "--format=%ae%n%ce").split()) if commits else set()
+
+    def scan(text, where, addresses=True):
         for label, pattern in (("key or token", SECRETS), ("home folder path", HOME)):
             if pattern.search(text):
                 problems.append(f"{where}: {label}")
         # asked only of text with an @: the pattern is slow on long runs of letters
-        for address in EMAIL.findall(text) if "@" in text else []:
-            if address.lower().endswith(NOT_EMAIL) or address in known or address.endswith(("@example.com", "@users.noreply.github.com")):
+        for address in EMAIL.findall(text) if addresses and "@" in text else []:
+            if address.lower().endswith(NOT_EMAIL) or address.endswith(("@example.com", "@users.noreply.github.com")):
                 continue
             if address not in checked_addresses:
                 checked_addresses[address] = already_public(address)
@@ -92,13 +92,18 @@ def check():
     for commit in commits:
         short = commit[:8]
         scan(git("log", "-1", "--format=%B", commit), f"{short} message")
+        if any(person not in public_people for person in git("log", "-1", "--format=%ae%n%ce", commit).split()):
+            problems.append(f"{short}: author or committer e-mail not in origin/main's history")
         if any(commit.startswith(s) for s in skip):
             continue
+        unchanged = set()
         for entry in git("diff-tree", "-r", "--root", "--no-commit-id", "--no-renames", "--diff-filter=AM", commit).splitlines():
             meta, path = entry.split("\t", 1)
             blob, status = meta.split()[3], meta.split()[4]
             scan(path, f"{short} file name {path}")
             size = int(git("cat-file", "-s", blob))
+            if blob in known:
+                unchanged.add(path)
             if status == "A":
                 if size > BIG:
                     notes.append(f"over 5 MB: {path} ({size // (1024 * 1024)} MB)")
@@ -109,7 +114,7 @@ def check():
             if line.startswith("+++ "):
                 current = line[6:]
             elif line.startswith("+"):
-                scan(line[1:], f"{short} {current}")
+                scan(line[1:], f"{short} {current}", current not in unchanged)
     notes.append(f"checked {len(commits)} commits not yet on origin")
     return problems, notes
 
