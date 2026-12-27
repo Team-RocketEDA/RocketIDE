@@ -791,15 +791,27 @@ def build_app(root: Path, port: int, pages: list[int]) -> ASGIApp:
     def drawn() -> tuple[ChipSession, str]:
         """The drawing on screen, saved or not, and a name for exactly these shapes."""
         session = AgentSide(shared).edit
-        shapes = repr(sorted(session._current.items())).encode()
-        return session, hashlib.sha1(shapes).hexdigest()[:10]
+        if shared.read and not session.dirty and stamp(shared.read[0]) != shared.read:  # a build replaced it
+            shared.open(str(shared.read[0]))
+            session = AgentSide(shared).edit
+        options = db.SaveLayoutOptions()  # every cell, and no time stamps: the same drawing, the same name
+        options.format = "GDS2"
+        options.gds2_write_timestamps = False
+        return session, hashlib.sha1(session.layout.write_bytes(options)).hexdigest()[:10]
 
     async def revision(request: Request) -> JSONResponse:
-        return JSONResponse({"revision": drawn()[1]})
+        try:
+            name = drawn()[1]
+        except (OSError, ValueError, KeyError, demo.EditError):  # no layout built yet
+            name = None
+        return JSONResponse({"revision": name, "root": str(shared.root)})
 
     async def snapshot(request: Request) -> JSONResponse:
         """A copy of the drawing for the checks, outside the project; the caller deletes the folder."""
-        session, name = drawn()
+        try:
+            session, name = drawn()
+        except (OSError, ValueError, KeyError, demo.EditError):
+            return JSONResponse({"error": "there is no layout yet"})
         folder = Path(tempfile.mkdtemp(prefix="rocket-check-"))
         target = folder / session.path.name
         session.layout.write(str(target))

@@ -3,13 +3,90 @@
 // writes a snapshot of the unsaved layout into a temporary folder; the person's file is not
 // touched. A check that did not run says so: only the tool's own PASS is ever shown as PASS.
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const here = import.meta.dirname;
 const LIMIT_MS = 240_000;
-export const CHECKS = { drc: 'Design rules (DRC)', lvs: 'Layout matches schematic (LVS)', sim: 'Simulation' };
-const not = (why) => ({ verdict: 'did not run', detail: String(why).trim().split('\n').pop().slice(0, 300) });
+export const CHECKS = {
+  drc: 'Design rules (DRC)',
+  lvs: 'Layout matches its netlist (LVS)',
+  sim: 'Simulation',
+};
+const not = (why) => ({
+  verdict: 'did not run',
+  detail: String(why).trim().split('\n').pop().slice(0, 300),
+});
+
+const sha = (file) => {
+  try {
+    return createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  } catch {
+    return null;
+  }
+};
+
+/** What ./build recorded for this chip, if it was built here. */
+function built(root, stem) {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(root, 'netlist', `${stem}.built.json`), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+/** Why the netlist no longer stands for the project's Verilog, or ''. */
+function stale(root, stem) {
+  const record = built(root, stem);
+  if (!record) return '';
+  const source = path.join(root, 'source');
+  const now = fs.existsSync(source) ? fs.readdirSync(source).filter((f) => f.endsWith('.v')) : [];
+  const then = Object.keys(record.inputs ?? {});
+  if (now.length !== then.length || now.some((f) => sha(path.join(source, f)) !== record.inputs[`source/${f}`]))
+    return 'the netlist is older than the Verilog: place and route again';
+  if (sha(path.join(root, 'netlist', `${stem}.pnl.v`)) !== record.netlist)
+    return 'the netlist was changed after the build';
+  return '';
+}
+
+async function lvs(file, root, stem, signal) {
+  const netlist = path.join(root, 'netlist', `${stem}.pnl.v`);
+  if (!fs.existsSync(netlist)) return not(`the project has no netlist/${stem}.pnl.v to compare with`);
+  const old = stale(root, stem);
+  if (old) return not(old);
+  const got = await engine({ id: 1, op: 'lvs', target: file, options: { schematic: netlist, cell: stem } }, signal);
+  if (got.verdict === 'PASS' && !built(root, stem))
+    return { ...got, detail: 'there is no record of which Verilog this netlist was made from' };
+  return got;
+}
+
+/** DRC and LVS of the layout file the project names, for ./check. */
+export async function checkFiles(root) {
+  const never = new AbortController().signal;
+  let file;
+  try {
+    file = path.join(root, JSON.parse(fs.readFileSync(path.join(root, 'rocket.json'), 'utf8')).gds);
+  } catch {
+    file = null;
+  }
+  const have = file && fs.existsSync(file);
+  const stem = have ? path.basename(file, '.gds') : '';
+  const inputs = have
+    ? { gds: sha(file), netlist: sha(path.join(root, 'netlist', `${stem}.pnl.v`)), ...built(root, stem)?.inputs }
+    : {};
+  const jobs = {
+    drc: () => (have ? engine({ id: 1, op: 'drc', target: file, options: {} }, never) : not('there is no layout yet')),
+    lvs: () => (have ? lvs(file, root, stem, never) : not('there is no layout yet')),
+  };
+  return Promise.all(
+    Object.entries(jobs).map(async ([check, job]) => {
+      const start = Date.now();
+      const result = await job();
+      return { check, title: CHECKS[check], ...result, inputs, usesDrawing: true, seconds: Math.round((Date.now() - start) / 1000) };
+    }),
+  );
+}
 
 function engine(request, signal) {
   const root = process.env.ROCKET_ENGINE || path.resolve(here, '../../engine');
@@ -20,7 +97,10 @@ function engine(request, signal) {
   delete env.WAYLAND_DISPLAY;
   return new Promise((resolve) => {
     // its own process group, so that stopping it also stops Magic, Netgen and KLayout under it
-    const child = spawn(python, [path.resolve(here, '../../engine/bridge/engine.py')], { env, detached: true });
+    const child = spawn(python, [path.resolve(here, '../../engine/bridge/engine.py')], {
+      env,
+      detached: true,
+    });
     let out = '';
     let errors = '';
     let why = '';
@@ -52,7 +132,10 @@ function engine(request, signal) {
         if (got.verdict === 'FAIL') {
           const first = got.findings?.[0];
           const said = first?.message ?? first?.description ?? first?.rule ?? '';
-          return done({ verdict: 'FAIL', detail: `${got.findings?.length ?? 0} finding(s). ${said}`.trim().slice(0, 300) });
+          return done({
+            verdict: 'FAIL',
+            detail: `${got.findings?.length ?? 0} finding(s). ${said}`.trim().slice(0, 300),
+          });
         }
         return done(not(got.log || got.error || errors || 'the engine gave no verdict'));
       } catch {
@@ -72,16 +155,21 @@ async function simulation(port, signal) {
       signal: AbortSignal.any([signal, AbortSignal.timeout(LIMIT_MS)]),
     });
     const record = await got.json();
-    if (record.error || record.absent || record.nothing) return not(record.error || record.absent || record.nothing);
+    if (record.error || record.absent || record.nothing)
+      return not(record.error || record.absent || record.nothing);
     const runs = record.runs ?? [];
     if (!runs.length) return not('the simulation gave no result');
     const failed = runs.find((r) => r.status === 'fail');
-    if (failed) return { verdict: 'FAIL', detail: `${failed.title}: ${failed.summary ?? ''}`.slice(0, 300) };
+    if (failed)
+      return { verdict: 'FAIL', detail: `${failed.title}: ${failed.summary ?? ''}`.slice(0, 300) };
     const old = runs.filter((r) => r.why_recorded).length;
     if (old) return not(`${old} of ${runs.length} could not be run here and show an older result`);
+    if (!runs.some((r) => r.status === 'pass')) return not('the simulation judged nothing');
     return { verdict: 'PASS', detail: '' };
   } catch (error) {
-    return not(signal.aborted ? 'it was stopped' : `the simulation server did not answer (${error.message})`);
+    return not(
+      signal.aborted ? 'it was stopped' : `the simulation server did not answer (${error.message})`,
+    );
   }
 }
 
@@ -89,17 +177,20 @@ export function createChecks({ view, sims }) {
   let running = null; // one set at a time
 
   const layout = async (route) => {
-    const got = await fetch(`http://127.0.0.1:${view}/api/${route}`, { signal: AbortSignal.timeout(20_000) });
+    const got = await fetch(`http://127.0.0.1:${view}/api/${route}`, {
+      signal: AbortSignal.timeout(20_000),
+    });
     if (!got.ok) throw new Error(`the layout server answered ${got.status}`);
     return got.json();
   };
-  const revision = async () => {
+  const state = async () => {
     try {
-      return (await layout('revision')).revision;
+      return await layout('revision');
     } catch {
-      return null;
+      return {};
     }
   };
+  const revision = async () => (await state()).revision ?? null;
 
   // `tell(event)` gets one event per check as it starts and as it ends.
   async function run(tell, signal) {
@@ -112,15 +203,21 @@ export function createChecks({ view, sims }) {
     } catch (error) {
       shot = { error: error.message };
     }
-    const netlist = shot.file && path.join(shot.root, 'netlist', `${shot.stem}.pnl.v`);
+    const record = shot.file ? built(shot.root, shot.stem) : null;
     const jobs = {
-      drc: () => (shot.file ? engine({ id: 1, op: 'drc', target: shot.file, options: {} }, stopped) : not(shot.error)),
-      lvs: () => {
-        if (!shot.file) return not(shot.error);
-        if (!fs.existsSync(netlist)) return not(`the project has no netlist/${shot.stem}.pnl.v to compare with`);
-        return engine({ id: 1, op: 'lvs', target: shot.file, options: { schematic: netlist, cell: shot.stem } }, stopped);
+      drc: () =>
+        shot.file
+          ? engine({ id: 1, op: 'drc', target: shot.file, options: {} }, stopped)
+          : not(shot.error),
+      lvs: () => (shot.file ? lvs(shot.file, shot.root, shot.stem, stopped) : not(shot.error)),
+      // a job built here has its own testbench; the simulation server knows only the example's
+      sim: () => {
+        if (!record) return simulation(sims, stopped);
+        const old = stale(shot.root, shot.stem);
+        return old
+          ? not(old)
+          : { verdict: record.testbench === 'PASS' ? 'PASS' : 'did not run', detail: "the job's own testbench, at the last build" };
       },
-      sim: () => simulation(sims, stopped),
     };
     const results = await Promise.all(
       Object.entries(jobs).map(async ([check, job]) => {
@@ -143,12 +240,18 @@ export function createChecks({ view, sims }) {
         return done;
       }),
     );
+    const now = shot.revision ? await revision() : null;
+    for (const done of results) {
+      if (!done.usesDrawing || done.outdated || !shot.revision || now === shot.revision) continue;
+      done.outdated = true;
+      tell(done);
+    }
     if (shot.folder) fs.rmSync(shot.folder, { recursive: true, force: true });
     if (running === mine) running = null;
     return results;
   }
 
-  return { run, revision };
+  return { run, revision, state };
 }
 
 export const line = (r) =>

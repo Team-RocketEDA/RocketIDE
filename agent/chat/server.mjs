@@ -27,6 +27,62 @@ const RUN_CHECKS = {
   inputSchema: { type: 'object', properties: {} },
 };
 
+// A chip job (a folder with AGENTS.md): ordinary Claude Code in it with its ordinary tools, held by
+// its own sandbox. No network, writes only in the job, the home folder unreadable but for the tools.
+// Project settings are not read: they could turn the sandbox off.
+export function agentArgs(job) {
+  const user = os.homedir();
+  const readable = [job, path.resolve(import.meta.dirname, '../..'), ...[process.env.PDK_ROOT || path.join(user, '.local/share/pdk'),
+    process.env.ROCKET_ENGINE, process.env.ROCKET_WORKSPACE, path.join(user, 'tools/oss-cad-suite'), ...(process.env.ROCKET_SANDBOX_READ ?? '').split(':')].filter(Boolean)];
+  const settings = {
+    sandbox: {
+      enabled: true,
+      failIfUnavailable: true,
+      allowUnsandboxedCommands: false,
+      autoAllowBashIfSandboxed: true,
+      filesystem: { denyRead: [user], allowRead: readable },
+    },
+    permissions: {
+      allow: ['Bash', `Read(/${job}/**)`, `Edit(/${job}/**)`, 'mcp__rocket', 'mcp__chip'],
+      deny: [`Edit(/${job}/.claude/**)`, `Edit(/${job}/.mcp.json)`, `Edit(/${job}/build)`, `Edit(/${job}/check)`, 'WebFetch', 'WebSearch'],
+    },
+  };
+  return ['--settings', JSON.stringify(settings), '--tools', 'Bash,Read,Edit,Write,Glob,Grep',
+    '--append-system-prompt', fs.readFileSync(path.join(job, 'AGENTS.md'), 'utf8') +
+      (process.env.ROCKET_WORKSPACE ? `\nThe design workspace with stages and standards is ${process.env.ROCKET_WORKSPACE} (read only); its AGENTS.md starts it.` : '')];
+}
+
+// What ./build says about itself (out/stages.json), told to the page as each step changes.
+function watchStages(job, turn) {
+  const file = path.join(job, 'out', 'stages.json');
+  const told = new Map();
+  let run = null;
+  const since = Date.now();
+  const look = () => {
+    let got;
+    try {
+      if (fs.statSync(file).mtimeMs < since) return; // an earlier build's steps are not this turn's
+      got = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch {
+      return;
+    }
+    if (got.run !== run) told.clear();
+    run = got.run;
+    for (const stage of got.stages) {
+      if (told.get(stage.name) === stage.state) continue;
+      told.set(stage.name, stage.state);
+      turn.send({ type: 'stage', run, ...stage });
+      const took = stage.state === 'running' ? 'running...' : `${stage.state}, ${stage.seconds} s${stage.detail ? `. ${stage.detail.split('\n')[0]}` : ''}`;
+      turn.send({ type: 'text', text: `\n- ${stage.name}: ${took}\n` });
+    }
+  };
+  const timer = setInterval(look, 1000);
+  return () => {
+    clearInterval(timer);
+    look();
+  };
+}
+
 const found = () => {
   try {
     execFileSync('claude', ['--version'], { stdio: 'ignore', timeout: 10_000 });
@@ -208,9 +264,12 @@ export function chatVitePlugin({ port, hosts }) {
     const args = [
       '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
       '--mcp-config', JSON.stringify({ mcpServers }),
-      '--strict-mcp-config', '--setting-sources', '', '--tools', '', '--allowedTools', 'mcp__rocket,mcp__chip',
-      '--permission-mode', 'dontAsk', '--system-prompt', system(project, chipOpen, chipName),
+      '--strict-mcp-config', '--setting-sources', '', '--permission-mode', 'dontAsk',
     ];
+    const root = chipOpen ? (await checks.state()).root : null;
+    const job = root && fs.existsSync(path.join(root, 'AGENTS.md')) ? root : null;
+    if (job) args.push(...agentArgs(job));
+    else args.push('--tools', '', '--allowedTools', 'mcp__rocket,mcp__chip', '--system-prompt', system(project, chipOpen, chipName));
     const model = ask.model || process.env.ROCKET_CHAT_MODEL;
     if (model && /^[\w.[\]-]+$/.test(model)) args.push('--model', model);
     if (ask.sessionId && /^[\w-]+$/.test(ask.sessionId)) args.push('--resume', ask.sessionId);
@@ -218,7 +277,12 @@ export function chatVitePlugin({ port, hosts }) {
     const env = { ...process.env };
     delete env.CLAUDECODE;
     delete env.CLAUDE_CODE_ENTRYPOINT;
-    const child = spawn('claude', args, { cwd: home, env, stdio: ['pipe', 'pipe', 'pipe'] });
+    if (job) {
+      env.BASH_DEFAULT_TIMEOUT_MS = env.BASH_MAX_TIMEOUT_MS = '1800000';
+      env.ROCKET_APP = path.resolve(import.meta.dirname, '../..');
+    }
+    const child = spawn('claude', args, { cwd: job ?? home, env, stdio: ['pipe', 'pipe', 'pipe'] });
+    const unwatch = job ? watchStages(job, turn) : () => {};
     turn.child = child;
 
     let buffer = '';
@@ -278,6 +342,7 @@ export function chatVitePlugin({ port, hosts }) {
     child.stderr.on('data', (chunk) => (errors = (errors + chunk).slice(-2000)));
     const finish = async (problem) => {
       if (!turns.delete(key)) return;
+      unwatch();
       for (const id of turn.calls) waiting.get(id)?.({ text: 'the chat turn ended', isError: true });
       if (problem) send({ type: 'error', message: problem });
       // the chip changed in this turn and these shapes were not checked yet: check them now
