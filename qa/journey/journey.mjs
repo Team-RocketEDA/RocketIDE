@@ -90,6 +90,9 @@ const PARTS = [
       return [...new Set(found)];
     });
     want(board.length === 0, `board-only controls on the IC Layout page: ${board.slice(0, 6).join(', ')}`);
+    // and no board wording anywhere on it: status bar, panels, messages
+    const words = (await bodyText(page)).match(/\b(footprints?|zones?|ratsnest|gerbers?|vias? size|track width|pads)\b/gi) ?? [];
+    want(words.length === 0, `board text on the IC Layout page: ${[...new Set(words)].slice(0, 6).join(', ')}`);
     await tool(page, 'Verify'); // the IC menu bar: File, Edit, View, Draw, Verify
     await seen(page.getByText('DRC', { exact: true })).click();
     await wait(page, 1500);
