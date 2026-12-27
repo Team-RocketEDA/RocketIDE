@@ -54,7 +54,7 @@ const pages = async (page) => ((await bodyText(page)).match(/\(page \d+\)/g) ?? 
 const button = (page, name) => page.locator(`[aria-label="${name}"], [title^="${name}"], [data-tooltip="${name}"]`).first();
 
 const PARTS = [
-  ['schematic and drill down', 'pcb-icm-4', async (page, shot) => {
+  ['schematic and drill down', 'app', async (page, shot) => {
     await openSchematic(page);
     await page.waitForFunction(() => (document.body.innerText.match(/\(page \d+\)/g) ?? []).length >= 12, null, { timeout: 20000 }).catch(() => {});
     want((await pages(page)) >= 12, `the chip's hierarchy shows ${await pages(page)} pages`);
@@ -65,7 +65,7 @@ const PARTS = [
     want(/^digital /.test(await page.title()), `the double-click did not enter digital: ${await page.title()}`);
     want((await bodyText(page)).includes('u_sine_rom (page'), 'digital has no sheets made from the Verilog');
   }],
-  ['code Run: engine lint and testbench', 'pcb-icm-2', async (page, shot) => {
+  ['code Run: engine lint and testbench', 'app', async (page, shot) => {
     await tool(page, 'Code Editor');
     await page.getByText('waveform_gen.v', { exact: true }).first().click();
     await wait(page, 1000);
@@ -75,7 +75,7 @@ const PARTS = [
     const text = await bodyText(page);
     want(text.includes('PASS lint (rocket-engine)') && text.includes('PASS testbench (rocket-engine)'), 'engine lint or testbench did not pass');
   }],
-  ['layout, DRC, LVS', 'pcb-icm-20', async (page, shot) => {
+  ['layout, DRC, LVS', 'app', async (page, shot) => {
     await tool(page, 'IC Layout'); // its own home tile and window (docs/IDE-SHELL.md rule 2)
     await wait(page, 4000);
     await shot('layout');
@@ -109,9 +109,9 @@ const PARTS = [
     await shot('lvs');
     want(/LVS:?\s*PASS/.test(await bodyText(page)), 'the untouched demo layout does not pass LVS against its netlist');
   }],
-  ['plots and Simulator', 'pcb-icm-26', async (page, shot) => {
+  ['plots and Simulator', 'app', async (page, shot) => {
     await openSchematic(page);
-    want((await page.locator('[data-tool-id="placePlot"]').count()) > 0, 'no Place Plot button (pcb-icm-2)');
+    want((await page.locator('[data-tool-id="placePlot"]').count()) > 0, 'no Place Plot button');
     await tool(page, 'Inspect');
     await seen(page.getByText(/^Simulator/)).click();
     await wait(page, 5000);
@@ -143,7 +143,7 @@ const PARTS = [
     // the RC filter is fast, so vfilt covers most of vout
     want(drawn[0] > 30 && drawn[1] > 200, `the Simulator does not draw both curves: ${drawn[0]} vout and ${drawn[1]} vfilt pixels`);
   }],
-  ['chip, board, chip', 'pcb-icm-4', async (page, shot) => {
+  ['chip, board, chip', 'app', async (page, shot) => {
     const recent = async (name) => {
       await page.getByText('File', { exact: true }).first().click();
       await page.getByText('Open Recent').first().hover();
@@ -168,7 +168,7 @@ const PARTS = [
 
 // Parts that change the project: one at a time, after the others, and never on a running app of the user's.
 const LAST = [
-  ['a pin typed in the Code Editor is on the saved top sheet', 'pcb-icm-2', async (page, shot) => {
+  ['a pin typed in the Code Editor is on the saved top sheet', 'app', async (page, shot) => {
     const sheet = path.join(repo, 'work/chip/waveform_generator.kicad_sch');
     const pin = () => fs.readFileSync(sheet, 'utf8').includes('(pin "busy_o" output');
     want(!pin(), 'the top sheet has busy_o before it was typed');

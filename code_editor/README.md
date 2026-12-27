@@ -32,10 +32,10 @@ its source at the line. Another window asks with
 `openRocketWindow({kind: 'code', beside: 'schematic', detail: {block: <name>}})` (or `{path, line}`).
 The blocks inside `digital` are not sheets: `code-map.json`, written by hand, says where each one is.
 
-## Design view (F-84.30, first slice)
+## Design view (first slice)
 
 To be replaced: digital blocks become KiCad sheets and this view leaves the Code window
-([one KiCad shell](../../../../docs/IDE-SHELL.md), F-84.49).
+([one KiCad shell](../../../../docs/IDE-SHELL.md)).
 
 Double-clicking a sheet that is a Verilog module (`digital`), on the schematic or in the tree, draws the
 module from Yosys's netlist above the code: blocks, wires, names and code lines all come from the JSON,

@@ -22,3 +22,4 @@ tmp/
 # engine store live inside the repo by default, never committed.
 .tools/
 .stores/
+.archify/
