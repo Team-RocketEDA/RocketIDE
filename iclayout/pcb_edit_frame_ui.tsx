@@ -2569,6 +2569,17 @@ export function PcbEditor({
       highlightChanged: () => refreshInspectionMirrorRef.current(),
       showBoardStatisticsDialog: () => setStatsOpen(true),
     });
+    // A line clicked in the DRC dialog asks the frame to focus its marker: KLayout draws here, so zoom it there.
+    const frame = frameRef.current;
+    const focus = frame.FocusOnItem.bind(frame) as (...args: unknown[]) => void;
+    frame.FocusOnItem = ((...args: unknown[]) => {
+      const item = args[0] as { GetMarkerType?: unknown; GetPosition(): { x: number; y: number } } | null;
+      if (chip.on && item?.GetMarkerType) {
+        const { x, y } = item.GetPosition(); // the editor's y runs down, the layout's up
+        if (x || y) window.dispatchEvent(new CustomEvent('rocket:zoom', { detail: [x, -y, x, -y] }));
+      }
+      focus(...args);
+    }) as typeof frame.FocusOnItem;
     // `PCB_EDIT_FRAME::PCB_EDIT_FRAME`: `SetBoard( new BOARD() )` (:250) --
     // the frame never has no board, and the empty one's drawing sheet is on
     // the VIEW from the first frame, fitted by the constructor's
