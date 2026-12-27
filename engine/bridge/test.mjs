@@ -124,7 +124,7 @@ test('LVS extracts a sky130 cell and distinguishes a match from a broken referen
   execFileSync(path.join(engine, '.venv/bin/python'), ['-c', `
 import os, shutil
 from pathlib import Path
-from rocket_engine.adapters.lvs_netgen import flatten_spice
+from rocket_engine.adapters.lvs_netgen import slice_subckt
 from rocket_engine.interfaces.pdks import list_pdks, resolve_deck
 
 os.environ.setdefault('ROCKETEDA_HOME', str(Path(os.environ['ROCKET_ENGINE']) / '.stores/rocketeda'))
@@ -134,12 +134,15 @@ def asset(name):
     return resolve_deck(pdk['id'], pdk['revision'], f'{lib}/{name}')['path']
 
 shutil.copyfile(asset('mag/${cell}.mag'), '${cell}.mag')
-good = flatten_spice(Path(asset('spice/sky130_fd_sc_hd.spice')).read_text(), '${cell}')
+good = slice_subckt(Path(asset('spice/sky130_fd_sc_hd.spice')).read_text(), '${cell}')
 assert good.count('X3 Y A VPWR VPB ') == 1
 Path('match.spice').write_text(good)
+Path('bare.spice').write_text(''.join(l for l in good.splitlines(True) if not l.startswith(('.subckt', '.ends'))))
 Path('mismatch.spice').write_text(good.replace('X3 Y A VPWR VPB ', 'X3 Y A VPWR VPB_BAD '))
 `], { cwd: work, env: { ...process.env, ROCKET_ENGINE: engine, PYTHONDONTWRITEBYTECODE: '1' } });
 
+  // pins cannot be compared against a netlist without them: never a PASS
+  assert.notEqual((await run({ op: 'lvs', target: `${cell}.mag`, options: { cell, schematic: 'bare.spice' } })).verdict, 'PASS');
   for (const [schematic, expected] of [['match.spice', 'PASS'], ['mismatch.spice', 'FAIL']]) {
     const start = performance.now();
     const result = await run({ op: 'lvs', target: `${cell}.mag`, options: { cell, schematic } });
