@@ -65,6 +65,20 @@ const uploadMaps = !!(SENTRY_ORG && SENTRY_PROJECT && SENTRY_AUTH_TOKEN);
 export default defineConfig({
   base: process.env.VITE_BASE ?? '/',
   define: { __BUILD_STAMP__: JSON.stringify(buildStamp()) },
+  // RocketEDA: our folders beside ZIRO's are imported as `@rocket/...`, as `server/serve.mjs`
+  // resolves them. They lie outside ZIRO's packages, so those have to stay the one copy.
+  resolve: {
+    alias: { '@rocket': fileURLToPath(new URL('..', import.meta.url)) },
+    dedupe: [
+      'react',
+      'react-dom',
+      '@ziroeda/eeschema',
+      '@ziroeda/common',
+      '@ziroeda/wx',
+      '@ziroeda/bitmaps_png',
+      '@ziroeda/include',
+    ],
+  },
   build: {
     sourcemap: uploadMaps ? 'hidden' : false,
     /**

@@ -59,8 +59,14 @@ export const GITHUB_CLIENT_ID = 'Iv23liWBsV0BNxfsmQQ8';
 /** The App's slug: github.com/apps/ziroeda. */
 export const GITHUB_APP_SLUG = 'ziroeda';
 
-/** The callback URL registered with the App; GitHub redirects nowhere else. */
-export const GITHUB_CALLBACK_URL = 'https://designer.ziroeda.com/api/github/callback';
+/**
+ * The callback URL registered with the App; GitHub redirects nowhere else. RocketEDA has no App of
+ * its own yet and builds in none of the upstream app's addresses, so it is empty unless a build
+ * names one.
+ */
+export const GITHUB_CALLBACK_URL: string =
+  (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+    ?.VITE_GITHUB_CALLBACK_URL ?? '';
 
 /**
  * Where a person installs the App, uninstalls it, or changes its repositories when they have

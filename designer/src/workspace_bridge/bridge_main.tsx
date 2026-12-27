@@ -26,10 +26,8 @@ import {
   parseOrigins,
 } from './protocol.js';
 
-/** Who may ask. Production is the one workspace origin; the dev server also admits loopback. */
-const ALLOWED = parseOrigins(
-  import.meta.env.VITE_WORKSPACE_ORIGINS ?? 'https://workspace.ziroeda.com',
-);
+/** Who may ask: nobody, unless a build names an origin; the dev server also admits loopback. */
+const ALLOWED = parseOrigins(import.meta.env.VITE_WORKSPACE_ORIGINS);
 const LOOPBACK = import.meta.env.DEV;
 
 /** The page that framed this one, if the browser says and it may be spoken to. */
