@@ -98,7 +98,7 @@ const PARTS = [
     await shot('drc');
     want((await bodyText(page)).includes('Engine DRC: PASS'), 'the untouched demo layout does not pass the engine DRC');
     await page.keyboard.press('Escape');
-    const lvs = button(page, 'Compare Layout with Schematic (LVS)');
+    const lvs = button(page, 'Compare Layout with Schematic'); // its title goes on with the key or (LVS)
     want((await lvs.count()) > 0, 'no LVS button in the layout (pcb-icm-2)');
     await lvs.click();
     await page.waitForFunction(() => /LVS:? (PASS|FAIL)/.test(document.body.innerText), null, { timeout: 40000 });
