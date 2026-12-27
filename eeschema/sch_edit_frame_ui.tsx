@@ -2960,7 +2960,9 @@ export function SchematicEditor({
   // a collaborator's is below. Zoom and the open sheet stay.
   useEffect(() => {
     const changed = (event: Event) => {
-      const { file, text } = (event as CustomEvent<{ file: string; text: string }>).detail;
+      const sheet = (event as CustomEvent<{ file: string; text: string; open: boolean }>).detail;
+      sheet.open = true;
+      const { file, text } = sheet;
       let next: Schematic;
       try {
         next = { ...readSchematic(parse(text)), fileName: file };
