@@ -193,17 +193,24 @@ const LAST = [
     await shot('pin-run');
     const said = await bodyText(page);
     want(!/ModuleNotFoundError|FAILED to run/.test(said), `Run failed after the pin: ${said.match(/.*(ModuleNotFoundError|FAILED to run).*/)?.[0]}`);
-    // the digital sheets were drawn again from the Verilog: a reload is offered, and this journey declines it
-    const no = seen(page.getByRole('button', { name: 'No', exact: true }));
-    if (await no.waitFor({ timeout: 10000 }).then(() => true, () => false)) await no.click();
-    const unsaved = await page.evaluate(() => window.rocketUnsaved?.().schematic ?? []);
-    want(unsaved.length > 0, 'the pin is not listed as an unsaved schematic edit, so a reload would drop it');
+    const inside = () => fs.readFileSync(path.join(repo, 'work/chip/digital.kicad_sch'), 'utf8').includes('busy_o');
+    for (let i = 0; i < 40 && !(pin() && inside()); i++) await wait(page, 500);
+    want(pin() && inside(), `after Run alone busy_o is on disk: top sheet ${pin()}, inside sheet ${inside()}`);
+    const asked = () => page.getByRole('button', { name: /^(Yes|No|OK)$/ }).filter({ visible: true }).count();
+    want((await asked()) === 0, 'Run asked a question');
+    const unsaved = () => page.evaluate(() => window.rocketUnsaved?.().schematic ?? []);
+    want((await unsaved()).length === 0, `after Run these are unsaved: ${(await unsaved()).join(', ')}`);
+    await page.getByRole('button', { name: /Run/ }).first().click();
+    await wait(page, 8000);
     await home();
     await openSchematic(page);
     await page.keyboard.press('Control+s');
-    for (let i = 0; i < 40 && !pin(); i++) await wait(page, 500);
+    await wait(page, 5000);
     await shot('pin-sheet');
-    want(pin(), 'busy_o is not on the top sheet on disk after Run and Save');
+    want((await asked()) === 0, `Save after two Runs said: ${(await bodyText(page)).match(/NOT SAVED.*/)?.[0]}`);
+    want(pin() && inside(), 'busy_o was lost from the sheets after the second Run and Save');
+    const copied = fs.readdirSync(path.join(repo, 'work/chip')).filter((f) => f.includes('.kept'));
+    want(copied.length === 0, `copies were kept of sheets nobody touched by hand: ${copied.join(', ')}`);
   }],
 ];
 

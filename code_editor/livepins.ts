@@ -73,6 +73,8 @@ export function differs(a: Port[], b: Port[]): boolean {
 
 /** Returns what was changed, in words; throws when the schematic cannot be edited. */
 export async function applyPorts(block: string, before: Port[], after: Port[], again: string[] = []): Promise<string[]> {
+  /** The two sheets the pins go onto; null for one that already held something unsaved of the person's. */
+  let pinned: { sheet: string | null; inner: string | null } | null = null;
   const api = schematic();
   if (!api?.editLive) throw new Error('the schematic is not open');
   const done: string[] = [];
@@ -84,6 +86,12 @@ export async function applyPorts(block: string, before: Port[], after: Port[], a
     // A selected item is hidden from the drawing and painted as the selection. Editing it like that, then
     // undo and redo, leaves it hidden with nothing selected: it vanishes from the screen.
     frame.GetToolManager()!.RunAction(ACTIONS.selectionClear);
+    // a sheet with nothing unsaved of the person's is written again along with the drawn sheets (disk.ts)
+    const file = screen.GetFileName().split('/').pop()!;
+    const inner = child.GetFileName().split('/').pop()!;
+    const page = window as { rocketUnsaved?: () => Record<string, string[] | null> };
+    const before = page.rocketUnsaved?.().schematic ?? [];
+    pinned = { sheet: before.includes(file) ? null : file, inner: before.includes(inner) ? null : inner };
     const commit = new SCH_COMMIT(frame);
     commit.Modify(sheet, screen);
     const pins = pinOf(before, sheet.GetPins());
@@ -169,6 +177,7 @@ export async function applyPorts(block: string, before: Port[], after: Port[], a
     commit.Push('Update pins from Verilog');
     return [screen, child];
   });
+  if (done.length && pinned) window.dispatchEvent(new CustomEvent('rocket:pinned', { detail: pinned }));
   if (done.length && (messages === null || messages.length)) throw new Error(messages?.join('; ') ?? 'the schematic is not open');
   return done;
 }

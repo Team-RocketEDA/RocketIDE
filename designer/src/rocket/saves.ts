@@ -105,6 +105,12 @@ export function projects(
         book?.unsaved.delete(name);
       }
     },
+    /** Writes one file's waiting text and nothing else: the sheet the generator's own change went onto. */
+    async only(project: string, name: string): Promise<void> {
+      const book = books.get(project);
+      const text = book?.unsaved.get(name);
+      if (book && text !== undefined) await book.write([{ name, text }]);
+    },
     /** A Save in `project`: its files handed over, with those of its own still waiting. */
     save(project: string, files: readonly Written[]): Promise<void> {
       const book = books.get(project);
