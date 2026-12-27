@@ -101,8 +101,11 @@ const PARTS = [
     const lvs = button(page, 'Compare Layout with Schematic'); // its title goes on with the key or (LVS)
     want((await lvs.count()) > 0, 'no LVS button in the layout (pcb-icm-2)');
     await lvs.click();
-    await page.waitForFunction(() => /LVS:? (PASS|FAIL)/.test(document.body.innerText), null, { timeout: 40000 });
+    await seen(page.getByRole('button', { name: 'Run LVS' })).click();
+    // a first extraction of the layout takes a minute or two
+    await page.waitForFunction(() => /LVS:?\s*(PASS|FAIL|ERROR)/.test(document.body.innerText), null, { timeout: 300000 });
     await shot('lvs');
+    want(/LVS:?\s*PASS/.test(await bodyText(page)), 'the untouched demo layout does not pass LVS against its netlist');
   }],
   ['plots and Simulator', 'pcb-icm-26', async (page, shot) => {
     await openSchematic(page);
@@ -189,7 +192,7 @@ try {
       await load(page, url, 180000);
       loaded = true;
       await wait(page, 1500);
-      await Promise.race([part(page, shot), new Promise((_, no) => setTimeout(() => no(new Error('over 180 s')), 180000).unref())]);
+      await Promise.race([part(page, shot), new Promise((_, no) => setTimeout(() => no(new Error('over 420 s')), 420000).unref())]);
     } catch (error) {
       const loading = !loaded || pending.size > 0;
       why = `${loading ? `LOADING, not yet a broken feature (${pending.size} requests open): ` : ''}${error.message.split('\n')[0]}`;
