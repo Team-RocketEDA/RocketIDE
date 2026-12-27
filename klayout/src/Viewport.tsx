@@ -1,13 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The viewport contract drawn by KLayout: pictures from server.py on a canvas, input back to it.
-// No bar, menu or button here: KiCad's shell sends the commands (action() takes KiCad's tool ids).
+// The viewport contract drawn by KLayout: pictures from viewport.py (kweb's server) on a canvas,
+// input back to it. No bar, menu or button here: the editor's shell sends the commands.
 import { useEffect, useRef, useState } from 'react';
 
 export interface ViewportLayer {
   name: string;
+  layer: number;
+  datatype: number;
   visible: boolean;
   colour: string;
   active: boolean;
+}
+export interface ViewportCell {
+  name: string;
+  id: number;
+  children: ViewportCell[];
 }
 export interface ViewportState {
   file: string;
@@ -15,6 +22,12 @@ export interface ViewportState {
   size: [number, number];
   mode: string;
   dirty: boolean;
+  cell: string;
+  cells: ViewportCell[];
+  layer: string;
+  widthUm: number;
+  gridUm: number;
+  depth: number;
   layers: ViewportLayer[];
   selection: { layer: string; bbox_nm: number[] }[];
   markers: number[][]; // nm
@@ -26,30 +39,46 @@ export interface ViewportApi {
   layers(): ViewportLayer[];
   setLayer(name: string, look: { visible?: boolean; colour?: string; opacity?: number }): void;
   markers(boxesNm: number[][]): void;
-  /** One of KiCad's toolbar ids; false when this viewport has no such thing. */
+  /** A toolbar button's id; false when this viewport has no such thing. */
   action(id: string): boolean;
 }
 
-// KiCad's toolbar ids -> KLayout
+// Toolbar ids -> commands. The KiCad ids are the ones ZIRO's buttons already carry.
 const ACTIONS: Record<string, string> = {
+  select: 'select',
   selectSetRect: 'select',
   selectSetLasso: 'select',
+  move: 'move',
   moveTool: 'move',
+  stretch: 'partial',
   editPoints: 'partial',
+  box: 'box',
   drawRectangle: 'box',
+  polygon: 'polygon',
   drawPolygon: 'polygon',
+  wire: 'path',
   drawLine: 'path',
   routeSingleTrack: 'path',
+  label: 'text',
+  placeCell: 'instance',
+  ruler: 'ruler',
   measureTool: 'ruler',
+  delete: 'delete',
   deleteTool: 'delete',
   undo: 'undo',
   redo: 'redo',
   save: 'save',
+  refresh: 'refresh',
+  rotate: 'rotate',
+  mirror: 'mirror',
   zoomIn: 'zoomIn',
   zoomOut: 'zoomOut',
   zoomFit: 'zoomFit',
   zoomFitObjects: 'zoomFit',
+  zoomSelection: 'zoomSelection',
 };
+// Tools are KLayout's modes, chosen through kweb
+const MODES = ['select', 'move', 'partial', 'box', 'polygon', 'path', 'text', 'instance', 'ruler'];
 const KEYS: Record<string, string> = {
   Escape: 'escape',
   Delete: 'delete',
@@ -57,6 +86,16 @@ const KEYS: Record<string, string> = {
   m: 'move',
   Home: 'zoomFit',
 };
+
+// What the server sends: kweb's layer list and our session's state
+interface WireLayer {
+  id: number;
+  name: string;
+  s: string; // "68/20@1"
+  v: boolean;
+  c: number;
+}
+type Wire = Omit<ViewportState, 'layers' | 'cells'> & { msg: string; ack: number; layers: WireLayer[] };
 
 interface Props {
   url: string; // ws://127.0.0.1:<port>/ws
@@ -70,7 +109,6 @@ interface Props {
 export default function KLayoutViewport(props: Props) {
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const marks = useRef<SVGSVGElement>(null);
   const latest = useRef(props);
   latest.current = props;
   // Said over the drawing area until there is a picture to trust: never an empty canvas as the chip.
@@ -82,49 +120,61 @@ export default function KLayoutViewport(props: Props) {
     const context = surface.getContext('2d')!;
     let socket: WebSocket;
     let state: ViewportState | null = null;
+    let cells: ViewportCell[] = [];
+    const ids = new Map<string, number>(); // layer name -> kweb's layer id
     let closed = false;
     const gone = "KLayout's layout server is not running, so this layout cannot be shown or edited. See rocket-view.log in the temporary folder, then start the app again.";
     let seq = 0;
     // One view change in flight: wheel and drag events that arrive meanwhile are added up.
     let waiting = 0;
-    let zoom: { x: number; y: number; factor: number } | null = null;
-    let pan: { dx: number; dy: number } | null = null;
-    let panFrom: { x: number; y: number } | null = null;
+    let zoom: { x: number; y: number; dy: number } | null = null;
+    let pan: { x: number; y: number } | null = null;
+    let panning = false;
 
-    const send = (message: object) => {
-      if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+    const send = (msg: string, more: object = {}) => {
+      if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ msg, ...more }));
     };
-    const command = (name: string, arg?: unknown) => send({ type: 'cmd', name, arg });
+    const wheelAt = (x: number, y: number, dy: number, more: object = {}) =>
+      send('wheel', { x, y, dx: 0, dy, b: 0, k: 0, ...more });
+    const command = (name: string, arg?: unknown) => {
+      if (MODES.includes(name)) return send('mode_select', { mode: name });
+      switch (name) {
+        case 'open':
+        case 'save':
+          return send(name, { file: arg });
+        case 'escape':
+          return send('keydown', { k: 27 });
+        case 'refresh':
+          return send('reload');
+        case 'zoomFit':
+          return send('zoom-f');
+        case 'zoomIn':
+        case 'zoomOut':
+          return wheelAt(surface.width / 2, surface.height / 2, name === 'zoomIn' ? -120 : 120);
+        case 'goto':
+          return send(name, { box: arg });
+        case 'markers':
+          return send(name, { boxes: arg });
+        case 'activeLayer':
+          return send(name, { name: arg });
+        case 'setLayer': {
+          const look = arg as { name: string; visible?: boolean; colour?: string; opacity?: number };
+          if (look.visible !== undefined) send('layer-v', { id: ids.get(look.name), value: look.visible });
+          if (look.colour !== undefined || look.opacity !== undefined) send(name, look);
+          return;
+        }
+        default:
+          return send(name, { value: arg });
+      }
+    };
     const move = () => {
       if (waiting) return;
       if (zoom) {
-        send({ type: 'zoom', ...zoom, seq: (waiting = ++seq) });
+        wheelAt(zoom.x, zoom.y, zoom.dy, { seq: (waiting = ++seq) });
         zoom = null;
       } else if (pan) {
-        send({ type: 'pan', ...pan, seq: (waiting = ++seq) });
+        send('mouse_move', { ...pan, b: 4, k: 0, seq: (waiting = ++seq) });
         pan = null;
-      }
-    };
-
-    const drawMarks = () => {
-      const svg = marks.current!;
-      svg.replaceChildren();
-      if (!state) return;
-      const [left, bottom, right, top] = state.box;
-      const sx = stage.clientWidth / (right - left);
-      const sy = stage.clientHeight / (top - bottom);
-      for (const [x0, y0, x1, y1] of state.markers) {
-        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-        const width = Math.max(10, ((x1! - x0!) / 1000) * sx);
-        const height = Math.max(10, ((y1! - y0!) / 1000) * sy);
-        rect.setAttribute('x', String(((x0! + x1!) / 2000 - left) * sx - width / 2));
-        rect.setAttribute('y', String((top - (y0! + y1!) / 2000) * sy - height / 2));
-        rect.setAttribute('width', String(width));
-        rect.setAttribute('height', String(height));
-        rect.setAttribute('fill', 'none');
-        rect.setAttribute('stroke', '#ff4040');
-        rect.setAttribute('stroke-width', '2');
-        svg.append(rect);
       }
     };
 
@@ -148,7 +198,7 @@ export default function KLayoutViewport(props: Props) {
       if (width < 2 || height < 2) return;
       surface.width = width;
       surface.height = height;
-      send({ type: 'resize', w: width, h: height });
+      send('resize', { width, height });
     };
 
     const connect = () => {
@@ -176,16 +226,35 @@ export default function KLayoutViewport(props: Props) {
           return;
         }
         const message = JSON.parse(event.data);
-        if (message.type === 'toast') {
-          latest.current.onMessage?.(message.text);
-          if (!state) setProblem(message.text); // it could not open the file
+        if (message.msg === 'loaded' || message.msg === 'reloaded') cells = message.hierarchy;
+        if (message.msg === 'toast') latest.current.onMessage?.(message.text);
+        if (message.msg === 'error') {
+          latest.current.onMessage?.(message.details);
+          if (!state) setProblem(message.details); // it could not open the file
         }
-        if (message.type !== 'state') return;
-        state = message as ViewportState;
+        if (message.msg !== 'state') return;
+        const wire = message as Wire;
+        for (const layer of wire.layers) ids.set(layer.name, layer.id);
+        state = {
+          ...wire,
+          cells,
+          layers: wire.layers
+            .filter((layer) => layer.name)
+            .map((layer) => {
+              const [number = 0, datatype = 0] = layer.s.split('@')[0]!.split('/').map(Number);
+              return {
+                name: layer.name,
+                layer: number,
+                datatype,
+                visible: layer.v,
+                colour: `#${(layer.c & 0xffffff).toString(16).padStart(6, '0')}`,
+                active: layer.name === wire.layer,
+              };
+            }),
+        };
         setProblem('');
         surface.dataset.selected = state.selection.map((s) => s.layer).join(' '); // for tests
         surface.dataset.dirty = String(state.dirty);
-        drawMarks();
         latest.current.onState?.(state);
         if (waiting && message.ack >= waiting) {
           waiting = 0;
@@ -203,23 +272,21 @@ export default function KLayoutViewport(props: Props) {
     };
     const bits = (event: MouseEvent) =>
       (event.shiftKey ? 1 : 0) | (event.ctrlKey ? 2 : 0) | (event.altKey ? 4 : 0);
-    const mouse = (action: string, event: MouseEvent, buttons: number) =>
-      send({ type: 'mouse', action, ...at(event), buttons, keys: bits(event) });
+    const mouse = (msg: string, event: MouseEvent, buttons: number) =>
+      send(msg, { ...at(event), b: buttons, k: bits(event) });
 
     let moved = 0; // the last hover sent, ms: KLayout needs the position, not every step of it
     const down = (event: PointerEvent) => {
       stage.focus();
       surface.setPointerCapture(event.pointerId);
-      if (event.button === 0) {
-        mouse('move', event, 0);
-        mouse('press', event, 1);
-      } else panFrom = at(event); // middle or right drag pans, as in KiCad
+      panning = event.button !== 0; // middle or right drag pans, as in KiCad: KLayout's middle drag
+      mouse('mouse_move', event, 0);
+      mouse('mouse_pressed', event, panning ? 4 : 1);
     };
     const hover = (event: PointerEvent) => {
       const point = at(event);
-      if (panFrom) {
-        pan = { dx: (pan?.dx ?? 0) + point.x - panFrom.x, dy: (pan?.dy ?? 0) + point.y - panFrom.y };
-        panFrom = point;
+      if (panning) {
+        pan = point;
         move();
         return;
       }
@@ -232,20 +299,24 @@ export default function KLayoutViewport(props: Props) {
       }
       if (performance.now() - moved < 40) return;
       moved = performance.now();
-      mouse('move', event, event.buttons & 1);
+      mouse('mouse_move', event, event.buttons & 1);
     };
     const up = (event: PointerEvent) => {
-      if (panFrom) panFrom = null;
-      else {
-        mouse('move', event, 1);
-        mouse('release', event, 0);
+      if (panning) {
+        panning = false;
+        pan = null;
+        mouse('mouse_move', event, 4);
+        mouse('mouse_released', event, 4);
+      } else {
+        mouse('mouse_move', event, 1);
+        mouse('mouse_released', event, 0);
       }
     };
-    const double = (event: MouseEvent) => mouse('double', event, 1); // ends a path or polygon
+    const double = (event: MouseEvent) => mouse('mouse_dblclick', event, 1); // ends a path or polygon
     const wheel = (event: WheelEvent) => {
       event.preventDefault();
-      const factor = event.deltaY > 0 ? 1.25 : 0.8;
-      zoom = { ...at(event), factor: (zoom?.factor ?? 1) * factor };
+      const dy = event.deltaY > 0 ? 120 : -120;
+      zoom = { ...at(event), dy: Math.max(-480, Math.min(480, (zoom?.dy ?? 0) + dy)) };
       move();
     };
     const key = (event: KeyboardEvent) => {
@@ -275,9 +346,16 @@ export default function KLayoutViewport(props: Props) {
       api.markers((findings ?? []).flatMap((finding) => finding.boxes ?? []));
     };
     window.addEventListener('rocket:drc', drc);
+    // A line clicked in the DRC or LVS dialog: [x0, y0, x1, y1] in nm
+    const go = (event: Event) => {
+      const [x0, y0, x1, y1] = (event as CustomEvent<number[]>).detail.map((v) => v / 1000);
+      command('goto', [x0! - 1, y0! - 1, x1! + 1, y1! + 1]);
+    };
+    window.addEventListener('rocket:zoom', go);
     connect();
     return () => {
       window.removeEventListener('rocket:drc', drc);
+      window.removeEventListener('rocket:zoom', go);
       closed = true;
       watcher.disconnect();
       surface.removeEventListener('pointerdown', down);
@@ -299,7 +377,6 @@ export default function KLayoutViewport(props: Props) {
       style={{ position: 'absolute', inset: 0, zIndex: 5, outline: 'none', background: '#001023' }}
     >
       <canvas ref={canvas} style={{ width: '100%', height: '100%', display: 'block', cursor: 'crosshair' }} />
-      <svg ref={marks} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
       {problem && (
         <div role="alert" style={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', padding: 24, textAlign: 'center', background: '#001023', color: '#e8e8e8' }}>
           {problem}
