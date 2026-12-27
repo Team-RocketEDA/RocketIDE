@@ -36,7 +36,7 @@ async function redraw(): Promise<void> {
   if (!body.changed?.length) return;
   // this window's copies of the drawn sheets are old now: a Save must leave them as the generator wrote them
   window.dispatchEvent(new CustomEvent('rocket:redrawn', { detail: { files: body.changed } }));
-  note(`Drawn again from the Verilog: ${body.changed.join(', ')}.`);
+  note(`Drawn again from the Verilog: ${body.changed.join(', ')}. Open the project again to see the new drawing.`);
 }
 
 // Verilog changed by someone else (an assistant, a terminal) draws the sheets again, as a save here does.
