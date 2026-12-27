@@ -196,7 +196,6 @@ async function reload(changed: Changed[]): Promise<void> {
   if (!project) return;
   report();
   const mine = pending(first);
-  const id = (await listProjects()).find((p) => p.name === first)?.id;
   for (const { name, text } of project.files) {
     // a drawn sheet is the generator's: it is not written from this window, and it keeps its old drawing here
     if (!names.includes(name) || book.redrawn.has(name) || book.onDisk.get(name) === text) continue;
@@ -205,19 +204,26 @@ async function reload(changed: Changed[]): Promise<void> {
       window.dispatchEvent(new CustomEvent('rocket:note', { detail: `${name} changed on disk. Your unsaved edits are kept; it was not reloaded.` }));
       continue;
     }
-    // for an editor not opened yet: it reads the store
-    if (id) await updateProjectFiles(id, [{ name, bytes: new TextEncoder().encode(text) }]);
-    const sheet = { file: name, text, open: false };
-    window.dispatchEvent(new CustomEvent('rocket:sheet', { detail: sheet }));
-    if (!sheet.open) disk.fresh(first, name, text);
-    // an open editor: the new text is the base only once the editor is seen to hold it
-    else
-      setTimeout(() => {
-        report();
-        const holds = book.reported.get(name);
-        if (holds !== undefined && holds === asEditorWrites(text)) disk.fresh(first, name, text);
-      }, 1500);
+    show(name, text);
   }
+}
+
+/** Changes no editor has been there to take yet. */
+const later = new Map<string, string>();
+window.addEventListener('rocket:sheet-ready', () => {
+  for (const [name, text] of [...later]) show(name, text);
+});
+
+/** Hands a sheet to the editor. It is the base of a Save only once the editor is seen to hold it. */
+function show(name: string, text: string): void {
+  const sheet = { file: name, text, open: false };
+  window.dispatchEvent(new CustomEvent('rocket:sheet', { detail: sheet }));
+  if (!sheet.open) return void later.set(name, text);
+  later.delete(name);
+  setTimeout(() => {
+    report();
+    if (disk.book(first)?.reported.get(name) === asEditorWrites(text)) disk.fresh(first, name, text);
+  }, 1500);
 }
 
 // Approve covers the first project and reads 'schematic': null while it has not been read from disk
