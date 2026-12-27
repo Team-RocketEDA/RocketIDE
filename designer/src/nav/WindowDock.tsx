@@ -30,7 +30,7 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { ROCKET_ICONS } from '@rocket/windows.js';
+import { ROCKET_ICONS } from '@rocket/designer/src/rocket/windows.js';
 import { TILES } from '../home/launcher_tiles.js';
 import { ZiroLogo } from '../ui/ZiroLogo.js';
 import {

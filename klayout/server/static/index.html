@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RocketEDA — chip editor</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header>
+    <div class="brand">Rocket<b>EDA</b></div>
+    <nav>
+      <button data-chip="big"><i>1</i>Big chip</button>
+      <button data-chip="edit"><i>2</i>Edit together</button>
+      <a id="circuit" hidden><i>4</i>Circuit</a>
+    </nav>
+    <div id="chipname"></div>
+    <div id="agent" hidden></div>
+  </header>
+
+  <div id="toolbar">
+    <div class="group edit-only">
+      <button data-mode="select" title="S">Select</button>
+      <button data-mode="move" title="M">Move</button>
+      <button data-mode="box" title="B">Box</button>
+      <button data-mode="path" title="W · double-click or Enter ends">Wire</button>
+      <button data-cmd="delete" title="Delete">Delete</button>
+    </div>
+    <div class="group edit-only">
+      <button data-cmd="undo" title="Ctrl+Z">Undo</button>
+      <button data-cmd="redo" title="Ctrl+Y">Redo</button>
+      <button data-cmd="save" id="save" title="Ctrl+S">Save</button>
+      <button data-cmd="check" class="accent">Check</button>
+    </div>
+    <div class="group edit-only layers">
+      <button data-layer="li1"><s style="--c:#8b6fd1"></s>li1</button>
+      <button data-layer="met1"><s style="--c:#35a7ff"></s>met1</button>
+      <button data-layer="met2"><s style="--c:#e26fd0"></s>met2</button>
+      <button data-layer="met3"><s style="--c:#f2a93b"></s>met3</button>
+    </div>
+    <div class="group push">
+      <button data-cmd="devices" id="devices">Transistors</button>
+      <button data-cmd="practice" class="edit-only">Practice spot</button>
+      <button data-cmd="fit" title="F">Whole chip</button>
+    </div>
+  </div>
+
+  <main>
+    <section id="stage">
+      <canvas id="canvas" tabindex="0"></canvas>
+      <svg id="overlay"></svg>
+      <div id="toast" hidden></div>
+      <div id="readout"><span id="coords"></span><span id="scale"><i></i><em></em></span></div>
+      <div id="offline" hidden>Reconnecting…</div>
+    </section>
+    <aside class="edit-only">
+      <div id="verdict">
+        <strong></strong>
+        <small></small>
+      </div>
+      <ol id="violations"></ol>
+      <h2>Who did what</h2>
+      <ol id="history"></ol>
+    </aside>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

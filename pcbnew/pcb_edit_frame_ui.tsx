@@ -506,7 +506,7 @@ import {
   gridSizesIU,
 } from '@ziroeda/common/settings/grid_settings_ui.js';
 import { PCB_CONTROL, PCB_DEFAULT_TOOLBARS } from './toolbars_pcb_editor.js';
-import { chip, showProject } from '@rocket/layout/chip.js';
+import { chip, showProject } from '@rocket/klayout/chip/chip.js';
 import '@ziroeda/common/widgets/shell.css';
 import { ShowAboutDialog } from '@ziroeda/common/dialog_about/AboutDialog_main.js';
 import {
@@ -519,7 +519,7 @@ import type { ProgressSnapshot } from '@ziroeda/common/widgets/progress_reporter
 import { showHotkeyList } from '@ziroeda/common/hotkeys_basic.js';
 import { ABOUT_TITLES } from '@ziroeda/common/eda_base_frame_about_titles.js';
 import { DialogShim } from '@ziroeda/common/dialog_shim.js';
-import { LvsDialog } from '@rocket/engine/LvsDialog.js';
+import { LvsDialog } from '@rocket/engine/bridge/LvsDialog.js';
 import { UNITS_PROVIDER } from '@ziroeda/common/units_provider.js';
 import { dispatchMenuHotkey, frameKeyBlocked } from '@ziroeda/common/tool/action_menu_hotkeys.js';
 import {

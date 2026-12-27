@@ -25,3 +25,13 @@ tools/demos/index.json*.bak
 
 # Cloudflare wrangler local state
 .wrangler/
+
+# our parts
+work/
+build/
+.toolchain/
+__pycache__/
+*.pyc
+.venv/
+klayout/server/work/
+klayout/server/originals/

@@ -1,0 +1,106 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+   A plot over a schematic text box, its form and the plot tab. Colours from ../theme.css. */
+.rk-plot {
+  position: absolute;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--text);
+  font: 12px system-ui, sans-serif;
+  pointer-events: none;
+  z-index: 2;
+  border-radius: 2px;
+}
+.rk-bar {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  height: 22px;
+  padding: 0 6px;
+  background: var(--raised);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.rk-bar b { font-weight: 600; }
+.rk-what { color: var(--text-soft); }
+.rk-age { color: var(--amber); }
+.rk-bar button {
+  pointer-events: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  font: 11px system-ui, sans-serif;
+  cursor: pointer;
+  flex: none;
+}
+.rk-key { display: flex; flex: none; flex-wrap: wrap; gap: 0 8px; padding: 1px 6px; }
+.rk-problems { flex: none; padding: 0 6px; color: var(--amber); }
+.rk-chart { position: relative; flex: 1; min-height: 0; pointer-events: auto; }
+.rk-empty { margin: 8px; color: var(--muted); }
+.rk-tip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--hover);
+  border: 1px solid var(--border-strong);
+  padding: 3px 6px;
+  white-space: pre;
+  display: none;
+  z-index: 8;
+}
+/* a drag begun outside a plot, or a box being moved, must reach the editor */
+.rk-hold .rk-plot *,
+.rk-plot.rk-moving * { pointer-events: none !important; }
+
+.rk-dialog {
+  width: 420px;
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 14px 16px;
+  font: 13px system-ui, sans-serif;
+}
+.rk-dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
+.rk-dialog h3 { margin: 0 0 10px; font-size: 14px; }
+.rk-fields { display: flex; flex-direction: column; gap: 6px; }
+.rk-field { display: flex; gap: 8px; align-items: center; }
+.rk-field > span { width: 30px; color: var(--text-soft); }
+.rk-field input,
+.rk-field select {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  padding: 3px 6px;
+  font: inherit;
+}
+.rk-offers { display: flex; flex-wrap: wrap; gap: 4px; margin-left: 38px; }
+.rk-offers:empty { display: none; }
+.rk-offers button,
+.rk-buttons button,
+.rk-tab button {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  padding: 2px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+.rk-offers small { margin-left: 6px; color: var(--muted); }
+.rk-said { color: var(--amber); }
+.rk-note { color: var(--muted); margin-top: 6px; }
+.rk-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.rk-buttons .rk-ok { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+
+.rk-tab { height: 100%; overflow: auto; background: var(--bg); color: var(--text); font: 13px system-ui, sans-serif; padding: 28px 8px 8px; box-sizing: border-box; }
+.rk-entry { display: flex; gap: 10px; margin-bottom: 8px; height: 300px; }
+.rk-entry > .rk-fields { width: 280px; flex: none; overflow: auto; }
+.rk-entry > .rk-fields .rk-offers { margin-left: 38px; }
+.rk-entry > .rk-plot { position: relative; flex: 1; min-width: 0; pointer-events: auto; }

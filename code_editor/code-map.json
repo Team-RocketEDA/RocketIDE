@@ -1,0 +1,8 @@
+{
+  "sine table (sine_rom.v)": { "file": "sine_rom.v", "find": "module sine_rom" },
+  "Adder, 8-bit": { "file": "waveform_gen.v", "find": "phase <= phase + step" },
+  "Register: phase": { "file": "waveform_gen.v", "find": "reg [WIDTH-1:0] phase;" },
+  "triangle fold": { "file": "waveform_gen.v", "find": "tri_val =" },
+  "mode select": { "file": "waveform_gen.v", "find": "case (mode)" },
+  "Register: dout": { "file": "waveform_gen.v", "find": "output reg" }
+}

@@ -1,0 +1,1145 @@
+(kicad_sch
+	(version 20250114)
+	(generator "ato-schematic")
+	(uuid "e1797a66-fc12-5a2f-b84e-bd6fd3564d29")
+	(paper "A4")
+	(title_block (title "demo-regulator") (date "2026-12-23") (rev "7a2f0b3") (comment 1 "This drawing is the source now: edit it here.") (comment 2 "First drawn from atopile (examples/demo-regulator)"))
+	(lib_symbols
+		(symbol "ato:AP2112K-3.3"
+			(property "Reference" "U"
+				(at -5.08 5.715 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Package" "SOT25"
+				(at 0 0 0)
+				(effects
+					(hide yes)
+				)
+			)
+			(property "Value" "AP2112K-3.3"
+				(at 0 5.715 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" "Package_TO_SOT_SMD:SOT-23-5"
+				(at 0 8.255 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "https://www.diodes.com/assets/Datasheets/AP2112.pdf"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "600mA low dropout linear regulator, with enable pin, 3.8V-6V input voltage range, 3.3V fixed positive output, SOT-23-5"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "linear regulator ldo fixed positive"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "SOT?23?5*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(pin_names
+				(offset 0.254)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(symbol "AP2112K-3.3_0_1"
+				(rectangle
+					(start -5.08 4.445)
+					(end 5.08 -5.08)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "AP2112K-3.3_1_1"
+				(pin power_in line
+					(at -7.62 2.54 0)
+					(length 2.54)
+					(name "VIN"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 -7.62 90)
+					(length 2.54)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -7.62 0 0)
+					(length 2.54)
+					(name "EN"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin no_connect line
+					(at 5.08 0 180)
+					(length 2.54)
+					(hide yes)
+					(name "NC"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_out line
+					(at 7.62 2.54 180)
+					(length 2.54)
+					(name "VOUT"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "ato:C"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "C"
+				(at 2.032 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "C"
+				(at -2.032 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "C_0_1"
+				(polyline
+					(pts
+						(xy -2.032 -0.762)
+						(xy 2.032 -0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.032 0.762)
+						(xy 2.032 0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "C_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 3.048)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 3.048)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+		(symbol "ato:Conn_01x02"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_01x02"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Conn_01x02_1_1"
+				(rectangle
+					(start -1.27 1.27)
+					(end 1.27 -3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -2.413)
+					(end 0 -2.667)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 3.81)
+					(name "Pin_2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "ato:GND_GND"
+			(power)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "#PWR"
+				(at 0 0 0)
+				(effects
+					(hide yes)
+				)
+			)
+			(property "Value" "GND"
+				(at 0 -3.81 0)
+			)
+			(symbol "GND_GND_0_1"
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 0 -1.27)
+						(xy 1.27 -1.27)
+						(xy 0 -2.54)
+						(xy -1.27 -1.27)
+						(xy 0 -1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "GND_GND_1_1"
+				(pin power_in line
+					(at 0 0 270)
+					(length 0)
+					(name "~")
+					(number "1")
+				)
+			)
+		)
+		(symbol "ato:LED"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "D"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Package" "0603"
+				(at 0 0 0)
+				(effects
+					(hide yes)
+				)
+			)
+			(property "Value" "LED"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Light emitting diode"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Sim.Pins" "1=K 2=A"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "LED diode"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "LED* LED_SMD:* LED_THT:*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "LED_0_1"
+				(polyline
+					(pts
+						(xy -3.048 -0.762)
+						(xy -4.572 -2.286)
+						(xy -3.81 -2.286)
+						(xy -4.572 -2.286)
+						(xy -4.572 -1.524)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.778 -0.762)
+						(xy -3.302 -2.286)
+						(xy -2.54 -2.286)
+						(xy -3.302 -2.286)
+						(xy -3.302 -1.524)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.27 0)
+						(xy 1.27 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.27 -1.27)
+						(xy -1.27 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 -1.27)
+						(xy 1.27 1.27)
+						(xy -1.27 0)
+						(xy 1.27 -1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "LED_1_1"
+				(pin passive line
+					(at -3.81 0 0)
+					(length 2.54)
+					(name "K"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 3.81 0 180)
+					(length 2.54)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "ato:PWR_FLAG"
+			(power)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "#FLG"
+				(at 0 0 0)
+				(effects
+					(hide yes)
+				)
+			)
+			(property "Value" "PWR_FLAG"
+				(at 0 3.81 0)
+			)
+			(symbol "PWR_FLAG_0_1"
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 0 1.27)
+						(xy -1.016 1.905)
+						(xy 0 2.54)
+						(xy 1.016 1.905)
+						(xy 0 1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "PWR_FLAG_1_1"
+				(pin power_out line
+					(at 0 0 90)
+					(length 0)
+					(name "~")
+					(number "1")
+				)
+			)
+		)
+		(symbol "ato:R"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "R"
+				(at 2.032 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "R"
+				(at -2.032 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "R_0_1"
+				(rectangle
+					(start -1.016 -2.54)
+					(end 1.016 2.54)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "R_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+		(symbol "ato:TestPoint"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.762)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "TP"
+				(at 0 6.858 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "TestPoint"
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 5.08 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 5.08 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "test point"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "test point tp"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Pin* Test*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "TestPoint_0_1"
+				(circle
+					(center 0 3.302)
+					(radius 0.762)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "TestPoint_1_1"
+				(pin passive line
+					(at 0 0 90)
+					(length 2.54)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "ato:VCC_VIN"
+			(power)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "#PWR"
+				(at 0 0 0)
+				(effects
+					(hide yes)
+				)
+			)
+			(property "Value" "VIN"
+				(at 0 3.81 0)
+			)
+			(symbol "VCC_VIN_0_1"
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 0 2.032)
+						(xy -1.27 2.032)
+						(xy 1.27 2.032)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "VCC_VIN_1_1"
+				(pin power_in line
+					(at 0 0 90)
+					(length 0)
+					(name "~")
+					(number "1")
+				)
+			)
+		)
+		(symbol "ato:VCC_VOUT"
+			(power)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "#PWR"
+				(at 0 0 0)
+				(effects
+					(hide yes)
+				)
+			)
+			(property "Value" "VOUT"
+				(at 0 3.81 0)
+			)
+			(symbol "VCC_VOUT_0_1"
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 0 2.032)
+						(xy -1.27 2.032)
+						(xy 1.27 2.032)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "VCC_VOUT_1_1"
+				(pin power_in line
+					(at 0 0 90)
+					(length 0)
+					(name "~")
+					(number "1")
+				)
+			)
+		)
+	)
+	(rectangle (start 15.24 20.32) (end 99.06 50.8) (stroke (width 0) (type dash)) (fill (type none)) (uuid "50239a31-9982-57c8-aa11-9d40bd1f8ec5"))
+	(text "5 V input" (exclude_from_sim no) (at 16.51 19.05 0) (effects (font (size 1.905 1.905)) (justify left bottom)) (uuid "ad4fa6b6-dd8c-5a64-a52d-b91bf5f01f08"))
+	(symbol (lib_id "ato:Conn_01x02") (at 25.4 33.02 0) (mirror y) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "J1" (at 25.4 22.86 0) (effects)) (property "Value" "Conn_01x02" (at 25.4 46.99 0) (effects)) (property "Footprint" "ato:PinHeader_1x02_P2.54mm_Vertical" (at 25.4 33.02 0) (effects (hide yes))) (property "Datasheet" "" (at 25.4 33.02 0) (effects (hide yes))) (property "Manufacturer" "" (at 25.4 33.02 0) (effects (hide yes))) (property "MPN" "" (at 25.4 33.02 0) (effects (hide yes))) (property "Package" "" (at 25.4 33.02 0) (effects (hide yes))) (property "Dielectric" "" (at 25.4 33.02 0) (effects (hide yes))) (property "atopile_address" "input.j" (at 25.4 33.02 0) (effects (hide yes))) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "J1") (unit 1)))) (uuid "fcf8124d-6959-5921-ac22-962ebc24a56f"))
+	(wire (pts (xy 30.48 33.02) (xy 35.56 33.02)) (stroke (width 0) (type default)) (uuid "190ad93d-e87a-5aad-ad23-49e15f5888c8"))
+	(wire (pts (xy 30.48 35.56) (xy 43.18 35.56)) (stroke (width 0) (type default)) (uuid "63be0965-7007-5103-819f-3153739a8213"))
+	(wire (pts (xy 35.56 33.02) (xy 35.56 30.48)) (stroke (width 0) (type default)) (uuid "bd2a5bf8-6884-515c-a350-60e4112ddb28"))
+	(symbol (lib_id "ato:VCC_VIN") (at 35.56 30.48 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR01" (at 35.56 30.48 0) (effects (hide yes))) (property "Value" "VIN" (at 35.56 26.035 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR01") (unit 1)))) (uuid "d559cbb3-2af3-5428-8b7a-656ff6282f5f"))
+	(wire (pts (xy 43.18 35.56) (xy 43.18 38.1)) (stroke (width 0) (type default)) (uuid "9c903c4a-83b6-5d68-a13d-ea3420ada8c9"))
+	(symbol (lib_id "ato:GND_GND") (at 43.18 38.1 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR02" (at 43.18 38.1 0) (effects (hide yes))) (property "Value" "GND" (at 43.18 42.545 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR02") (unit 1)))) (uuid "a4aed41e-b3d1-50a3-b00a-f91d774c5191"))
+	(symbol (lib_id "ato:TestPoint") (at 55.88 33.02 180) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (property "Reference" "TP2" (at 57.912 33.782 0) (effects (justify right))) (property "Value" "TestPoint" (at 57.912 36.322 0) (effects (justify right))) (property "Footprint" "ato:TestPoint_Pad_D1.5mm" (at 55.88 33.02 0) (effects (hide yes))) (property "Datasheet" "" (at 55.88 33.02 0) (effects (hide yes))) (property "Manufacturer" "" (at 55.88 33.02 0) (effects (hide yes))) (property "MPN" "" (at 55.88 33.02 0) (effects (hide yes))) (property "Package" "" (at 55.88 33.02 0) (effects (hide yes))) (property "Dielectric" "" (at 55.88 33.02 0) (effects (hide yes))) (property "atopile_address" "input.tp_vin" (at 55.88 33.02 0) (effects (hide yes))) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "TP2") (unit 1)))) (uuid "efcc5a3c-eac6-5611-8435-553c100d5d28"))
+	(symbol (lib_id "ato:VCC_VIN") (at 55.88 33.02 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR03" (at 55.88 33.02 0) (effects (hide yes))) (property "Value" "VIN" (at 55.88 28.575 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR03") (unit 1)))) (uuid "91a0ca37-6410-50ed-8692-bbf4f64db88c"))
+	(symbol (lib_id "ato:TestPoint") (at 78.74 33.02 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (property "Reference" "TP1" (at 80.772 29.718 0) (effects (justify left))) (property "Value" "TestPoint" (at 80.772 32.258 0) (effects (justify left))) (property "Footprint" "ato:TestPoint_Pad_D1.5mm" (at 78.74 33.02 0) (effects (hide yes))) (property "Datasheet" "" (at 78.74 33.02 0) (effects (hide yes))) (property "Manufacturer" "" (at 78.74 33.02 0) (effects (hide yes))) (property "MPN" "" (at 78.74 33.02 0) (effects (hide yes))) (property "Package" "" (at 78.74 33.02 0) (effects (hide yes))) (property "Dielectric" "" (at 78.74 33.02 0) (effects (hide yes))) (property "atopile_address" "input.tp_gnd" (at 78.74 33.02 0) (effects (hide yes))) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "TP1") (unit 1)))) (uuid "98c39035-14bf-5a10-aa6d-32ba6ee38077"))
+	(symbol (lib_id "ato:GND_GND") (at 78.74 33.02 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR04" (at 78.74 33.02 0) (effects (hide yes))) (property "Value" "GND" (at 78.74 37.465 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR04") (unit 1)))) (uuid "65ab4f18-e0cb-505f-9386-c79778176272"))
+	(rectangle (start 106.68 20.32) (end 193.04 60.96) (stroke (width 0) (type dash)) (fill (type none)) (uuid "0db4fb53-eb5b-5ff3-8e07-b27d44539975"))
+	(text "3.3 V linear regulator" (exclude_from_sim no) (at 107.95 19.05 0) (effects (font (size 1.905 1.905)) (justify left bottom)) (uuid "fa7cc195-dac6-5ef6-876e-506265f7ad6e"))
+	(text "AP2112K-3.3: VIN 2.5 to 6.0 V recommended, 6.5 V absolute maximum." (exclude_from_sim no) (at 109.22 55.88 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "3ef044b2-1753-544f-a9aa-00d78b50e656"))
+	(text "CIN and COUT: 1 uF ceramic, X7R or X5R (Diodes DS39724 Rev. 2-2)." (exclude_from_sim no) (at 109.22 58.42 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "dbac2a43-9c9b-5d48-883f-a3371120e5b5"))
+	(symbol (lib_id "ato:C") (at 114.3 35.56 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "C1" (at 117.602 34.29 0) (effects (justify left))) (property "Value" "1uF" (at 117.602 36.83 0) (effects (justify left))) (property "Footprint" "ato:C_0603_1608Metric" (at 114.3 35.56 0) (effects (hide yes))) (property "Datasheet" "https://product.samsungsem.com/mlcc/CL10B105KA8NNN.do" (at 114.3 35.56 0) (effects (hide yes))) (property "Manufacturer" "Samsung Electro-Mechanics" (at 114.3 35.56 0) (effects (hide yes))) (property "MPN" "CL10B105KA8NNNC" (at 114.3 35.56 0) (effects (hide yes))) (property "Package" "0603" (at 114.3 35.56 0) (effects (hide yes))) (property "Dielectric" "X7R" (at 114.3 35.56 0) (effects (hide yes))) (property "atopile_address" "regulator.cin" (at 114.3 35.56 0) (effects (hide yes))) (property "Voltage_rating" "25 V" (at 114.3 35.56 0) (effects (hide yes))) (property "Data_source" "Product page CL10B105KA8NNN, not stated; page as retrieved. The page prints the current time, so sha256 is of the saved copy and cannot be checked against the site again, web page, not paginated" (at 114.3 35.56 0) (effects (hide yes))) (property "Data_status" "unverified; availability not checked" (at 114.3 35.56 0) (effects (hide yes))) (property "DC_bias" "unknown: capacitance loss under DC bias is not covered; no sourced figure" (at 114.3 35.56 0) (effects (hide yes))) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "C1") (unit 1)))) (uuid "9aea36aa-532a-5b18-929b-2adfc7bdd360"))
+	(symbol (lib_id "ato:VCC_VIN") (at 114.3 31.75 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR05" (at 114.3 31.75 0) (effects (hide yes))) (property "Value" "VIN" (at 114.3 27.305 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR05") (unit 1)))) (uuid "68af183a-fd7d-512d-9bdd-7941a2ab0b90"))
+	(symbol (lib_id "ato:GND_GND") (at 114.3 39.37 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR06" (at 114.3 39.37 0) (effects (hide yes))) (property "Value" "GND" (at 114.3 43.815 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR06") (unit 1)))) (uuid "c650e5b4-0089-582c-b422-8534e996e039"))
+	(symbol (lib_id "ato:AP2112K-3.3") (at 144.78 35.56 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "U1" (at 153.67 35.8775 0) (effects (justify left))) (property "Value" "AP2112K-3.3" (at 153.67 38.4175 0) (effects (justify left))) (property "Footprint" "ato:SOT-23-5" (at 144.78 35.56 0) (effects (hide yes))) (property "Datasheet" "https://www.diodes.com/assets/Datasheets/AP2112.pdf" (at 144.78 35.56 0) (effects (hide yes))) (property "Manufacturer" "Diodes Incorporated" (at 144.78 35.56 0) (effects (hide yes))) (property "MPN" "AP2112K-3.3TRG1" (at 144.78 35.56 0) (effects (hide yes))) (property "Package" "SOT25" (at 144.78 35.56 0) (effects (hide yes))) (property "Dielectric" "" (at 144.78 35.56 0) (effects (hide yes))) (property "atopile_address" "regulator.ldo" (at 144.78 35.56 0) (effects (hide yes))) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "U1") (unit 1)))) (uuid "e204c70f-97d0-58d8-a17b-e6ff33e5345b"))
+	(wire (pts (xy 137.16 33.02) (xy 132.08 33.02)) (stroke (width 0) (type default)) (uuid "7956f54f-f8c9-5a17-a87b-d430eb8f767d"))
+	(symbol (lib_id "ato:GND_GND") (at 144.78 43.18 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR07" (at 144.78 43.18 0) (effects (hide yes))) (property "Value" "GND" (at 144.78 47.625 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR07") (unit 1)))) (uuid "a4b771bf-8feb-5432-984e-37f3a5b1065b"))
+	(wire (pts (xy 137.16 35.56) (xy 132.08 35.56)) (stroke (width 0) (type default)) (uuid "a543606f-ba35-5a1b-9893-6274297f2411"))
+	(no_connect (at 149.86 35.56) (uuid "3bb43463-b5a2-5417-a63c-182f9f16af17"))
+	(wire (pts (xy 152.4 33.02) (xy 157.48 33.02)) (stroke (width 0) (type default)) (uuid "47cac618-c652-5203-8fb0-9d0d1e3916cb"))
+	(wire (pts (xy 132.08 35.56) (xy 132.08 33.02)) (stroke (width 0) (type default)) (uuid "644dee40-72df-5105-80b4-1e0e13d97a21"))
+	(wire (pts (xy 132.08 33.02) (xy 132.08 30.48)) (stroke (width 0) (type default)) (uuid "a9c4dea8-4610-5694-9c24-fcd969521f23"))
+	(junction (at 132.08 33.02) (diameter 0) (color 0 0 0 0) (uuid "a21110d6-8bc6-573f-9247-07af8b76f333"))
+	(symbol (lib_id "ato:VCC_VIN") (at 132.08 30.48 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR08" (at 132.08 30.48 0) (effects (hide yes))) (property "Value" "VIN" (at 132.08 26.035 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR08") (unit 1)))) (uuid "5d24a797-ab6a-5bce-988b-bf9c7cb79fce"))
+	(wire (pts (xy 157.48 33.02) (xy 157.48 30.48)) (stroke (width 0) (type default)) (uuid "770855a6-559d-5b9e-916f-e6bfe59cbf84"))
+	(symbol (lib_id "ato:VCC_VOUT") (at 157.48 30.48 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR09" (at 157.48 30.48 0) (effects (hide yes))) (property "Value" "VOUT" (at 157.48 26.035 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR09") (unit 1)))) (uuid "8ba4c95e-df51-5801-aeed-4c6c38aefafa"))
+	(symbol (lib_id "ato:C") (at 177.8 35.56 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "C2" (at 181.102 34.29 0) (effects (justify left))) (property "Value" "1uF" (at 181.102 36.83 0) (effects (justify left))) (property "Footprint" "ato:C_0603_1608Metric" (at 177.8 35.56 0) (effects (hide yes))) (property "Datasheet" "https://product.samsungsem.com/mlcc/CL10B105KA8NNN.do" (at 177.8 35.56 0) (effects (hide yes))) (property "Manufacturer" "Samsung Electro-Mechanics" (at 177.8 35.56 0) (effects (hide yes))) (property "MPN" "CL10B105KA8NNNC" (at 177.8 35.56 0) (effects (hide yes))) (property "Package" "0603" (at 177.8 35.56 0) (effects (hide yes))) (property "Dielectric" "X7R" (at 177.8 35.56 0) (effects (hide yes))) (property "atopile_address" "regulator.cout" (at 177.8 35.56 0) (effects (hide yes))) (property "Voltage_rating" "25 V" (at 177.8 35.56 0) (effects (hide yes))) (property "Data_source" "Product page CL10B105KA8NNN, not stated; page as retrieved. The page prints the current time, so sha256 is of the saved copy and cannot be checked against the site again, web page, not paginated" (at 177.8 35.56 0) (effects (hide yes))) (property "Data_status" "unverified; availability not checked" (at 177.8 35.56 0) (effects (hide yes))) (property "DC_bias" "unknown: capacitance loss under DC bias is not covered; no sourced figure" (at 177.8 35.56 0) (effects (hide yes))) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "C2") (unit 1)))) (uuid "932e378a-6071-507a-8803-e44f900b922c"))
+	(symbol (lib_id "ato:VCC_VOUT") (at 177.8 31.75 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR10" (at 177.8 31.75 0) (effects (hide yes))) (property "Value" "VOUT" (at 177.8 27.305 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR10") (unit 1)))) (uuid "d7b4d7b4-bcac-581f-b2cd-e46f21b90dea"))
+	(symbol (lib_id "ato:GND_GND") (at 177.8 39.37 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR11" (at 177.8 39.37 0) (effects (hide yes))) (property "Value" "GND" (at 177.8 43.815 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR11") (unit 1)))) (uuid "34a9e15b-b4da-56a5-ba08-fe389d60ccbf"))
+	(rectangle (start 200.66 20.32) (end 261.62 50.8) (stroke (width 0) (type dash)) (fill (type none)) (uuid "8af4601f-9675-50e2-9651-ccaf799d7d74"))
+	(text "3.3 V output" (exclude_from_sim no) (at 201.93 19.05 0) (effects (font (size 1.905 1.905)) (justify left bottom)) (uuid "b7fbc888-6e97-58d5-a55c-e00f4cf7cd6f"))
+	(symbol (lib_id "ato:TestPoint") (at 208.28 33.02 180) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (property "Reference" "TP3" (at 210.312 33.782 0) (effects (justify right))) (property "Value" "TestPoint" (at 210.312 36.322 0) (effects (justify right))) (property "Footprint" "ato:TestPoint_Pad_D1.5mm" (at 208.28 33.02 0) (effects (hide yes))) (property "Datasheet" "" (at 208.28 33.02 0) (effects (hide yes))) (property "Manufacturer" "" (at 208.28 33.02 0) (effects (hide yes))) (property "MPN" "" (at 208.28 33.02 0) (effects (hide yes))) (property "Package" "" (at 208.28 33.02 0) (effects (hide yes))) (property "Dielectric" "" (at 208.28 33.02 0) (effects (hide yes))) (property "atopile_address" "output.tp_vout" (at 208.28 33.02 0) (effects (hide yes))) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "TP3") (unit 1)))) (uuid "f8a283dd-6022-5c77-adcb-51253590789e"))
+	(symbol (lib_id "ato:VCC_VOUT") (at 208.28 33.02 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR12" (at 208.28 33.02 0) (effects (hide yes))) (property "Value" "VOUT" (at 208.28 28.575 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR12") (unit 1)))) (uuid "cd3c7383-0d8c-5da3-984a-ef2cd28f062c"))
+	(symbol (lib_id "ato:Conn_01x02") (at 248.92 33.02 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "J2" (at 248.92 22.86 0) (effects)) (property "Value" "Conn_01x02" (at 248.92 46.99 0) (effects)) (property "Footprint" "ato:PinHeader_1x02_P2.54mm_Vertical" (at 248.92 33.02 0) (effects (hide yes))) (property "Datasheet" "" (at 248.92 33.02 0) (effects (hide yes))) (property "Manufacturer" "" (at 248.92 33.02 0) (effects (hide yes))) (property "MPN" "" (at 248.92 33.02 0) (effects (hide yes))) (property "Package" "" (at 248.92 33.02 0) (effects (hide yes))) (property "Dielectric" "" (at 248.92 33.02 0) (effects (hide yes))) (property "atopile_address" "output.j" (at 248.92 33.02 0) (effects (hide yes))) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "J2") (unit 1)))) (uuid "febee467-56af-5673-a0b9-067163e41c89"))
+	(wire (pts (xy 243.84 33.02) (xy 238.76 33.02)) (stroke (width 0) (type default)) (uuid "81dfff7f-7ebe-51bd-a60a-55a16119ba77"))
+	(wire (pts (xy 243.84 35.56) (xy 231.14 35.56)) (stroke (width 0) (type default)) (uuid "cec10e65-4660-5cd0-b9cf-aefca7f35862"))
+	(wire (pts (xy 238.76 33.02) (xy 238.76 30.48)) (stroke (width 0) (type default)) (uuid "21935580-ece7-5349-aa52-fe21af9579eb"))
+	(symbol (lib_id "ato:VCC_VOUT") (at 238.76 30.48 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR13" (at 238.76 30.48 0) (effects (hide yes))) (property "Value" "VOUT" (at 238.76 26.035 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR13") (unit 1)))) (uuid "be1ccc87-2846-59b9-878c-6d08bcbc1439"))
+	(wire (pts (xy 231.14 35.56) (xy 231.14 38.1)) (stroke (width 0) (type default)) (uuid "77395570-3743-5a23-905c-b9e287bc2400"))
+	(symbol (lib_id "ato:GND_GND") (at 231.14 38.1 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR14" (at 231.14 38.1 0) (effects (hide yes))) (property "Value" "GND" (at 231.14 42.545 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR14") (unit 1)))) (uuid "8bdf5f90-cad6-5e82-b17d-30360d75777c"))
+	(rectangle (start 15.24 71.12) (end 104.14 101.6) (stroke (width 0) (type dash)) (fill (type none)) (uuid "33ba9d6f-15fc-591b-b024-2ea8704cea24"))
+	(text "Power LED" (exclude_from_sim no) (at 16.51 69.85 0) (effects (font (size 1.905 1.905)) (justify left bottom)) (uuid "54613474-d53f-558d-80a7-cc25793cf74e"))
+	(text "1 kohm gives about 1.3 mA (illustrative: LED not selected, Vf assumed 2.0 V)." (exclude_from_sim no) (at 17.78 99.06 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "5e3299ba-a97f-57aa-b990-008dde18965d"))
+	(symbol (lib_id "ato:R") (at 30.48 83.82 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "R1" (at 30.48 81.534 90) (effects)) (property "Value" "1k" (at 30.48 87.376 90) (effects)) (property "Footprint" "ato:R_0603_1608Metric" (at 30.48 83.82 0) (effects (hide yes))) (property "Datasheet" "https://cdn.sparkfun.com/assets/f/9/4/2/a/25168-resistor.pdf" (at 30.48 83.82 0) (effects (hide yes))) (property "Manufacturer" "Yageo" (at 30.48 83.82 0) (effects (hide yes))) (property "MPN" "RC0603FR-071KL" (at 30.48 83.82 0) (effects (hide yes))) (property "Package" "0603" (at 30.48 83.82 0) (effects (hide yes))) (property "Dielectric" "" (at 30.48 83.82 0) (effects (hide yes))) (property "atopile_address" "indicator.r" (at 30.48 83.82 0) (effects (hide yes))) (property "Voltage_rating" "9.94 V" (at 30.48 83.82 0) (effects (hide yes))) (property "Power_rating" "0.1 W" (at 30.48 83.82 0) (effects (hide yes))) (property "Data_source" "General purpose chip resistors, RC_L series, product specification, V.12, 2022-08-02, p. 2 (ordering code), 5 (table 2), 7 (rated voltage)" (at 30.48 83.82 0) (effects (hide yes))) (property "Data_status" "unverified; availability not checked" (at 30.48 83.82 0) (effects (hide yes))) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "R1") (unit 1) (variant (name "no_led") (dnp yes)) (variant (name "dim_led") (field (name "Value") (value "10k")) (field (name "MPN") (value "RC0603FR-0710KL")) (field (name "Datasheet") (value "")) (field (name "Voltage_rating") (value "")) (field (name "Power_rating") (value "")) (field (name "Data_source") (value "fit_options.py")) (field (name "Data_status") (value "unverified")))))) (uuid "92743e33-9994-5215-8452-24915fe1e7dc"))
+	(wire (pts (xy 26.67 83.82) (xy 21.59 83.82)) (stroke (width 0) (type default)) (uuid "469afcb3-22a2-5b3c-9f08-4233f31b2517"))
+	(wire (pts (xy 21.59 83.82) (xy 21.59 81.28)) (stroke (width 0) (type default)) (uuid "a031fed2-05f6-5253-9201-bb9cc317581a"))
+	(symbol (lib_id "ato:VCC_VOUT") (at 21.59 81.28 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR15" (at 21.59 81.28 0) (effects (hide yes))) (property "Value" "VOUT" (at 21.59 76.835 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR15") (unit 1)))) (uuid "fd715529-1591-5583-a445-70ff57978ea9"))
+	(symbol (lib_id "ato:LED") (at 60.96 83.82 180) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "D1" (at 60.96 80.264 0) (effects)) (property "Value" "LED" (at 60.96 87.63 0) (effects)) (property "Footprint" "ato:LED_0603_1608Metric" (at 60.96 83.82 0) (effects (hide yes))) (property "Datasheet" "" (at 60.96 83.82 0) (effects (hide yes))) (property "Manufacturer" "" (at 60.96 83.82 0) (effects (hide yes))) (property "MPN" "" (at 60.96 83.82 0) (effects (hide yes))) (property "Package" "0603" (at 60.96 83.82 0) (effects (hide yes))) (property "Dielectric" "" (at 60.96 83.82 0) (effects (hide yes))) (property "atopile_address" "indicator.d" (at 60.96 83.82 0) (effects (hide yes))) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "D1") (unit 1) (variant (name "no_led") (dnp yes))))) (uuid "212ae97a-5f1f-56c5-999a-537ef01d5d51"))
+	(wire (pts (xy 64.77 83.82) (xy 69.85 83.82)) (stroke (width 0) (type default)) (uuid "f0125da5-980e-564e-8010-a15fbff2b367"))
+	(wire (pts (xy 69.85 83.82) (xy 69.85 86.36)) (stroke (width 0) (type default)) (uuid "b2e07e01-1b9b-5874-862c-63aae742d5c2"))
+	(symbol (lib_id "ato:GND_GND") (at 69.85 86.36 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR16" (at 69.85 86.36 0) (effects (hide yes))) (property "Value" "GND" (at 69.85 90.805 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR16") (unit 1)))) (uuid "9ac06d29-6af8-568d-adcf-4a47c2cf488f"))
+	(wire (pts (xy 34.29 83.82) (xy 36.83 83.82)) (stroke (width 0) (type default)) (uuid "2f94419f-3819-5ab0-a6c3-d51d19d8a164"))
+	(wire (pts (xy 36.83 83.82) (xy 57.15 83.82)) (stroke (width 0) (type default)) (uuid "4e3475f4-01c7-5deb-becb-152ef29adf9c"))
+	(wire (pts (xy 36.83 83.82) (xy 36.83 81.28)) (stroke (width 0) (type default)) (uuid "834e4f1d-bbad-50ff-94c3-216676fe6940"))
+	(junction (at 36.83 83.82) (diameter 0) (color 0 0 0 0) (uuid "a81289b6-0626-5896-90d8-b8d0f05e4f62"))
+	(global_label "LED_A" (shape passive) (at 36.83 81.28 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "2eabe035-ba16-5540-8b4a-5b29c1d17b3d"))
+	(text "Supplied from outside the board (PWR_FLAG)" (exclude_from_sim no) (at 15.24 111.76 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "72d148b4-96c2-59e5-80ca-5ffd8fd6ab9f"))
+	(symbol (lib_id "ato:GND_GND") (at 20.32 121.92 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR17" (at 20.32 121.92 0) (effects (hide yes))) (property "Value" "GND" (at 20.32 126.365 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR17") (unit 1)))) (uuid "d04fe78f-a3f2-5782-aba3-76d8fe7636e9"))
+	(wire (pts (xy 20.32 121.92) (xy 27.94 121.92)) (stroke (width 0) (type default)) (uuid "1de8c749-03f5-5e64-8894-c1ce541675fe"))
+	(symbol (lib_id "ato:PWR_FLAG") (at 27.94 121.92 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#FLG18" (at 27.94 121.92 0) (effects (hide yes))) (property "Value" "PWR_FLAG" (at 27.94 117.475 0) (effects (hide yes))) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#FLG18") (unit 1)))) (uuid "3bf8bb54-ae7a-52da-88b0-95e97434277d"))
+	(symbol (lib_id "ato:VCC_VIN") (at 45.72 121.92 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#PWR19" (at 45.72 121.92 0) (effects (hide yes))) (property "Value" "VIN" (at 45.72 117.475 0)) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#PWR19") (unit 1)))) (uuid "a1dcd2a6-8a21-592c-9cb2-bbe6bb054292"))
+	(wire (pts (xy 45.72 121.92) (xy 53.34 121.92)) (stroke (width 0) (type default)) (uuid "c4c209ad-cf4a-54c0-8b93-020bca390e95"))
+	(symbol (lib_id "ato:PWR_FLAG") (at 53.34 121.92 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "#FLG20" (at 53.34 121.92 0) (effects (hide yes))) (property "Value" "PWR_FLAG" (at 53.34 117.475 0) (effects (hide yes))) (instances (project "demo-regulator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29" (reference "#FLG20") (unit 1)))) (uuid "328b3a0e-ad6b-5341-8681-43c9f9194a37"))
+	(sheet_instances (path "/" (page "1")))
+)

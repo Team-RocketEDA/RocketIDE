@@ -129,7 +129,7 @@ import { applyMixins } from '@ziroeda/core/mixins.js';
 import { _ } from '@ziroeda/wx/translation.js';
 import { _HKI } from '@ziroeda/include/i18n_utility.js';
 import { wxFormat } from '@ziroeda/wx/wxstring.js';
-import { chip } from '@rocket/layout/chip.js';
+import { chip } from '@rocket/klayout/chip/chip.js';
 
 // `class FOOTPRINT : public BOARD_ITEM_CONTAINER, public EMBEDDED_FILES`
 // biome-ignore lint/suspicious/noUnsafeDeclarationMerging: TS multiple inheritance (EMBEDDED_FILES mixin)

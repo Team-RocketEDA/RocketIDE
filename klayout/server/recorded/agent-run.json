@@ -1,0 +1,104 @@
+{
+ "recorded": "2026-12-26, a real Claude Code run (claude-opus-5-6) against this demo; the pauses are shortened",
+ "steps": [
+  {
+   "after_s": 1.0,
+   "tool": "status",
+   "args": {}
+  },
+  {
+   "after_s": 1.5,
+   "tool": "look",
+   "args": {
+    "x": 24.5,
+    "y": 20.0,
+    "half_width": 4.0
+   }
+  },
+  {
+   "after_s": 0.6,
+   "tool": "picture",
+   "args": {
+    "x": 24.5,
+    "y": 20.0,
+    "half_width": 4.0
+   }
+  },
+  {
+   "after_s": 3.8,
+   "tool": "add_box",
+   "args": {
+    "layer": "met1",
+    "x1": 23.4,
+    "y1": 19.75,
+    "x2": 24.0,
+    "y2": 20.25
+   }
+  },
+  {
+   "after_s": 0.8,
+   "tool": "add_box",
+   "args": {
+    "layer": "met1",
+    "x1": 25.0,
+    "y1": 19.75,
+    "x2": 25.6,
+    "y2": 20.25
+   }
+  },
+  {
+   "after_s": 0.6,
+   "tool": "add_path",
+   "args": {
+    "layer": "met1",
+    "points": [
+     [
+      23.7,
+      20.0
+     ],
+     [
+      25.3,
+      20.0
+     ]
+    ],
+    "width": 0.14
+   }
+  },
+  {
+   "after_s": 4.0,
+   "tool": "add_path",
+   "args": {
+    "layer": "met1",
+    "points": [
+     [
+      24.2,
+      20.24
+     ],
+     [
+      24.8,
+      20.24
+     ]
+    ],
+    "width": 0.14
+   }
+  },
+  {
+   "after_s": 6.0,
+   "tool": "look",
+   "args": {
+    "x": 24.5,
+    "y": 20.24,
+    "half_width": 0.4
+   }
+  },
+  {
+   "after_s": 2.2,
+   "tool": "move",
+   "args": {
+    "shape_id": "met1-8bcbc25a",
+    "dx": 0,
+    "dy": 0.05
+   }
+  }
+ ]
+}

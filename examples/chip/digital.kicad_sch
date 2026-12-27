@@ -1,0 +1,790 @@
+(kicad_sch
+	(version 20250114)
+	(generator "ato-schematic")
+	(uuid "110ce24c-86ee-5629-ac3f-3545aad23f32")
+	(paper "A3")
+	(title_block (title "digital") (date "") (rev "") (comment 1 "This drawing is the source now: edit it here.") (comment 2 "First drawn from waveform_gen.v, sine_rom.v and r2r_dac8_pdk.sch"))
+	(lib_symbols
+		(symbol "ato:digital_adder"
+			(property "Reference" "U"
+				(at 0 7.62 0)
+			)
+			(property "Value" "digital_adder"
+				(at 0 -7.62 0)
+			)
+			(symbol "digital_adder_0_1"
+				(rectangle
+					(start -10.16 5.08)
+					(end 10.16 -5.08)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "digital_adder_1_1"
+				(pin input line
+					(at -12.7 2.54 0)
+					(length 2.54)
+					(name "phase"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 -2.54 0)
+					(length 2.54)
+					(name "step"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 2.54 180)
+					(length 2.54)
+					(name "phase_next"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+			)
+		)
+		(symbol "ato:digital_mode_select"
+			(property "Reference" "U"
+				(at 0 15.24 0)
+			)
+			(property "Value" "digital_mode_select"
+				(at 0 -15.24 0)
+			)
+			(symbol "digital_mode_select_0_1"
+				(rectangle
+					(start -12.7 12.7)
+					(end 12.7 -12.7)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "digital_mode_select_1_1"
+				(pin input line
+					(at -15.24 10.16 0)
+					(length 2.54)
+					(name "phase"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -15.24 5.08 0)
+					(length 2.54)
+					(name "sine_val"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -15.24 0 0)
+					(length 2.54)
+					(name "tri_val"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -15.24 -5.08 0)
+					(length 2.54)
+					(name "mode"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -15.24 -10.16 0)
+					(length 2.54)
+					(name "en"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 15.24 10.16 180)
+					(length 2.54)
+					(name "dout_next"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 15.24 5.08 180)
+					(length 2.54)
+					(name "load"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+			)
+		)
+		(symbol "ato:digital_out_reg"
+			(property "Reference" "U"
+				(at 0 22.86 0)
+			)
+			(property "Value" "digital_out_reg"
+				(at 0 -22.86 0)
+			)
+			(symbol "digital_out_reg_0_1"
+				(rectangle
+					(start -10.16 20.32)
+					(end 10.16 -20.32)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "digital_out_reg_1_1"
+				(pin input line
+					(at -12.7 17.78 0)
+					(length 2.54)
+					(name "dout_next"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 12.7 0)
+					(length 2.54)
+					(name "load"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 7.62 0)
+					(length 2.54)
+					(name "clk"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 2.54 0)
+					(length 2.54)
+					(name "rst_n"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 17.78 180)
+					(length 2.54)
+					(name "dout7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 12.7 180)
+					(length 2.54)
+					(name "dout6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 7.62 180)
+					(length 2.54)
+					(name "dout5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 2.54 180)
+					(length 2.54)
+					(name "dout4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 -2.54 180)
+					(length 2.54)
+					(name "dout3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 -7.62 180)
+					(length 2.54)
+					(name "dout2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 -12.7 180)
+					(length 2.54)
+					(name "dout1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "11"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 -17.78 180)
+					(length 2.54)
+					(name "dout0"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+			)
+		)
+		(symbol "ato:digital_phase_reg"
+			(property "Reference" "U"
+				(at 0 12.7 0)
+			)
+			(property "Value" "digital_phase_reg"
+				(at 0 -12.7 0)
+			)
+			(symbol "digital_phase_reg_0_1"
+				(rectangle
+					(start -10.16 10.16)
+					(end 10.16 -10.16)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "digital_phase_reg_1_1"
+				(pin input line
+					(at -12.7 7.62 0)
+					(length 2.54)
+					(name "phase_next"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 2.54 0)
+					(length 2.54)
+					(name "en"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 -2.54 0)
+					(length 2.54)
+					(name "clk"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 -7.62 0)
+					(length 2.54)
+					(name "rst_n"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 7.62 180)
+					(length 2.54)
+					(name "phase"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+			)
+		)
+		(symbol "ato:digital_sine_table"
+			(property "Reference" "U"
+				(at 0 5.08 0)
+			)
+			(property "Value" "digital_sine_table"
+				(at 0 -5.08 0)
+			)
+			(symbol "digital_sine_table_0_1"
+				(rectangle
+					(start -10.16 2.54)
+					(end 10.16 -2.54)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "digital_sine_table_1_1"
+				(pin input line
+					(at -12.7 0 0)
+					(length 2.54)
+					(name "phase"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 0 180)
+					(length 2.54)
+					(name "sine_val"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+			)
+		)
+		(symbol "ato:digital_tri_fold"
+			(property "Reference" "U"
+				(at 0 5.08 0)
+			)
+			(property "Value" "digital_tri_fold"
+				(at 0 -5.08 0)
+			)
+			(symbol "digital_tri_fold_0_1"
+				(rectangle
+					(start -10.16 2.54)
+					(end 10.16 -2.54)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "digital_tri_fold_1_1"
+				(pin input line
+					(at -12.7 0 0)
+					(length 2.54)
+					(name "phase"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 0 180)
+					(length 2.54)
+					(name "tri_val"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 0 0)
+							)
+						)
+					)
+				)
+			)
+		)
+	)
+	(hierarchical_label "dout[7..0]" (shape passive) (at 279.4 66.04 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "a2c971d8-346a-5b69-b06b-c56c5aa059c6"))
+	(bus (pts (xy 279.4 66.04) (xy 284.48 66.04)) (stroke (width 0) (type default)) (uuid "39360ace-1281-545f-b276-c8b4c08151b2"))
+	(bus (pts (xy 284.48 66.04) (xy 284.48 83.82)) (stroke (width 0) (type default)) (uuid "5fa78b92-b7fd-5765-832e-6bca23115236"))
+	(bus_entry (at 284.48 66.04) (size 2.54 2.54) (stroke (width 0) (type default)) (uuid "856d7a58-c4d9-51f4-8e4d-f757d714dc5e"))
+	(wire (pts (xy 287.02 68.58) (xy 289.56 68.58)) (stroke (width 0) (type default)) (uuid "846084f1-2f4d-575c-acbe-6004cd19fe8c"))
+	(label "dout7" (at 289.56 68.58 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "f9f49e6b-9261-5bef-97ea-95179af13de7"))
+	(bus_entry (at 284.48 68.58) (size 2.54 2.54) (stroke (width 0) (type default)) (uuid "87e28b45-fd23-5fc3-a33a-b7233c66f247"))
+	(wire (pts (xy 287.02 71.12) (xy 289.56 71.12)) (stroke (width 0) (type default)) (uuid "280bacbd-ff0a-5b71-921f-c9dbc8c60358"))
+	(label "dout6" (at 289.56 71.12 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b4119c6f-f0d8-5dcc-84f8-cc4ebd5a65d5"))
+	(bus_entry (at 284.48 71.12) (size 2.54 2.54) (stroke (width 0) (type default)) (uuid "410b8c25-718d-5988-9027-406c63873efc"))
+	(wire (pts (xy 287.02 73.66) (xy 289.56 73.66)) (stroke (width 0) (type default)) (uuid "9331a3a6-50df-5669-9d01-1856efe2349b"))
+	(label "dout5" (at 289.56 73.66 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "44bc660b-717a-5590-9de5-cbf9c7149cec"))
+	(bus_entry (at 284.48 73.66) (size 2.54 2.54) (stroke (width 0) (type default)) (uuid "a197f75d-117d-5447-a063-780f830c7da0"))
+	(wire (pts (xy 287.02 76.2) (xy 289.56 76.2)) (stroke (width 0) (type default)) (uuid "f3460fd2-a1ed-5381-9b13-d976b3bdaf07"))
+	(label "dout4" (at 289.56 76.2 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "3ee42ddf-e5e4-518f-8bf7-34f2644253e7"))
+	(bus_entry (at 284.48 76.2) (size 2.54 2.54) (stroke (width 0) (type default)) (uuid "7ad01ad9-7232-5538-892d-1cfd83b6616b"))
+	(wire (pts (xy 287.02 78.74) (xy 289.56 78.74)) (stroke (width 0) (type default)) (uuid "482c9627-b69d-5447-b107-c1481ec0fc29"))
+	(label "dout3" (at 289.56 78.74 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "438f339b-78ba-5d77-afa6-b8002948edff"))
+	(bus_entry (at 284.48 78.74) (size 2.54 2.54) (stroke (width 0) (type default)) (uuid "9a14f669-aac1-5a3e-9c1d-65d9b442c1db"))
+	(wire (pts (xy 287.02 81.28) (xy 289.56 81.28)) (stroke (width 0) (type default)) (uuid "003051f6-938b-5e93-8d13-905555874ce7"))
+	(label "dout2" (at 289.56 81.28 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "c7007c36-e85d-5519-96dc-ec377af6a12c"))
+	(bus_entry (at 284.48 81.28) (size 2.54 2.54) (stroke (width 0) (type default)) (uuid "fa344785-dd3b-5eaf-870b-2d1e139288e0"))
+	(wire (pts (xy 287.02 83.82) (xy 289.56 83.82)) (stroke (width 0) (type default)) (uuid "52b96238-1933-5ee9-a806-9a4b3af62553"))
+	(label "dout1" (at 289.56 83.82 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b7f0a73c-b875-52eb-8f96-f2bf794fc628"))
+	(bus_entry (at 284.48 83.82) (size 2.54 2.54) (stroke (width 0) (type default)) (uuid "45dafdba-5851-5e73-8e1b-889a6280f592"))
+	(wire (pts (xy 287.02 86.36) (xy 289.56 86.36)) (stroke (width 0) (type default)) (uuid "155bdf96-56e1-5d4e-8745-c1834b290d64"))
+	(label "dout0" (at 289.56 86.36 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "cd30da81-434f-5e2a-8f76-d9c2c9753757"))
+	(hierarchical_label "phase" (shape passive) (at 279.4 111.76 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "2f1f55ea-f891-50b7-a5d7-dbdbef861a03"))
+	(wire (pts (xy 279.4 111.76) (xy 284.48 111.76)) (stroke (width 0) (type default)) (uuid "dee02d0b-e163-52f1-8bf0-f0feec57e616"))
+	(label "phase" (at 284.48 111.76 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "de6bea81-74b5-5ad8-a48e-602334f47eb4"))
+	(rectangle (start 55.88 20.32) (end 302.26 116.84) (stroke (width 0) (type dash)) (fill (type none)) (uuid "53e6298b-c486-564e-8538-f7fde9a3ab14"))
+	(text "digital" (exclude_from_sim no) (at 57.15 19.05 0) (effects (font (size 1.905 1.905)) (justify left bottom)) (uuid "282e153b-d1ad-5171-a51f-7da21fbc1804"))
+	(text "From waveform_gen.v through Yosys. Blocks are named; the gates inside them are not drawn." (exclude_from_sim no) (at 99.06 114.3 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "29e2ab97-4426-568e-8f5d-2bd9082de5a6"))
+	(symbol (lib_id "ato:digital_adder") (at 121.92 33.02 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "U2" (at 121.92 26.67 0) (effects)) (property "Value" "Adder, 8-bit" (at 121.92 40.64 0) (effects)) (property "Footprint" "ato:on_die" (at 121.92 33.02 0) (effects (hide yes))) (property "Datasheet" "" (at 121.92 33.02 0) (effects (hide yes))) (property "Manufacturer" "" (at 121.92 33.02 0) (effects (hide yes))) (property "MPN" "" (at 121.92 33.02 0) (effects (hide yes))) (property "Package" "" (at 121.92 33.02 0) (effects (hide yes))) (property "Dielectric" "" (at 121.92 33.02 0) (effects (hide yes))) (property "atopile_address" "digital.adder" (at 121.92 33.02 0) (effects (hide yes))) (instances (project "waveform_generator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29/110ce24c-86ee-5629-ac3f-3545aad23f32" (reference "U2") (unit 1)))) (uuid "344380d5-6bdd-5f63-8935-bf241850c405"))
+	(label "phase" (at 109.22 30.48 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "97e24f23-ad1e-5c08-b433-1f74a0c847a3"))
+	(global_label "step" (shape passive) (at 109.22 35.56 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "b7b1bf4a-c5d8-5e39-a248-aba80b8b5514"))
+	(symbol (lib_id "ato:digital_phase_reg") (at 180.34 38.1 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "U3" (at 180.34 26.67 0) (effects)) (property "Value" "Register: phase" (at 180.34 50.8 0) (effects)) (property "Footprint" "ato:on_die" (at 180.34 38.1 0) (effects (hide yes))) (property "Datasheet" "" (at 180.34 38.1 0) (effects (hide yes))) (property "Manufacturer" "" (at 180.34 38.1 0) (effects (hide yes))) (property "MPN" "" (at 180.34 38.1 0) (effects (hide yes))) (property "Package" "" (at 180.34 38.1 0) (effects (hide yes))) (property "Dielectric" "" (at 180.34 38.1 0) (effects (hide yes))) (property "atopile_address" "digital.phase_reg" (at 180.34 38.1 0) (effects (hide yes))) (instances (project "waveform_generator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29/110ce24c-86ee-5629-ac3f-3545aad23f32" (reference "U3") (unit 1)))) (uuid "575e7f60-f8fb-5827-9cd4-db3d008a4df0"))
+	(global_label "en" (shape passive) (at 167.64 35.56 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "d19b2a2c-5cdc-5a59-94f5-4cab232e0ac4"))
+	(global_label "clk" (shape passive) (at 167.64 40.64 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "03685650-4671-59c7-a765-f3b7b0e19e53"))
+	(global_label "rst_n" (shape passive) (at 167.64 45.72 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "fe70d923-721c-5030-9104-bf68774d471b"))
+	(symbol (lib_id "ato:digital_sine_table") (at 228.6 30.48 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "U1" (at 228.6 26.67 0) (effects)) (property "Value" "sine table (sine_rom.v)" (at 228.6 35.56 0) (effects)) (property "Footprint" "ato:on_die" (at 228.6 30.48 0) (effects (hide yes))) (property "Datasheet" "" (at 228.6 30.48 0) (effects (hide yes))) (property "Manufacturer" "" (at 228.6 30.48 0) (effects (hide yes))) (property "MPN" "" (at 228.6 30.48 0) (effects (hide yes))) (property "Package" "" (at 228.6 30.48 0) (effects (hide yes))) (property "Dielectric" "" (at 228.6 30.48 0) (effects (hide yes))) (property "atopile_address" "digital.sine_table" (at 228.6 30.48 0) (effects (hide yes))) (instances (project "waveform_generator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29/110ce24c-86ee-5629-ac3f-3545aad23f32" (reference "U1") (unit 1)))) (uuid "684232e7-ed12-50f9-bac3-2d970f44a66f"))
+	(label "sine_val" (at 241.3 30.48 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "a4b14657-6f64-50a0-8487-0beb92b2c32b"))
+	(symbol (lib_id "ato:digital_tri_fold") (at 121.92 76.2 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "U4" (at 121.92 72.39 0) (effects)) (property "Value" "triangle fold" (at 121.92 81.28 0) (effects)) (property "Footprint" "ato:on_die" (at 121.92 76.2 0) (effects (hide yes))) (property "Datasheet" "" (at 121.92 76.2 0) (effects (hide yes))) (property "Manufacturer" "" (at 121.92 76.2 0) (effects (hide yes))) (property "MPN" "" (at 121.92 76.2 0) (effects (hide yes))) (property "Package" "" (at 121.92 76.2 0) (effects (hide yes))) (property "Dielectric" "" (at 121.92 76.2 0) (effects (hide yes))) (property "atopile_address" "digital.tri_fold" (at 121.92 76.2 0) (effects (hide yes))) (instances (project "waveform_generator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29/110ce24c-86ee-5629-ac3f-3545aad23f32" (reference "U4") (unit 1)))) (uuid "078d46c7-b82f-5f21-9623-c90f1f270cb3"))
+	(label "phase" (at 109.22 76.2 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "eccbf7ba-dbd4-5478-aa68-4a8f2f5457b5"))
+	(symbol (lib_id "ato:digital_mode_select") (at 177.8 76.2 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "U5" (at 177.8 62.23 0) (effects)) (property "Value" "mode select" (at 177.8 91.44 0) (effects)) (property "Footprint" "ato:on_die" (at 177.8 76.2 0) (effects (hide yes))) (property "Datasheet" "" (at 177.8 76.2 0) (effects (hide yes))) (property "Manufacturer" "" (at 177.8 76.2 0) (effects (hide yes))) (property "MPN" "" (at 177.8 76.2 0) (effects (hide yes))) (property "Package" "" (at 177.8 76.2 0) (effects (hide yes))) (property "Dielectric" "" (at 177.8 76.2 0) (effects (hide yes))) (property "atopile_address" "digital.mode_select" (at 177.8 76.2 0) (effects (hide yes))) (instances (project "waveform_generator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29/110ce24c-86ee-5629-ac3f-3545aad23f32" (reference "U5") (unit 1)))) (uuid "a549e2b1-035b-58c8-9eac-2f71a9ae0d5c"))
+	(label "phase" (at 162.56 66.04 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "38fa51a9-d077-5576-bd9b-89b5184227e1"))
+	(label "sine_val" (at 162.56 71.12 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "39de6da4-28a9-5f58-82b4-3b10e8e569d2"))
+	(global_label "mode" (shape passive) (at 162.56 81.28 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "2cf354d0-a684-5adb-9f05-52ca9f95857e"))
+	(global_label "en" (shape passive) (at 162.56 86.36 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "e0bfc8ad-169e-51c1-af10-276d61263229"))
+	(label "load" (at 193.04 71.12 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "3565d02c-fc53-5425-be88-549ecc4a81e7"))
+	(symbol (lib_id "ato:digital_out_reg") (at 236.22 83.82 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "U6" (at 236.22 62.23 0) (effects)) (property "Value" "Register: dout" (at 236.22 106.68 0) (effects)) (property "Footprint" "ato:on_die" (at 236.22 83.82 0) (effects (hide yes))) (property "Datasheet" "" (at 236.22 83.82 0) (effects (hide yes))) (property "Manufacturer" "" (at 236.22 83.82 0) (effects (hide yes))) (property "MPN" "" (at 236.22 83.82 0) (effects (hide yes))) (property "Package" "" (at 236.22 83.82 0) (effects (hide yes))) (property "Dielectric" "" (at 236.22 83.82 0) (effects (hide yes))) (property "atopile_address" "digital.out_reg" (at 236.22 83.82 0) (effects (hide yes))) (instances (project "waveform_generator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29/110ce24c-86ee-5629-ac3f-3545aad23f32" (reference "U6") (unit 1)))) (uuid "4dadb388-5c6e-59e5-8100-7095a6c7b703"))
+	(label "load" (at 223.52 71.12 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "043d15d2-a244-5b44-bec6-cf095d77e792"))
+	(global_label "clk" (shape passive) (at 223.52 76.2 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "7bce3362-6998-534c-ad47-fa161f2f5943"))
+	(global_label "rst_n" (shape passive) (at 223.52 81.28 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "13e03482-e168-5c47-9ce0-8116f1f0ea05"))
+	(label "dout7" (at 248.92 66.04 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "06f44f6a-7ce1-506c-a358-1dd606919ba7"))
+	(label "dout6" (at 248.92 71.12 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "810f0486-c645-5d18-b7f3-9b70cdff13b9"))
+	(label "dout5" (at 248.92 76.2 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "3f2783b6-076b-5852-985c-68edfc858806"))
+	(label "dout4" (at 248.92 81.28 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "914c22ce-462a-5f86-a689-3998d5c0ab5b"))
+	(label "dout3" (at 248.92 86.36 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "9af52293-f386-5ebf-8def-edf6d920cafa"))
+	(label "dout2" (at 248.92 91.44 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "73c864c1-6681-5cf7-aa85-f456591f1081"))
+	(label "dout1" (at 248.92 96.52 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "af27503b-cb4e-5f83-8182-f90bb795dd0e"))
+	(label "dout0" (at 248.92 101.6 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "9595b3eb-c11b-5065-963f-d0aae678b3e3"))
+	(wire (pts (xy 134.62 30.48) (xy 167.64 30.48)) (stroke (width 0) (type default)) (uuid "79af936b-3658-550f-8cdf-c0168d13e305"))
+	(label "phase_next" (at 137.16 30.48 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "a063220f-971d-52f4-8c91-ce88d01065b2"))
+	(wire (pts (xy 193.04 30.48) (xy 215.9 30.48)) (stroke (width 0) (type default)) (uuid "5e6e1450-9741-5594-971c-6a54874d583f"))
+	(label "phase" (at 195.58 30.48 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "4f8c22ac-6932-573c-9332-a96f6d0a8f27"))
+	(wire (pts (xy 134.62 76.2) (xy 162.56 76.2)) (stroke (width 0) (type default)) (uuid "0a006fd4-0cc2-5775-9145-f5dbe89e85c1"))
+	(label "tri_val" (at 137.16 76.2 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "da0fcbeb-6324-5907-b564-413c36c34926"))
+	(wire (pts (xy 193.04 66.04) (xy 223.52 66.04)) (stroke (width 0) (type default)) (uuid "68a16290-86f8-550f-aba0-73b78883a10b"))
+	(label "dout_next" (at 195.58 66.04 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "0163253b-944a-59b5-8385-fa8133b59856"))
+	(hierarchical_label "clk" (shape input) (at 66.04 30.48 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "9eab274f-dcd4-54e1-9a71-067a0af3feef"))
+	(wire (pts (xy 66.04 30.48) (xy 73.66 30.48)) (stroke (width 0) (type default)) (uuid "93a6b3ac-f7e0-58cc-b983-76721847172c"))
+	(global_label "clk" (shape passive) (at 73.66 30.48 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "a88eb7db-1ac0-59c1-a7c9-7506e3ab093d"))
+	(hierarchical_label "rst_n" (shape input) (at 66.04 35.56 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "c4d2ef99-d48f-5f5f-9822-4beaf68018e8"))
+	(wire (pts (xy 66.04 35.56) (xy 73.66 35.56)) (stroke (width 0) (type default)) (uuid "17840a16-ecb0-5185-9a33-24898f056706"))
+	(global_label "rst_n" (shape passive) (at 73.66 35.56 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "d58252ae-7fa4-54d4-8a69-7260b249d971"))
+	(hierarchical_label "en" (shape input) (at 66.04 40.64 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "5761d91c-6d5b-5b30-afb4-866515f105e8"))
+	(wire (pts (xy 66.04 40.64) (xy 73.66 40.64)) (stroke (width 0) (type default)) (uuid "82805f85-c6e3-5a9b-ab3c-b8e8cf0ff399"))
+	(global_label "en" (shape passive) (at 73.66 40.64 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "6349ad6b-d91f-525c-9f8f-e04aa1e3d15c"))
+	(hierarchical_label "mode" (shape input) (at 66.04 45.72 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "bffd8ad0-e044-514a-a95a-76b66218a632"))
+	(wire (pts (xy 66.04 45.72) (xy 73.66 45.72)) (stroke (width 0) (type default)) (uuid "725e6efa-972d-5b29-b084-4127635d90e1"))
+	(global_label "mode" (shape passive) (at 73.66 45.72 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "ce2297e6-1318-5028-be2d-8635bbff9e11"))
+	(hierarchical_label "step" (shape input) (at 66.04 50.8 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "91db7c33-61f0-5858-b9ef-61718f869665"))
+	(wire (pts (xy 66.04 50.8) (xy 73.66 50.8)) (stroke (width 0) (type default)) (uuid "9538b76b-a909-5756-9819-25ddbdc3c3b5"))
+	(global_label "step" (shape passive) (at 73.66 50.8 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "c91f7ad5-22ab-5700-ad72-289f877cc0ec"))
+)

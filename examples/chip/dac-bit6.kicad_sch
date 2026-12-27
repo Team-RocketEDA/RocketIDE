@@ -1,0 +1,553 @@
+(kicad_sch
+	(version 20250114)
+	(generator "ato-schematic")
+	(uuid "8b588a04-c87a-57a2-baaa-c5cc9af9672d")
+	(paper "A4")
+	(title_block (title "bit slice (bit6)") (date "") (rev "") (comment 1 "This drawing is the source now: edit it here.") (comment 2 "First drawn from waveform_gen.v, sine_rom.v and r2r_dac8_pdk.sch"))
+	(lib_symbols
+		(symbol "ato:nfet"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "M"
+				(at 3.81 2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "nfet"
+				(at 3.81 -2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(symbol "nfet_0_1"
+				(polyline
+					(pts
+						(xy 0 1.905)
+						(xy 0 -1.905)
+					)
+					(stroke
+						(width 0.381)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 1.524)
+						(xy 2.54 1.524)
+						(xy 2.54 2.54)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 -1.524)
+						(xy 2.54 -1.524)
+						(xy 2.54 -2.54)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 0)
+						(xy 0 0)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.27 1.905)
+						(xy -1.27 -1.905)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 1.016 0.508)
+						(xy 1.016 -0.508)
+						(xy 0 0)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+			)
+			(symbol "nfet_1_1"
+				(pin passive line
+					(at 2.54 5.08 270)
+					(length 2.54)
+					(name "D"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "G"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 -5.08 90)
+					(length 2.54)
+					(name "S"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 0 180)
+					(length 2.54)
+					(name "B"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+		(symbol "ato:pfet"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "M"
+				(at 3.81 2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "pfet"
+				(at 3.81 -2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(symbol "pfet_0_1"
+				(polyline
+					(pts
+						(xy 0 1.905)
+						(xy 0 -1.905)
+					)
+					(stroke
+						(width 0.381)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 1.524)
+						(xy 2.54 1.524)
+						(xy 2.54 2.54)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 -1.524)
+						(xy 2.54 -1.524)
+						(xy 2.54 -2.54)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 0)
+						(xy 0 0)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.27 1.905)
+						(xy -1.27 -1.905)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center -1.905 0)
+					(radius 0.508)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.286 0)
+						(xy 1.27 0.508)
+						(xy 1.27 -0.508)
+						(xy 2.286 0)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+			)
+			(symbol "pfet_1_1"
+				(pin passive line
+					(at 2.54 -5.08 90)
+					(length 2.54)
+					(name "D"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 2.667)
+					(name "G"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 5.08 270)
+					(length 2.54)
+					(name "S"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 0 180)
+					(length 2.54)
+					(name "B"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+		(symbol "ato:res3"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "R"
+				(at 2.032 2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "res3"
+				(at 2.032 -2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(symbol "res3_0_1"
+				(rectangle
+					(start -1.016 2.54)
+					(end 1.016 -2.54)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "res3_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -2.54 0 0)
+					(length 1.524)
+					(name "B"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+	)
+	(hierarchical_label "dout6" (shape passive) (at 38.1 58.42 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "28223021-089f-5de5-9025-0809ce41df26"))
+	(hierarchical_label "n6" (shape passive) (at 167.64 58.42 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "0839b700-5010-5a08-87cf-06b9f8ba82fa"))
+	(rectangle (start 25.4 22.86) (end 180.34 104.14) (stroke (width 0) (type dash)) (fill (type none)) (uuid "cc016c17-718b-583b-8e5e-38a7967db563"))
+	(text "bit slice" (exclude_from_sim no) (at 26.67 21.59 0) (effects (font (size 1.905 1.905)) (justify left bottom)) (uuid "7b431292-b081-5b59-b83f-9ebc092761c1"))
+	(text "MINV*: inverter making b_n.  MT1*: switch sw to vref when the bit is 1." (exclude_from_sim no) (at 27.94 93.98 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "9d974e95-3362-5300-8c16-702e42294923"))
+	(text "MT2*: switch sw to vgnd when the bit is 0.  R2B*: the 2R leg to the ladder." (exclude_from_sim no) (at 27.94 96.52 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "5983a383-5841-582b-9800-3218f2c7a6a3"))
+	(text "sky130: pfet_01v8, nfet_01v8, res_high_po (its third pin is the substrate). W and L in um." (exclude_from_sim no) (at 27.94 99.06 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "848f416d-d1b7-5f2b-b3b8-f6f87fe046f2"))
+	(symbol (lib_id "ato:pfet") (at 58.42 48.26 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "MINVP6" (at 62.23 44.45 0) (effects (justify left))) (property "Value" "W=1 L=0.15" (at 62.23 52.07 0) (effects (justify left))) (property "Footprint" "ato:on_die" (at 58.42 48.26 0) (effects (hide yes))) (property "Datasheet" "" (at 58.42 48.26 0) (effects (hide yes))) (property "Manufacturer" "" (at 58.42 48.26 0) (effects (hide yes))) (property "MPN" "" (at 58.42 48.26 0) (effects (hide yes))) (property "Package" "" (at 58.42 48.26 0) (effects (hide yes))) (property "Dielectric" "" (at 58.42 48.26 0) (effects (hide yes))) (property "atopile_address" "dac.bit6.MINVP" (at 58.42 48.26 0) (effects (hide yes))) (instances (project "waveform_generator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29/28de6854-e8c1-5744-8b8d-f6b394ff2a34/8b588a04-c87a-57a2-baaa-c5cc9af9672d" (reference "MINVP6") (unit 1)))) (uuid "46f03410-ab2d-52aa-b20d-938031d7b26d"))
+	(symbol (lib_id "ato:nfet") (at 58.42 68.58 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "MINVN6" (at 62.23 64.77 0) (effects (justify left))) (property "Value" "W=1 L=0.15" (at 62.23 72.39 0) (effects (justify left))) (property "Footprint" "ato:on_die" (at 58.42 68.58 0) (effects (hide yes))) (property "Datasheet" "" (at 58.42 68.58 0) (effects (hide yes))) (property "Manufacturer" "" (at 58.42 68.58 0) (effects (hide yes))) (property "MPN" "" (at 58.42 68.58 0) (effects (hide yes))) (property "Package" "" (at 58.42 68.58 0) (effects (hide yes))) (property "Dielectric" "" (at 58.42 68.58 0) (effects (hide yes))) (property "atopile_address" "dac.bit6.MINVN" (at 58.42 68.58 0) (effects (hide yes))) (instances (project "waveform_generator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29/28de6854-e8c1-5744-8b8d-f6b394ff2a34/8b588a04-c87a-57a2-baaa-c5cc9af9672d" (reference "MINVN6") (unit 1)))) (uuid "670f25bc-b212-58cb-a3a1-4b50e3f02e10"))
+	(symbol (lib_id "ato:pfet") (at 99.06 40.64 0) (mirror x) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "MT1P6" (at 102.87 36.83 0) (effects (justify left))) (property "Value" "W=20 L=0.15" (at 102.87 44.45 0) (effects (justify left))) (property "Footprint" "ato:on_die" (at 99.06 40.64 0) (effects (hide yes))) (property "Datasheet" "" (at 99.06 40.64 0) (effects (hide yes))) (property "Manufacturer" "" (at 99.06 40.64 0) (effects (hide yes))) (property "MPN" "" (at 99.06 40.64 0) (effects (hide yes))) (property "Package" "" (at 99.06 40.64 0) (effects (hide yes))) (property "Dielectric" "" (at 99.06 40.64 0) (effects (hide yes))) (property "atopile_address" "dac.bit6.MT1P" (at 99.06 40.64 0) (effects (hide yes))) (instances (project "waveform_generator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29/28de6854-e8c1-5744-8b8d-f6b394ff2a34/8b588a04-c87a-57a2-baaa-c5cc9af9672d" (reference "MT1P6") (unit 1)))) (uuid "e23087be-8d94-5d7c-bbba-1795b43ebb06"))
+	(symbol (lib_id "ato:nfet") (at 127.0 40.64 0) (mirror x) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "MT1N6" (at 130.81 36.83 0) (effects (justify left))) (property "Value" "W=20 L=0.15" (at 130.81 44.45 0) (effects (justify left))) (property "Footprint" "ato:on_die" (at 127.0 40.64 0) (effects (hide yes))) (property "Datasheet" "" (at 127.0 40.64 0) (effects (hide yes))) (property "Manufacturer" "" (at 127.0 40.64 0) (effects (hide yes))) (property "MPN" "" (at 127.0 40.64 0) (effects (hide yes))) (property "Package" "" (at 127.0 40.64 0) (effects (hide yes))) (property "Dielectric" "" (at 127.0 40.64 0) (effects (hide yes))) (property "atopile_address" "dac.bit6.MT1N" (at 127.0 40.64 0) (effects (hide yes))) (instances (project "waveform_generator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29/28de6854-e8c1-5744-8b8d-f6b394ff2a34/8b588a04-c87a-57a2-baaa-c5cc9af9672d" (reference "MT1N6") (unit 1)))) (uuid "bb742bcb-056a-5d50-a720-3b241562eee3"))
+	(symbol (lib_id "ato:pfet") (at 99.06 76.2 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "MT2P6" (at 102.87 72.39 0) (effects (justify left))) (property "Value" "W=20 L=0.15" (at 102.87 80.01 0) (effects (justify left))) (property "Footprint" "ato:on_die" (at 99.06 76.2 0) (effects (hide yes))) (property "Datasheet" "" (at 99.06 76.2 0) (effects (hide yes))) (property "Manufacturer" "" (at 99.06 76.2 0) (effects (hide yes))) (property "MPN" "" (at 99.06 76.2 0) (effects (hide yes))) (property "Package" "" (at 99.06 76.2 0) (effects (hide yes))) (property "Dielectric" "" (at 99.06 76.2 0) (effects (hide yes))) (property "atopile_address" "dac.bit6.MT2P" (at 99.06 76.2 0) (effects (hide yes))) (instances (project "waveform_generator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29/28de6854-e8c1-5744-8b8d-f6b394ff2a34/8b588a04-c87a-57a2-baaa-c5cc9af9672d" (reference "MT2P6") (unit 1)))) (uuid "f7a5ab56-538a-5109-90f8-648875e38d33"))
+	(symbol (lib_id "ato:nfet") (at 127.0 76.2 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "MT2N6" (at 130.81 72.39 0) (effects (justify left))) (property "Value" "W=20 L=0.15" (at 130.81 80.01 0) (effects (justify left))) (property "Footprint" "ato:on_die" (at 127.0 76.2 0) (effects (hide yes))) (property "Datasheet" "" (at 127.0 76.2 0) (effects (hide yes))) (property "Manufacturer" "" (at 127.0 76.2 0) (effects (hide yes))) (property "MPN" "" (at 127.0 76.2 0) (effects (hide yes))) (property "Package" "" (at 127.0 76.2 0) (effects (hide yes))) (property "Dielectric" "" (at 127.0 76.2 0) (effects (hide yes))) (property "atopile_address" "dac.bit6.MT2N" (at 127.0 76.2 0) (effects (hide yes))) (instances (project "waveform_generator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29/28de6854-e8c1-5744-8b8d-f6b394ff2a34/8b588a04-c87a-57a2-baaa-c5cc9af9672d" (reference "MT2N6") (unit 1)))) (uuid "924635c1-4ef7-5659-a50c-22987ccbc01d"))
+	(symbol (lib_id "ato:res3") (at 148.59 58.42 270) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "R2B6" (at 148.59 62.23 90) (effects)) (property "Value" "W=4 L=716.98" (at 148.59 64.77 90) (effects)) (property "Footprint" "ato:on_die" (at 148.59 58.42 0) (effects (hide yes))) (property "Datasheet" "" (at 148.59 58.42 0) (effects (hide yes))) (property "Manufacturer" "" (at 148.59 58.42 0) (effects (hide yes))) (property "MPN" "" (at 148.59 58.42 0) (effects (hide yes))) (property "Package" "" (at 148.59 58.42 0) (effects (hide yes))) (property "Dielectric" "" (at 148.59 58.42 0) (effects (hide yes))) (property "atopile_address" "dac.bit6.R2B" (at 148.59 58.42 0) (effects (hide yes))) (instances (project "waveform_generator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29/28de6854-e8c1-5744-8b8d-f6b394ff2a34/8b588a04-c87a-57a2-baaa-c5cc9af9672d" (reference "R2B6") (unit 1)))) (uuid "f412ecf5-4ae8-5615-ac08-c6de963ad618"))
+	(wire (pts (xy 38.1 58.42) (xy 50.8 58.42)) (stroke (width 0) (type default)) (uuid "f6dc16a8-a463-582d-9755-c1536abc1dcf"))
+	(wire (pts (xy 53.34 48.26) (xy 50.8 48.26)) (stroke (width 0) (type default)) (uuid "dd74fddf-4066-5468-b52c-50fcb7ad42ed"))
+	(wire (pts (xy 50.8 48.26) (xy 50.8 58.42)) (stroke (width 0) (type default)) (uuid "3d203a81-1cc3-512f-a857-49aab8cf1e27"))
+	(wire (pts (xy 50.8 58.42) (xy 50.8 68.58)) (stroke (width 0) (type default)) (uuid "bf133965-e6fa-5e0a-b0dd-60b94755e183"))
+	(wire (pts (xy 50.8 68.58) (xy 53.34 68.58)) (stroke (width 0) (type default)) (uuid "e3e04fd8-6f49-5103-b8e1-43d5f60bb109"))
+	(junction (at 50.8 58.42) (diameter 0) (color 0 0 0 0) (uuid "c645ef42-22fc-57ff-b15e-6c8e645c0dc9"))
+	(wire (pts (xy 60.96 53.34) (xy 60.96 58.42)) (stroke (width 0) (type default)) (uuid "a3cece90-c8bf-56d4-8ad4-40c1c39f2451"))
+	(wire (pts (xy 60.96 58.42) (xy 60.96 63.5)) (stroke (width 0) (type default)) (uuid "acb8a7b6-0380-5635-bb34-f367358daabb"))
+	(wire (pts (xy 60.96 58.42) (xy 66.04 58.42)) (stroke (width 0) (type default)) (uuid "9d83f890-7477-57c4-9aaa-1bab55811efa"))
+	(junction (at 60.96 58.42) (diameter 0) (color 0 0 0 0) (uuid "6993fa94-f265-5b2b-af4e-09fc35366ec2"))
+	(label "b_n6" (at 66.04 58.42 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "7b86b38b-7481-5131-806f-6ed9799f5db8"))
+	(global_label "vpwr" (shape passive) (at 60.96 43.18 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "558ef2a4-38d8-5d7b-964e-087686e5fecd"))
+	(global_label "vgnd" (shape passive) (at 60.96 73.66 270) (effects (font (size 1.27 1.27)) (justify right)) (uuid "4db0cb47-c3e5-52e3-b0ee-c0aa75b460d0"))
+	(wire (pts (xy 101.6 35.56) (xy 115.57 35.56)) (stroke (width 0) (type default)) (uuid "c8610a13-a569-53ad-bfa4-86542b063e08"))
+	(wire (pts (xy 115.57 35.56) (xy 129.54 35.56)) (stroke (width 0) (type default)) (uuid "7aece4f7-c301-579d-b3ed-5475f08331bb"))
+	(wire (pts (xy 115.57 35.56) (xy 115.57 33.02)) (stroke (width 0) (type default)) (uuid "89ead631-e4b9-5765-be3d-0f5235f8472d"))
+	(junction (at 115.57 35.56) (diameter 0) (color 0 0 0 0) (uuid "dde6f288-ee4c-5c18-83bb-1724fb9c36fa"))
+	(global_label "vref" (shape passive) (at 115.57 33.02 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "23e2f55f-dfc8-5056-b096-48246a5e21ed"))
+	(wire (pts (xy 101.6 81.28) (xy 119.38 81.28)) (stroke (width 0) (type default)) (uuid "693d90d0-538d-5893-8057-7c7ec5dfedb4"))
+	(wire (pts (xy 119.38 81.28) (xy 129.54 81.28)) (stroke (width 0) (type default)) (uuid "6e6433c6-4a0b-5e0c-90da-3de7269dc71a"))
+	(wire (pts (xy 119.38 81.28) (xy 119.38 83.82)) (stroke (width 0) (type default)) (uuid "719d3d62-badf-5e76-b3d1-bad1813c9134"))
+	(junction (at 119.38 81.28) (diameter 0) (color 0 0 0 0) (uuid "00d1a704-d136-5cfb-af14-6365c0989774"))
+	(global_label "vgnd" (shape passive) (at 119.38 83.82 270) (effects (font (size 1.27 1.27)) (justify right)) (uuid "647ca3ec-c019-59ba-aaa1-930d59da5ab1"))
+	(wire (pts (xy 101.6 45.72) (xy 101.6 58.42)) (stroke (width 0) (type default)) (uuid "31f2a20d-dfa3-5dc8-acbb-9fd1412bdf1d"))
+	(wire (pts (xy 101.6 58.42) (xy 101.6 71.12)) (stroke (width 0) (type default)) (uuid "a876ce3c-0f7a-530e-b760-d129353252c3"))
+	(junction (at 101.6 58.42) (diameter 0) (color 0 0 0 0) (uuid "6fa5a93f-33eb-51a6-8470-487f8f7da835"))
+	(wire (pts (xy 129.54 45.72) (xy 129.54 58.42)) (stroke (width 0) (type default)) (uuid "ff793626-b6c3-5c6d-a371-1c36b343c03b"))
+	(wire (pts (xy 129.54 58.42) (xy 129.54 71.12)) (stroke (width 0) (type default)) (uuid "0c2d49dd-3aef-5827-96e6-09f703b90c63"))
+	(junction (at 129.54 58.42) (diameter 0) (color 0 0 0 0) (uuid "f08f63d6-d549-5eb5-a9bd-6460cba99072"))
+	(wire (pts (xy 101.6 58.42) (xy 129.54 58.42)) (stroke (width 0) (type default)) (uuid "ab4c5743-6c09-5658-b375-793a1c182b98"))
+	(wire (pts (xy 129.54 58.42) (xy 144.78 58.42)) (stroke (width 0) (type default)) (uuid "6352dbd2-e5b5-59b1-a896-e1ebfab7d955"))
+	(label "sw6" (at 134.62 58.42 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "28afa8d9-cd35-5dbe-a636-0e840f6e9f12"))
+	(wire (pts (xy 152.4 58.42) (xy 167.64 58.42)) (stroke (width 0) (type default)) (uuid "ac5cea37-d829-5acf-b0b1-93539c39014f"))
+	(global_label "vgnd" (shape passive) (at 148.59 55.88 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "5ccf64f5-a6ff-5d84-a23c-66bc99e51776"))
+	(label "b_n6" (at 93.98 40.64 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "69878017-a4ac-59ac-ab0c-e83df64a9234"))
+	(label "dout6" (at 121.92 40.64 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "f5a292fd-cdd3-5218-b5f2-8aba75aa32d7"))
+	(label "dout6" (at 93.98 76.2 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "2036d618-ce1d-5e84-992f-c5a3e4dfbce8"))
+	(label "b_n6" (at 121.92 76.2 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "3d8bbde3-cd3c-5cc9-8c36-3f2e056fc16c"))
+	(global_label "vpwr" (shape passive) (at 63.5 48.26 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "831ef1e7-b12f-5c7e-b42d-e396d3ff80b6"))
+	(global_label "vgnd" (shape passive) (at 63.5 68.58 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "44e6fbd5-a829-5608-9349-b1423c671c5b"))
+	(global_label "vref" (shape passive) (at 104.14 40.64 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "88b28b84-9f3e-5cb6-85c4-62cce519fa2d"))
+	(global_label "vgnd" (shape passive) (at 132.08 40.64 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "333ff4eb-f68a-5231-97b2-7b0063ac1d3e"))
+	(global_label "vref" (shape passive) (at 104.14 76.2 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "7353e858-2013-526d-983f-363a5b91707d"))
+	(global_label "vgnd" (shape passive) (at 132.08 76.2 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "bca52f0e-d21b-575a-9a90-25ef59d31fc7"))
+)

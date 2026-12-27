@@ -122,7 +122,7 @@ import {
   DEFAULT_VIASMINSIZE,
   MAXIMUM_CLEARANCE,
 } from './board_design_settings_defaults.js';
-import { chip } from '@rocket/layout/chip.js';
+import { chip } from '@rocket/klayout/chip/chip.js';
 
 export * from './board_design_settings_defaults.js';
 

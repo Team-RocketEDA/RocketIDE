@@ -1,0 +1,421 @@
+#!/usr/bin/env python3
+"""The simulation pane: rerun the design's own ngspice decks and plot them.
+
+serve --design app/work/design [--port 8174]
+
+Decks, testbench and check scripts are the design's own files, taken from the
+working copy, so an edited resistor changes the plot. Each run happens in a
+throwaway folder; only its results file is kept, in <design>/sims/<tab>.json.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+HERE = Path(__file__).resolve().parent
+# the board runner imports the demo's runner, which needs the toolchain's packages
+BOARD_PYTHON = os.environ.get("ROCKETEDA_BOARD_PYTHON", sys.executable)
+LOCK = threading.Lock()
+PENDING: set[str] = set()  # tabs whose first run has not finished
+POINTS = 1600
+FORMAT = 5  # of the results file; an older one is run again
+TRANSISTORS = (
+    "Transistor-level sky130: transmission-gate switches and poly resistors, from the schematic "
+    "netlist (r2r_dac8_pdk.sch). Not extracted from the layout. Bit inputs and the 1.8 V "
+    "reference are ideal sources."
+)
+IDEAL = (
+    "Ideal parts, sanity check: perfect switches, resistors and capacitor (wave_top.spice). "
+    "It shows the circuit is wired as intended, not how a real chip performs."
+)
+RECORDED_ON = "Recorded on 3 Nov 2026, not run now"
+RECORDED = {
+    "title": "Sine wave through the transistor-level converter and its filter",
+    "image": "tb_replay_sine.png",
+    "source": f"{RECORDED_ON} (design repository).",
+    "parts": "Transistor-level sky130 (xschem testbench). Not extracted from the layout.",
+    "corner": "tt (typical)",
+    "limit": "For 95 % of the time, within 5 steps of the intended wave.",
+    "summary": "95 % of the time within 6.0 steps (5.6 after the filter), limit 5: does NOT pass.",
+    "status": "fail",
+}
+
+
+def tool(folder: Path, *command: str, env: dict[str, str] | None = None, judge: bool = False) -> None:
+    done = subprocess.run(command, cwd=folder, capture_output=True, text=True, timeout=120, env=env)
+    # 1 and 2 are the check scripts' own "verdict: FAIL": a result, not a broken run
+    verdict = judge and done.returncode in (1, 2) and "Traceback" not in done.stderr
+    if done.returncode and not verdict:
+        said = (done.stderr or done.stdout)[-2000:] or f"exit {done.returncode}"
+        raise RuntimeError(f"{' '.join(command)}: {said}")
+
+
+def reason(error: object) -> str:
+    """Why a run failed, in one line."""
+    lines = [line.strip() for line in str(error).splitlines() if line.strip()] or ["no message"]
+    telling = [
+        line for line in lines
+        if re.search(r"error|not found|not installed|missing|unknown|cannot|can't|no such", line, re.I)
+        and not line.startswith(("Traceback", "File "))
+    ]
+    # a Python traceback ends with what happened; a tool's log begins with it
+    traceback = "Traceback (most recent call last)" in str(error)
+    return (lines[-1] if traceback or not telling else telling[0])[:200]
+
+
+def missing_tool() -> str | None:
+    """What this computer lacks for the transistor-level sweep, if anything."""
+    for name in ("xschem", "ngspice"):
+        if not shutil.which(name):
+            return f"{name} is not installed"
+    pdk = Path(os.environ.get("PDK_ROOT", Path.home() / ".local/share/pdk"))
+    if not (pdk / "sky130A/libs.tech/ngspice/sky130.lib.spice").is_file():
+        return "the sky130 PDK is not installed"
+    return None
+
+
+def untouched(design: Path) -> bool:
+    """Are the chip's sources still the ones the recorded results belong to?"""
+    try:
+        recorded = json.loads((design / "recorded/inputs.json").read_text())
+    except (OSError, ValueError):
+        return False
+    return inputs(design, "chip") == recorded
+
+
+def thin(points: list[tuple[float, float]]) -> list[list[float]]:
+    """Fewer points for the screen; each bucket keeps its lowest and highest."""
+    if len(points) <= POINTS:
+        return [list(point) for point in points]
+    step = len(points) // (POINTS // 2)
+    kept: list[list[float]] = []
+    for start in range(0, len(points), step):
+        bucket = points[start : start + step]
+        pair = {min(bucket, key=lambda p: p[1]), max(bucket, key=lambda p: p[1])}
+        kept.extend(list(point) for point in sorted(pair))
+    return kept
+
+
+# The one deck node whose wire on the drawn schematic has another name. In the design repository,
+# design/analog/wave_top.spice:17 wires the converter's output port (r2r_dac8.spice:14, `.subckt r2r_dac8
+# vout ...`) to the node vdac; the sheet's wire there is vout. Every other node is named as its wire.
+SHEET = {"vdac": "vout"}
+
+
+def plot(x: str, y: str, nets: tuple[str, ...] = (), **series: list[list[float]]) -> dict[str, object]:
+    """`nets` are the deck's node names for the series, in order; a series without one is not a node."""
+    named: list[dict[str, object]] = []
+    for index, (name, points) in enumerate(series.items()):
+        label = name.replace("_", " ")
+        one: dict[str, object] = {"name": label, "label": label, "points": points}
+        if index < len(nets):
+            one["net"] = nets[index]
+            if nets[index] in SHEET:
+                one["wire"] = SHEET[nets[index]]
+        named.append(one)
+    return {"x": x, "y": y, "series": named}
+
+
+def read_nets(file: Path, pattern: str) -> tuple[str, ...]:
+    """The node names a deck (or the script that writes it) takes its numbers from."""
+    found = re.search(pattern, file.read_text())
+    return tuple(name for name in found.groups()) if found else ()
+
+
+SWEEP_NETS = r"echo CODE \{code\} \$&(\w+)"  # the sweep prints this node at every code
+
+
+def dac(report: Path, volts: Path, source: str, nets: tuple[str, ...]) -> dict[str, object]:
+    """The design's own report, in words, with the error at every code."""
+    found = re.search(r"max\|DNL\|=([0-9.]+) LSB max\|INL\|=([0-9.]+) LSB -> (PASS|FAIL)", report.read_text())
+    values = [float(value) for value in volts.read_text().split()]
+    if not found or len(values) != 256:
+        raise RuntimeError(f"unexpected result in {report.name}")
+    step = (values[-1] - values[0]) / 255
+    error = [[code, (value - values[0]) / step - code] for code, value in enumerate(values)]
+    return {
+        "title": "8-bit converter (DAC): how true is each of its 255 steps?",
+        "source": source,
+        "parts": TRANSISTORS,
+        "corner": "tt (typical), 27 °C",
+        "limit": "Every step, and every output, within 1 step of ideal (DNL and INL at most 1 LSB).",
+        "summary": f"Largest step error {float(found[1]):.2f} of one step, limit 1. "
+        f"Largest total error {float(found[2]):.2f} of one step, limit 1. One step is {step * 1000:.2f} mV.",
+        "status": found[3].lower(),
+        "plots": [
+            plot("input code", "output, volts", nets, output=[[c, v] for c, v in enumerate(values)]),
+            plot("input code", "total error, in steps", error=error),
+        ],
+    }
+
+
+def pdk_sweep(folder: Path) -> dict[str, object]:
+    """The repository's own sweep. xschem is made to run without a window."""
+    xschem = shutil.which("xschem")
+    shim = folder.parent / "bin"
+    shim.mkdir()
+    (shim / "xschem").write_text(f'#!/bin/sh\nexec "{xschem}" -x -q "$@"\n')
+    (shim / "xschem").chmod(0o755)
+    env = os.environ | {"PATH": f"{shim}{os.pathsep}{os.environ['PATH']}"}
+    tool(folder, "python3", "scripts/pdk_dac_sweep.py", env=env, judge=True)
+    results = folder / "results"
+    return dac(results / "pdk_dnl_inl.txt", results / "pdk_dc.txt",
+               "Run on this computer (scripts/pdk_dac_sweep.py, ngspice).",
+               read_nets(folder / "scripts/pdk_dac_sweep.py", SWEEP_NETS))
+
+
+def waves(folder: Path) -> list[dict[str, object]]:
+    results = folder / "results"
+    tool(folder, "iverilog", "-o", "results/tb_wave", "-g2012", "design/digital/waveform_gen.v",
+         "design/digital/sine_rom.v", "tests/tb_waveform_gen.v")
+    tool(folder, "vvp", "results/tb_wave")
+    for mode in ("saw", "sine"):
+        tool(folder, "python3", "scripts/gen_spice_tb.py", mode)
+        tool(folder, "ngspice", "-b", "-o", f"results/tran_{mode}.log", f"results/tb_tran_{mode}.spice")
+    tool(folder, "python3", "scripts/check_waveform.py", judge=True)
+    report = (results / "waveform_check.txt").read_text()
+    worst = max(float(v) for v in re.findall(r"ref\|=([0-9.]+) LSB", report))
+    ok = "VERDICT: PASS" in report
+    runs = []
+    for mode in ("saw", "sine"):
+        rows = [line.split() for line in (results / f"tran_{mode}.txt").read_text().splitlines()]
+        run: dict[str, object] = {
+            "title": f"{mode.capitalize()} wave: digital part, converter and filter together",
+            "source": "Run on this computer (Icarus Verilog, then ngspice).",
+            "parts": IDEAL,
+            "corner": "none: ideal parts have no process corner",
+            "plots": [plot(
+                "time, µs", "volts",
+                read_nets(results / f"tb_tran_{mode}.spice", r"wrdata \S+ v\((\w+)\) v\((\w+)\)"),
+                DAC_output=thin([(float(r[0]) * 1e6, float(r[1])) for r in rows]),
+                after_filter=thin([(float(r[2]) * 1e6, float(r[3])) for r in rows]),
+            )],
+        }
+        if mode == "saw":  # the design's check script judges the saw wave only
+            run["limit"] = "Within 1 step of the same circuit worked out by hand."
+            run["summary"] = f"Largest difference {worst:.2f} of one step, limit 1."
+            if not ok:  # a sanity check earns no badge for passing, but says when it fails
+                run["status"] = "fail"
+        else:
+            run["summary"] = "Plot only: nothing is judged on this wave."
+        runs.append(run)
+    return runs
+
+
+def simulate(design: Path) -> list[dict[str, object]]:
+    with tempfile.TemporaryDirectory(prefix="rocketeda-sim-") as made:
+        folder = Path(made) / "run"
+        shutil.copytree(design / "source", folder, ignore=shutil.ignore_patterns("results"))
+        (folder / "results").mkdir()
+        lack = missing_tool()
+        if not lack:
+            first = pdk_sweep(folder)  # a sweep that fails is a failed run, never an old result
+        elif not untouched(design):
+            raise RuntimeError(f"Not run: {lack}, and the sources changed, so the recorded result is not theirs")
+        else:
+            recorded = design / "recorded"
+            first = dac(recorded / "pdk_dnl_inl.txt", recorded / "pdk_dc.txt",
+                        f"{RECORDED_ON} (design commit d1690ac).",
+                        read_nets(folder / "scripts/pdk_dac_sweep.py", SWEEP_NETS))
+            first["title"] = f"{RECORDED_ON}: {first['title']}"
+            first["why_recorded"] = f"It could not be run here: {lack}."
+            if first["status"] == "pass":
+                del first["status"]  # an old result earns no badge
+        return [first, *waves(folder)]
+
+
+def board(design: Path) -> list[dict[str, object]]:
+    done = subprocess.run(
+        [BOARD_PYTHON, str(HERE / "board.py"), str(design / "source-board")],
+        capture_output=True, text=True, timeout=300,
+    )
+    if done.returncode:
+        raise RuntimeError(done.stderr[-600:])
+    return json.loads(done.stdout)
+
+
+SOURCES = {"chip": "source", "board": "source-board"}
+
+
+def inputs(design: Path, tab: str) -> dict[str, str]:
+    """A digest of every source file a run of this tab reads."""
+    folder = design / SOURCES[tab]
+    return {
+        path.relative_to(folder).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted(folder.rglob("*"))
+        # main.ato is shown in the code pane, but no simulation reads it
+        if path.is_file() and "results" not in path.parts and path.name != "main.ato"
+    }
+
+
+def run(design: Path, tab: str) -> None:
+    with LOCK:
+        started = time.monotonic()
+        record: dict[str, object] = {
+            "format": FORMAT,
+            "tab": tab,
+            "run_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "source_commit": json.loads((design / "design.json").read_text())["source_commit"],
+            "inputs": inputs(design, tab),  # before the run: an edit made during it counts
+        }
+        out = design / "sims" / f"{tab}.json"
+        try:
+            record["runs"] = board(design) if tab == "board" else simulate(design)
+        except Exception as error:  # whatever broke, no earlier result may stay on screen
+            record["error"] = reason(error)
+            # the sources stay marked as changed since the last run that worked
+            try:
+                record["inputs"] = json.loads(out.read_text()).get("inputs", {})
+            except (OSError, ValueError):
+                record["inputs"] = {}
+        record["took_s"] = round(time.monotonic() - started, 1)
+        replay = design / "recorded" / RECORDED["image"]
+        if tab == "chip" and "error" not in record and replay.is_file() and untouched(design):
+            record["recorded"] = [RECORDED]
+        out.parent.mkdir(parents=True, exist_ok=True)
+        part = out.with_suffix(".part")
+        part.write_text(json.dumps(record) + "\n")
+        part.replace(out)
+
+
+def stale(design: Path, tab: str, record: dict[str, object]) -> list[str]:
+    now = inputs(design, tab)
+    then = record.get("inputs", {})
+    assert isinstance(then, dict)
+    return sorted(k for k in now.keys() | then.keys() if now.get(k) != then.get(k))
+
+
+def note(design: Path, tab: str) -> str:
+    """What a person approving should know about this tab's results."""
+    try:
+        record = json.loads((design / f"sims/{tab}.json").read_text())
+    except (OSError, ValueError):
+        return "The simulations have no result."
+    if "error" in record:
+        return "The last simulation run failed."
+    return "The simulations are older than the source." if stale(design, tab, record) else ""
+
+
+def current(results: Path) -> bool:
+    try:
+        return json.loads(results.read_text()).get("format") == FORMAT
+    except (OSError, ValueError):
+        return False
+
+
+def start_first_runs(design: Path) -> threading.Thread:
+    """Run what has no result yet, without holding up the pages."""
+    PENDING.update(tab for tab in SOURCES if not current(design / f"sims/{tab}.json"))
+
+    def work() -> None:
+        for tab in sorted(PENDING):
+            print(f"running the {tab} simulations ...", flush=True)
+            try:
+                run(design, tab)
+            finally:
+                PENDING.discard(tab)
+
+    thread = threading.Thread(target=work, daemon=True)
+    thread.start()
+    return thread
+
+
+def server(design: Path, port: int) -> ThreadingHTTPServer:
+    hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args: object) -> None:
+            pass
+
+        def answer(self, body: bytes, kind: str, code: int = 200) -> None:
+            self.send_response(code)
+            self.send_header("content-type", kind)
+            self.send_header("content-length", str(len(body)))
+            self.send_header("cache-control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def local(self) -> bool:
+            origin = self.headers.get("origin")
+            if self.headers.get("host") in hosts and (origin is None or origin.removeprefix("http://") in hosts):
+                return True
+            self.answer(b"local use only", "text/plain", 403)
+            return False
+
+        def tab(self) -> str:
+            asked = parse_qs(urlsplit(self.path).query).get("tab", ["chip"])[0]
+            return "board" if asked == "board" else "chip"
+
+        def data(self) -> None:
+            tab = self.tab()
+            out = design / "sims" / f"{tab}.json"
+            body = b'{"nothing": "Not run."}'
+            if tab in PENDING:
+                body = b'{"nothing": "Running the simulations (about half a minute)..."}'
+            elif out.is_file():
+                record = json.loads(out.read_bytes())
+                record["stale"] = stale(design, tab, record)
+                del record["inputs"]
+                body = json.dumps(record).encode()
+            self.answer(body, "application/json")
+
+        def do_GET(self) -> None:
+            if not self.local():
+                return
+            path = urlsplit(self.path).path
+            if path == "/":
+                self.answer((HERE / "page.html").read_bytes(), "text/html; charset=utf-8")
+            elif path == "/theme.css":  # the app's one colour file
+                self.answer((HERE.parents[2] / "designer/src/rocket/theme.css").read_bytes(), "text/css; charset=utf-8")
+            elif path == "/data":
+                self.data()
+            elif path == "/info":  # an approval waits for the first results
+                tab = self.tab()
+                told = {"checking": tab in PENDING, "note": "" if tab in PENDING else note(design, tab)}
+                self.answer(json.dumps(told).encode(), "application/json")
+            elif path == f"/recorded/{RECORDED['image']}":
+                image = design / "recorded" / RECORDED["image"]
+                self.answer(image.read_bytes(), "image/png")
+            else:
+                self.answer(b"not found", "text/plain", 404)
+
+        def do_POST(self) -> None:
+            if not self.local():
+                return
+            if urlsplit(self.path).path != "/run":
+                self.answer(b"not found", "text/plain", 404)
+                return
+            run(design, self.tab())
+            self.data()
+
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--design", type=Path, required=True)
+    parser.add_argument("--port", type=int, default=8174)
+    args = parser.parse_args()
+    design = args.design.resolve()
+    listening = server(design, args.port)
+    start_first_runs(design)
+    print(f"ready: http://127.0.0.1:{args.port}/", flush=True)
+    listening.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

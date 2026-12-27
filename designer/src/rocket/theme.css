@@ -1,0 +1,99 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+   The app's colours, in one place: RocketEDA's own palette, under its names (rocketEDA
+   UIUX/src/styles.css), then ZIRO's chrome variables set from them. Colours only.
+   `:root:root` beats ZIRO's `:root` whichever stylesheet loads last.
+   The IC Layout and results pages load this file too, from their own servers.
+   Drawing canvases, layer colours and plot lines are not here: KiCad users know them. */
+:root:root {
+  color-scheme: dark;
+  /* Hex where Monaco and xterm read the value. */
+  --bg: #0f0e0e;
+  --surface: #151414;
+  --raised: #1b1a19;
+  --hover: #222120;
+  --border: #262422;
+  --border-strong: #34312e;
+  --text: #ecebe8;
+  --text-soft: #b8b4ae;
+  --muted: #84807a;
+  --accent: #ee6a4c;
+  --accent-strong: #f47d60;
+  --accent-soft: rgba(238, 106, 76, 0.14);
+  --green: #6cc890;
+  --red: #ef7272;
+  --red-soft: rgba(239, 114, 114, 0.12);
+  --amber: #e2b45c;
+  --amber-soft: rgba(226, 180, 92, 0.12);
+
+  /* ZIRO's chrome (common/widgets/shell.css) */
+  --chrome-bg: var(--surface);
+  --chrome-bg2: var(--bg);
+  --content-bg: var(--surface);
+  --panel-bg: var(--surface);
+  --panel-header: var(--raised);
+  --panel-list-bg: var(--raised);
+  --panel-list-row-active: var(--border);
+  --msgpanel-bg: var(--surface);
+  --titlebar-bg: var(--raised);
+  --titlebar-fg: var(--text);
+  --titlebar-rule: var(--border);
+  --sys-windowframe: var(--raised);
+  --chrome-border: var(--border);
+  --aui-sash: var(--border);
+  --aui-pane-border: var(--border);
+  --splitter-sash: var(--bg);
+  --toolbar-separator: var(--border);
+  --menu-separator: var(--border);
+  --chrome-fg: var(--text);
+  --chrome-fg-muted: var(--text-soft);
+  --view-fg: var(--text);
+  --libtree-header-fg: var(--text-soft);
+  --tree-header-fg: var(--text-soft);
+  --entry-icon-fg: var(--muted);
+  --link-fg: var(--accent);
+  --link-visited-fg: var(--accent-strong);
+  --critical: var(--red);
+  --error-ink: var(--red);
+  --chrome-hover: var(--hover);
+  --chrome-active: var(--accent-soft);
+  --chrome-active-border: var(--accent);
+  --selection-bg: var(--accent-soft);
+  --selection-fg: var(--text);
+  --accent-fill-pressed: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  --accent-fill-checked: color-mix(in srgb, var(--accent) 26%, var(--surface));
+  --accent-fill-hover-checked: color-mix(in srgb, var(--accent) 36%, var(--surface));
+  --slider-fill: var(--accent);
+  --slider-track-bg: var(--border);
+  --gauge-trough: var(--border);
+  --gauge-fill: var(--accent);
+  --gauge-fill-edge: var(--accent);
+  --ctl-face: var(--raised);
+  --ctl-face-disabled: var(--surface);
+  --ctl-fg-disabled: var(--muted);
+  --ctl-border: var(--border-strong);
+  --field-bg: var(--bg);
+  --field-focus-border: var(--accent);
+  --check-face: var(--raised);
+  --check-border: var(--border-strong);
+  --check-mark: var(--bg);
+  --grid-label-bg: var(--raised);
+  --grid-cell-bg: var(--bg);
+  --grid-line: var(--border);
+  --grid-selection-idle-bg: var(--raised);
+  --chooser-headerbar-bg: var(--raised);
+  --chooser-crumb-current: var(--bg);
+}
+
+/* ZIRO writes its name in a literal blue. */
+:root .ze-home-link { color: var(--text); }
+
+/* ZIRO draws these small marks in the fill colour, which is now too faint for them. */
+:root .ze-app input[type='checkbox']:checked,
+:root .ze-app input[type='checkbox']:indeterminate {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+:root .ze-app input[type='radio']:checked { border-color: var(--accent); }
+:root .ze-nb-tabs button.active { border-bottom-color: var(--accent); }
+:root .ze-erc-tabs .tab.active { box-shadow: inset 0 -2px 0 var(--accent); }
+:root .ze-spinner { border-top-color: var(--accent); }

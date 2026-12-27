@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "filename": "demo-regulator.kicad_pro",
+    "version": 3
+  },
+  "schematic": {
+    "variants": [
+      {
+        "name": "no_led",
+        "description": "Power LED left off"
+      },
+      {
+        "name": "dim_led",
+        "description": "Dimmer power LED"
+      }
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 ZiroEDA and contributors.
 // Portions derived from KiCad, copyright The KiCad Developers. See NOTICE.md.
-import { openFromDisk } from '@rocket/disk.js';
+import { openFromDisk } from '@rocket/designer/src/rocket/disk.js';
 import {
   InstallErrorPresenter,
   InstallInfoPresenter,
@@ -208,7 +208,7 @@ if (missing.length > 0) {
 }
 
 // RocketEDA: double-click on a block of the schematic (app/ziro/src/code/blocks.ts).
-import '@rocket/code/blocks.js';
+import '@rocket/code_editor/blocks.js';
 
 // RocketEDA: the digital sheets made from Verilog (app/ziro/src/digital).
-import '@rocket/digital/open.js';
+import '@rocket/eeschema/yosys/open.js';

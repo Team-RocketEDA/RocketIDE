@@ -28,7 +28,7 @@ import { HomePage } from './home/HomePage.js';
 import type { PickedFile } from '@ziroeda/eeschema/sch_edit_frame_ui.js';
 import { placeEditorFiles } from './home/editor_files.js';
 // [rocket]
-import { beforeSave } from '@rocket/disk.js';
+import { beforeSave } from '@rocket/designer/src/rocket/disk.js';
 import { cloudRetryDelay } from './cloud/push_retry.js';
 import { EMPTY_PCB } from './home/new_project.js';
 import { DisplayErrorMessage, IsOK } from '@ziroeda/common/confirm.js';
@@ -125,8 +125,8 @@ import { LIBRARY_TABLE_TYPE } from '@ziroeda/common/libraries/library_table.js';
 import { mountUserLibraryTables } from './prefs/user_library_tables.js';
 import { warmLibraryIndexes } from './libraryHosts.js';
 import '@ziroeda/common/widgets/shell.css';
-import { onOpenRequest } from '@rocket/windows.js';
-import { noteChange, saveToDisk } from '@rocket/disk.js';
+import { onOpenRequest } from '@rocket/designer/src/rocket/windows.js';
+import { noteChange, saveToDisk } from '@rocket/designer/src/rocket/disk.js';
 import { isBinaryBytes } from './home/files.js';
 import { isToolingPath } from './home/project_picker.js';
 import { _ } from '@ziroeda/wx/translation.js';
@@ -181,9 +181,9 @@ const SymbolEditor = lazy(() =>
   })),
 );
 /** RocketEDA's windows (app/ziro/src). */
-const IcLayoutWindow = lazy(() => import('@rocket/iclayout/IcLayoutWindow.js'));
-const CodeWindow = lazy(() => import('@rocket/code/CodeWindow.js'));
-const PlotsWindow = lazy(() => import('@rocket/plot/PlotsWindow.js'));
+const IcLayoutWindow = lazy(() => import('@rocket/klayout/src/IcLayoutWindow.js'));
+const CodeWindow = lazy(() => import('@rocket/code_editor/CodeWindow.js'));
+const PlotsWindow = lazy(() => import('@rocket/plots/PlotsWindow.js'));
 const LibraryTableHost = lazy(() =>
   import('./widgets/library_table_host.js').then((m) => ({ default: m.LibraryTableHost })),
 );

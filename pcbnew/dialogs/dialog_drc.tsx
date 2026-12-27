@@ -48,7 +48,7 @@ import { DRC_ITEM, DRC_ITEMS_PROVIDER, PCB_DRC_CODE } from '../drc/drc_item.js';
 import { DRC_REPORT } from '../drc/drc_report.js';
 import { PAD } from '../pad.js';
 import { PCB_MARKER } from '../pcb_marker.js';
-import { chip, drc, markers, statusLine } from '@rocket/layout/chip.js';
+import { chip, drc, markers, statusLine } from '@rocket/klayout/chip/chip.js';
 import { PCB_TRACK } from '../pcb_track.js';
 import { ZONE } from '../zone.js';
 import { PCB_ACTIONS } from '../tools/pcb_actions.js';

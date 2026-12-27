@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT. Filled by dialog-preload.cjs; no script of its own. -->
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'" />
+<title>Approve</title>
+<style>
+  body { margin: 0; padding: 16px 20px; background: var(--bg); color: var(--text); font: 14px system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 13px; margin: 14px 0 4px; color: var(--muted); font-weight: 600; }
+  ul { margin: 0; padding-left: 18px; }
+  #files { max-height: 180px; overflow: auto; border: 1px solid var(--border); border-radius: 4px; padding: 6px 6px 6px 24px; font: 12px ui-monospace, monospace; }
+  .bad { color: var(--red); }
+  input { background: var(--surface); color: inherit; border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; width: 260px; }
+  button { background: var(--raised); color: inherit; border: 1px solid var(--border); border-radius: 4px; padding: 6px 16px; cursor: pointer; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  menu { display: flex; justify-content: flex-end; gap: 8px; margin: 16px 0 0; padding: 0; }
+</style>
+<h1 id="title">Approve</h1>
+<div id="state"></div>
+<p id="refusal" class="bad" hidden></p>
+<h2 id="count">Files</h2>
+<ul id="files"></ul>
+<h2>Not covered</h2>
+<ul id="missing"></ul>
+<h2>Open items</h2>
+<ul id="open"></ul>
+<h2>Your name, as the person approving</h2>
+<input id="approver" autocomplete="off" spellcheck="false" />
+<menu>
+  <button id="close" type="button">Close</button>
+  <button id="ok" type="button" disabled>Approve…</button>
+</menu>

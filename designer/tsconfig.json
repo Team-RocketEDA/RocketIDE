@@ -8,7 +8,7 @@
     "moduleResolution": "Bundler",
     // RocketEDA's own sources (app/ziro/src); paths replaces the base's, so those are repeated
     "paths": {
-      "@rocket/*": ["../../../app/ziro/src/*"],
+      "@rocket/*": ["../*"],
       "@ziroeda/*": ["./node_modules/@ziroeda/*"],
       "react": ["./node_modules/@types/react"],
       "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"],

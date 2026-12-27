@@ -1,0 +1,219 @@
+(kicad_sch
+	(version 20250114)
+	(generator "ato-schematic")
+	(uuid "54e08b80-058c-52bd-bb96-6ac58524451d")
+	(paper "A4")
+	(title_block (title "RC filter (sky130)") (date "") (rev "") (comment 1 "This drawing is the source now: edit it here.") (comment 2 "First drawn from waveform_gen.v, sine_rom.v and r2r_dac8_pdk.sch"))
+	(lib_symbols
+		(symbol "ato:C"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "C"
+				(at 2.032 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "C"
+				(at -2.032 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "C_0_1"
+				(polyline
+					(pts
+						(xy -2.032 -0.762)
+						(xy 2.032 -0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.032 0.762)
+						(xy 2.032 0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "C_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 3.048)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 3.048)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+		(symbol "ato:res3"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "R"
+				(at 2.032 2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "res3"
+				(at 2.032 -2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(symbol "res3_0_1"
+				(rectangle
+					(start -1.016 2.54)
+					(end 1.016 -2.54)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "res3_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -2.54 0 0)
+					(length 1.524)
+					(name "B"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+	)
+	(hierarchical_label "vfilt" (shape passive) (at 25.4 20.32 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "62ed7ae9-3335-5702-ba7f-2ce6aa44b2ef"))
+	(wire (pts (xy 25.4 20.32) (xy 30.48 20.32)) (stroke (width 0) (type default)) (uuid "b76a6167-244c-585b-b2a7-3f02e964398a"))
+	(label "vfilt" (at 30.48 20.32 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "23b5abb8-0a4e-5a99-958f-319919826f84"))
+	(hierarchical_label "vout" (shape passive) (at 25.4 25.4 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "10e0a5e2-6123-5cd4-8f70-5fb98aa77a5c"))
+	(wire (pts (xy 25.4 25.4) (xy 30.48 25.4)) (stroke (width 0) (type default)) (uuid "25cb6839-8d47-5ba7-9441-1c7cd04055dc"))
+	(label "vout" (at 30.48 25.4 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "591d5118-5b8a-56bf-a44f-4662fc95e47a"))
+	(rectangle (start 48.26 20.32) (end 154.94 58.42) (stroke (width 0) (type dash)) (fill (type none)) (uuid "cb4a4839-e6b8-5f49-a8ca-7dcc73dda9f0"))
+	(text "RC filter (sky130)" (exclude_from_sim no) (at 49.53 19.05 0) (effects (font (size 1.905 1.905)) (justify left bottom)) (uuid "def58cc1-0031-5c0c-a058-66ebf580c7e4"))
+	(text "From the same netlist as the DAC: a sky130 res_high_po resistor and a cap_mim_m3_1 capacitor." (exclude_from_sim no) (at 50.8 53.34 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "15c596a7-c77c-5bc6-b910-a7b15dc108f6"))
+	(text "W and L in um." (exclude_from_sim no) (at 50.8 55.88 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "87f4623e-8b71-530a-8970-820f418a7ef3"))
+	(symbol (lib_id "ato:res3") (at 63.5 35.56 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "RFILT1" (at 63.5 33.02 90) (effects)) (property "Value" "W=1 L=89.36" (at 65.786 38.608 90) (effects (justify right))) (property "Footprint" "ato:on_die" (at 63.5 35.56 0) (effects (hide yes))) (property "Datasheet" "" (at 63.5 35.56 0) (effects (hide yes))) (property "Manufacturer" "" (at 63.5 35.56 0) (effects (hide yes))) (property "MPN" "" (at 63.5 35.56 0) (effects (hide yes))) (property "Package" "" (at 63.5 35.56 0) (effects (hide yes))) (property "Dielectric" "" (at 63.5 35.56 0) (effects (hide yes))) (property "atopile_address" "filter.RFILT" (at 63.5 35.56 0) (effects (hide yes))) (instances (project "waveform_generator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29/54e08b80-058c-52bd-bb96-6ac58524451d" (reference "RFILT1") (unit 1)))) (uuid "56e448c9-14d9-5a8d-9d00-d1c66a9d16a3"))
+	(label "vout" (at 59.69 35.56 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "db670c63-b45e-5b74-abca-e834febca425"))
+	(label "vfilt" (at 67.31 35.56 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "edfe7f13-40b7-5382-8e41-bf311c7647c6"))
+	(global_label "vgnd" (shape passive) (at 63.5 38.1 270) (effects (font (size 1.27 1.27)) (justify right)) (uuid "f1d6dd97-d62b-5a1d-9ef4-8b98f5b83f3c"))
+	(symbol (lib_id "ato:C") (at 91.44 35.56 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (property "Reference" "CFLT1" (at 94.742 34.29 0) (effects (justify left))) (property "Value" "W=15 L=15" (at 94.742 36.83 0) (effects (justify left))) (property "Footprint" "ato:on_die" (at 91.44 35.56 0) (effects (hide yes))) (property "Datasheet" "" (at 91.44 35.56 0) (effects (hide yes))) (property "Manufacturer" "" (at 91.44 35.56 0) (effects (hide yes))) (property "MPN" "" (at 91.44 35.56 0) (effects (hide yes))) (property "Package" "" (at 91.44 35.56 0) (effects (hide yes))) (property "Dielectric" "" (at 91.44 35.56 0) (effects (hide yes))) (property "atopile_address" "filter.CFLT" (at 91.44 35.56 0) (effects (hide yes))) (instances (project "waveform_generator" (path "/e1797a66-fc12-5a2f-b84e-bd6fd3564d29/54e08b80-058c-52bd-bb96-6ac58524451d" (reference "CFLT1") (unit 1)))) (uuid "e59811e6-d45a-5ac4-bce3-9fb54d901d44"))
+	(label "vfilt" (at 91.44 31.75 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "068cf6a0-7357-58f9-913c-2579e1c73b25"))
+	(global_label "vgnd" (shape passive) (at 91.44 39.37 270) (effects (font (size 1.27 1.27)) (justify right)) (uuid "03cdfcf7-c522-5884-9d9c-da5e0b4373b7"))
+)

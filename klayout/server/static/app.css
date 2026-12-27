@@ -1,0 +1,104 @@
+/* Colours come from /theme.css (app/ziro/src/theme.css); these are this page's names for them. */
+:root {
+  --panel: var(--surface); --line: var(--border); --dim: var(--muted);
+  --ok: var(--green); --bad: var(--red); --agent: var(--amber);
+  font: 16px/1.4 system-ui, "Inter", "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100vh; display: flex; flex-direction: column;
+  background: var(--bg); color: var(--text); overflow: hidden; }
+header, #toolbar { display: flex; align-items: center; gap: 14px; padding: 8px 14px;
+  background: var(--panel); border-bottom: 1px solid var(--line); }
+header { min-height: 58px; }
+#toolbar { flex-wrap: wrap; }
+.brand { font-size: 1.25rem; letter-spacing: .02em; }
+.brand b { color: var(--accent); }
+nav { display: flex; gap: 6px; margin-left: 12px; }
+button, nav a { font: inherit; color: var(--text); background: transparent;
+  border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px;
+  cursor: pointer; text-decoration: none; white-space: nowrap; }
+button:hover, nav a:hover { background: var(--hover); }
+button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--text);
+  font-weight: 600; }
+button.accent { border-color: var(--accent); color: var(--accent); }
+button.attention { border-color: var(--agent); color: var(--agent); }
+nav i { font-style: normal; opacity: .6; margin-right: 8px; }
+#chipname { color: var(--dim); font-size: .95rem; }
+#agent { margin-left: auto; padding: 6px 14px; border-radius: 99px;
+  border: 1px solid var(--agent); color: var(--agent); max-width: 46vw;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.group { display: flex; gap: 6px; }
+.group.push { margin-left: auto; }
+.layers s { display: inline-block; width: 11px; height: 11px; border-radius: 3px;
+  background: var(--c); margin-right: 7px; }
+.layers button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+main { flex: 1; display: flex; min-height: 0; }
+#stage { flex: 1; position: relative; min-width: 0; }
+#canvas, #overlay { position: absolute; inset: 0; width: 100%; height: 100%;
+  display: block; outline: none; }
+#canvas { cursor: crosshair; }
+#overlay { pointer-events: none; }
+#overlay .bad { fill: none; stroke: var(--bad); stroke-width: 4; }
+#overlay .badfill { fill: var(--bad); opacity: .35; }
+#overlay .pulse { animation: pulse 1.1s ease-in-out infinite; }
+@keyframes pulse { 50% { stroke-opacity: .55; } }
+#overlay .agent-made { fill: none; stroke: var(--agent); stroke-width: 1.5; opacity: .8; }
+#overlay .by-agent { fill: none; stroke: var(--agent); stroke-width: 3;
+  stroke-dasharray: 9 6; animation: fade 6s forwards; }
+#overlay .by-agent-label { fill: var(--agent); font: 600 15px system-ui; animation: fade 6s forwards; }
+@keyframes fade { 75% { opacity: 1; } 100% { opacity: 0; } }
+#toast { position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  background: var(--raised); border: 1px solid var(--line); border-radius: 10px;
+  padding: 9px 18px; box-shadow: 0 8px 30px #0008; white-space: nowrap; }
+#readout { position: absolute; left: 12px; bottom: 10px; display: flex; gap: 18px;
+  align-items: center; color: var(--dim); font-size: .85rem;
+  font-variant-numeric: tabular-nums; pointer-events: none; }
+#readout span { background: color-mix(in srgb, var(--bg) 80%, transparent); border-radius: 6px; padding: 3px 8px; }
+#scale i { display: inline-block; height: 7px; border: 2px solid var(--text);
+  border-top: 0; margin-right: 8px; }
+#scale em { font-style: normal; color: var(--text); }
+#offline { position: absolute; inset: 0; display: grid; place-content: center;
+  background: color-mix(in srgb, var(--bg) 80%, transparent); font-size: 1.4rem; }
+aside { width: clamp(260px, 22vw, 380px); border-left: 1px solid var(--line);
+  background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+#verdict { padding: 16px 18px; border-bottom: 1px solid var(--line);
+  border-left: 6px solid var(--ok); }
+#verdict strong { display: block; font-size: 1.9rem; color: var(--ok); line-height: 1.15; }
+#verdict small { color: var(--dim); }
+#verdict.bad { border-left-color: var(--bad); }
+#verdict.bad strong { color: var(--bad); }
+ol { list-style: none; margin: 0; padding: 0; }
+#violations { max-height: 32%; overflow: auto; }
+#violations li { padding: 9px 18px; border-bottom: 1px solid var(--line); cursor: pointer;
+  color: var(--red); font-size: .95rem; }
+#violations li:hover { background: var(--red-soft); }
+#violations code { color: var(--dim); margin-right: 8px; }
+h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .1em;
+  color: var(--dim); margin: 16px 18px 6px; }
+#history { flex: 1; overflow: auto; }
+#history li { display: flex; gap: 10px; padding: 7px 18px; align-items: baseline;
+  cursor: pointer; font-size: .95rem; }
+#history li.undone { opacity: .35; text-decoration: line-through; }
+.who { font-size: .72rem; font-weight: 700; text-transform: uppercase; border-radius: 5px;
+  padding: 2px 7px; min-width: 54px; text-align: center; background: var(--accent);
+  color: var(--bg); }
+.who.agent { background: var(--agent); color: var(--bg); }
+.empty { color: var(--dim); padding: 4px 18px; font-size: .92rem; }
+body.view-only .edit-only { display: none !important; }
+@media (max-width: 1400px) {
+  :root { font-size: 14px; }
+  header { min-height: 50px; }
+  button, nav a { padding: 6px 10px; }
+}
+#verdict.checking { border-left-color: var(--amber); }
+#verdict.checking strong { color: var(--amber); }
+body.embed header .brand, body.embed header nav { display: none; }
+body.embed header { min-height: 0; }
+/* inside the VS Code panel the pane is small: the drawing gets the room */
+body.embed header, body.embed #toolbar { padding: 3px 8px; gap: 8px; }
+body.embed #toolbar .group { gap: 3px; }
+body.embed button { padding: 1px 7px; font-size: 13px; border-radius: 5px; }
+body.embed aside { width: clamp(160px, 26%, 260px); }
+body.embed #verdict { padding: 8px 10px; }
+body.embed #verdict strong { font-size: 1.4rem; }

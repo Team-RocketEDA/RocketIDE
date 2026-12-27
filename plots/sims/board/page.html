@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Simulations</title>
+<link rel="stylesheet" href="/theme.css">
+<style>
+  body { margin: 0; padding: 10px 14px; background: var(--bg); color: var(--text); font: 15px system-ui, sans-serif; }
+  header { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; padding: 5px 16px; border: 0; border-radius: 4px; background: var(--accent); color: var(--bg); font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  h3 { margin: 16px 0 2px; font-size: 16px; }
+  p { margin: 3px 0; }
+  .how { color: var(--muted); font-size: 13px; }
+  .verdict { font-size: 17px; margin: 6px 0; }
+  .pass, .fail { display: inline-block; padding: 1px 8px; border-radius: 4px; font-weight: 700; }
+  .pass { background: var(--green); color: var(--bg); } .fail { background: var(--red); color: var(--bg); }
+  .stale { background: var(--amber); color: var(--bg); font-weight: 700; padding: 3px 8px; border-radius: 4px; }
+  svg { display: block; width: 100%; max-width: 980px; height: auto; }
+  svg text { fill: var(--muted); font-size: 13px; }
+  img { max-width: min(100%, 980px); background: #fff; }
+  @media (max-height: 400px) { body { font-size: 13px; padding: 5px 10px; } h3 { margin-top: 6px; font-size: 14px; } .verdict { font-size: 14px; margin: 3px 0; } button { padding: 2px 10px; } }
+  body { padding-bottom: 72px; }
+</style>
+</head>
+<body>
+<header><button id="run" type="button">Run again</button><span id="when"></span></header>
+<main id="runs"></main>
+<script>
+"use strict";
+const tab = new URLSearchParams(location.search).get("tab") === "board" ? "board" : "chip";
+const COLOURS = ["#3794ff", "#ffb454"];
+const $ = (id) => document.getElementById(id);
+
+function el(tag, text, cls) {
+  const made = document.createElement(tag);
+  if (text) made.textContent = text;
+  if (cls) made.className = cls;
+  return made;
+}
+function svg(tag, attrs, text) {
+  const made = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, value] of Object.entries(attrs)) made.setAttribute(key, value);
+  if (text !== undefined) made.textContent = text;
+  return made;
+}
+
+function plot(run, title) {
+  const W = 720, H = 250, L = 46, R = 10, T = 22, B = 34;
+  const all = run.series.flatMap((s) => s.points);
+  const range = (i) => all.reduce(([lo, hi], p) => [Math.min(lo, p[i]), Math.max(hi, p[i])], [Infinity, -Infinity]);
+  const [x0, x1] = range(0), [y0, y1] = range(1);
+  const x = (v) => L + ((v - x0) / (x1 - x0 || 1)) * (W - L - R);
+  const y = (v) => H - B - ((v - y0) / (y1 - y0 || 1)) * (H - T - B);
+  const out = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": title });
+  for (let i = 0; i <= 4; i++) {
+    const vy = y0 + ((y1 - y0) * i) / 4, vx = x0 + ((x1 - x0) * i) / 4;
+    out.append(svg("line", { x1: L, x2: W - R, y1: y(vy), y2: y(vy), stroke: "var(--border)" }));
+    out.append(svg("text", { x: L - 6, y: y(vy) + 4, "text-anchor": "end" }, vy.toFixed(2)));
+    out.append(svg("text", { x: x(vx), y: H - B + 16, "text-anchor": i === 4 ? "end" : "middle" }, +vx.toFixed(1)));
+  }
+  out.append(svg("text", { x: (W + L) / 2, y: H - 2, "text-anchor": "middle" }, run.x));
+  out.append(svg("text", { x: L, y: 13 }, run.y));
+  run.series.forEach((series, i) => {
+    out.append(svg("polyline", { fill: "none", stroke: COLOURS[i], "stroke-width": 1.6,
+      points: series.points.map((p) => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ") }));
+    if (run.series.length > 1) {
+      out.append(svg("rect", { x: W - 260 + i * 110, y: 6, width: 14, height: 4, fill: COLOURS[i] }));
+      out.append(svg("text", { x: W - 242 + i * 110, y: 13 }, series.name));
+    }
+  });
+  return out;
+}
+
+// What a beginner needs, in this order: the verdict in words, then what was simulated.
+// The plots sit under the first fact, so they are on screen without scrolling.
+function facts(item, plots = []) {
+  const made = [];
+  const line = el("p", "", "verdict");
+  if (item.status) line.append(el("span", item.status === "pass" ? "PASS" : "FAIL", item.status), " ");
+  line.append(item.summary || "");
+  made.push(line);
+  for (const [name, key] of [["Simulated", "parts"], ["Corner", "corner"], ["Judged against", "limit"]]) {
+    if (key === "corner") made.push(...plots);
+    if (!item[key]) continue;
+    const fact = el("p", "", "how");
+    fact.append(el("b", `${name}: `), item[key]);
+    made.push(fact);
+  }
+  if (item.measured) made.push(el("p", item.measured, "how"));
+  made.push(el("p", item.source, "how"));
+  return made;
+}
+
+function show(data) {
+  const main = $("runs");
+  main.replaceChildren();
+  if (data.nothing) { $("when").textContent = ""; main.append(el("p", data.nothing)); return; }
+  const when = new Date(data.run_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "medium" });
+  $("when").textContent = `Last run ${when}, ${data.took_s} s · design commit ${data.source_commit.slice(0, 7)}`;
+  if (data.error) main.append(el("p", "The run failed", "fail"), el("p", data.error));
+  if (data.stale?.length) {
+    const names = data.stale.slice(0, 4).join(", ") + (data.stale.length > 4 ? ` and ${data.stale.length - 4} more` : "");
+    const old = el("p", data.error
+      ? `No result for the current sources: ${names} changed since the last run that worked.`
+      : `Older than the source: ${names} changed since this run. Press Run again.`, "stale");
+    old.setAttribute("role", "alert");
+    main.append(old);
+  }
+  for (const run of data.runs || []) {
+    main.append(el("h3", run.title), ...facts(run, run.plots.map((part) => plot(part, run.title))));
+    if (run.why_recorded) main.append(el("p", run.why_recorded, "how"));
+  }
+  for (const item of data.recorded || []) {
+    const image = el("img");
+    image.src = `/recorded/${item.image}`;
+    image.alt = item.title;
+    main.append(el("h3", item.title), ...facts(item), image);
+  }
+}
+
+$("run").addEventListener("click", async () => {
+  $("run").disabled = true;
+  $("when").textContent = "Running ngspice…";
+  try {
+    show(await (await fetch(`/run?tab=${tab}`, { method: "POST" })).json());
+  } finally {
+    $("run").disabled = false;
+  }
+});
+// a source saved elsewhere must show here without a click
+let shown = "";
+async function look() {
+  if ($("run").disabled) return;
+  const text = await (await fetch(`/data?tab=${tab}`)).text();
+  if (text !== shown) show(JSON.parse((shown = text)));
+}
+look();
+setInterval(look, 3000);
+</script>
+</body>
+</html>

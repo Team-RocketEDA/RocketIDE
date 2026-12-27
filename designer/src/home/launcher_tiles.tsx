@@ -13,7 +13,7 @@
 import type { JSX } from 'react';
 import { svgUrl } from '@ziroeda/bitmaps_png';
 import { _HKI } from '@ziroeda/include/i18n_utility.js';
-import { ROCKET_ICONS, ROCKET_TILES } from '@rocket/windows.js';
+import { ROCKET_ICONS, ROCKET_TILES } from '@rocket/designer/src/rocket/windows.js';
 
 // KiCad's own dark-theme icons (GPL), vendored under assets/.
 const tileUrl = (id: string): string | undefined => svgUrl('launcher', id);
