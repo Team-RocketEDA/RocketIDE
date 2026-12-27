@@ -10,6 +10,7 @@ import {
 } from '@ziroeda/common/confirm_ui.js';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { AiDock, aiEnabled } from '@ziroeda/ai';
 import { App } from './App.js';
 import { AuthProvider } from './auth/AuthProvider.js';
 import { AuthGate } from './auth/AuthGate.js';
@@ -189,6 +190,8 @@ if (missing.length > 0) {
               {/* Outside the auth tree, as the storage banner: a class reading the sign-in
                 wall through the browser's translator is offered the interface's own. */}
               <TranslatedPageBar />
+              {/* The chat belongs to the window: one pane, outside App, so no screen unmounts it. */}
+              {aiEnabled() && <AiDock />}
               {/* One tooltip layer for the whole document. It draws every tooltip
                 in the app, including the ~460 plain `title` attributes across the
                 editors and dialogs, by borrowing the attribute for the duration

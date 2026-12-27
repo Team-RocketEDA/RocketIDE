@@ -4,11 +4,17 @@
  * because the two live in different places: editor switching in the shell
  * (App), projects in the project manager.
  */
-import { type AiBridge, aiBridge, type EditorKind, type ToolOutput } from './ai_bridge.js';
+import { type AiBridge, aiBridge, allBridges, type EditorKind, type ToolOutput } from './ai_bridge.js';
 import { showDoc } from './doc_viewer.js';
 
 /** The editors the model can open, by the name the tool takes. */
-export const EDITORS = ['schematic', 'pcb', 'symbol_editor', 'footprint_editor'] as const;
+export const EDITORS = [
+  'schematic',
+  'pcb',
+  'ic_layout',
+  'symbol_editor',
+  'footprint_editor',
+] as const;
 export type EditorName = (typeof EDITORS)[number];
 
 /** Which bridge an opened editor registers, for the ones the AI can drive. */
@@ -64,6 +70,8 @@ export function describeWorkspace(w: Workspace): string {
  *  Every other tool works on a schematic or board. */
 const APP_TOOLS = new Set([
   'design_guide',
+  'window_state',
+  'read_checks',
   'view_3d',
   'open_editor',
   'list_templates',
@@ -94,7 +102,26 @@ export function appBridge(api: AppScriptApi): AiBridge {
           isError: true,
           note: 'open editor: unknown editor',
         };
+      if (editor === 'ic_layout' && api.workspace && !api.workspace().project)
+        return {
+          text: 'No project is open, so there is no IC layout to open. Ask the person to open a chip project.',
+          isError: true,
+          note: 'IC layout: no project open',
+        };
       api.open(editor);
+      if (editor === 'ic_layout' && api.workspace) {
+        // a board project's layout is the PCB editor: say so instead of pretending
+        for (let i = 0; i < 80 && api.workspace().onScreen !== 'iclayout'; i++) {
+          if (i > 10 && api.workspace().onScreen === 'pcb') break;
+          await new Promise((r) => setTimeout(r, 100));
+        }
+        if (api.workspace().onScreen !== 'iclayout')
+          return {
+            text: 'The open project has no IC layout (it is a circuit board), so the IC layout editor cannot be opened.',
+            isError: true,
+            note: 'IC layout: not a chip project',
+          };
+      }
       const kind = DRIVEN[editor];
       if (kind && !(await waitForBridge(kind)))
         return {
@@ -105,6 +132,22 @@ export function appBridge(api: AppScriptApi): AiBridge {
       return {
         text: `${editor} is open. ${api.describe()}`,
         note: `opened the ${editor.replace('_', ' ')}`,
+      };
+    },
+    window_state: async () => ({
+      text: `${api.describe()} Editors loaded: ${
+        allBridges()
+          .map((b) => b.kind)
+          .join(', ') || 'none'
+      }.`,
+      note: 'looked at the window',
+    }),
+    // The IC layout's DRC is the layout server's own: the agent server adds it to this answer.
+    read_checks: async () => {
+      const erc = await aiBridge('sch')?.run('run_erc', {});
+      return {
+        text: erc ? `ERC: ${erc.text}` : 'ERC: not run, the schematic editor has not been opened.',
+        note: 'read the checks',
       };
     },
     // design_guide is answered by the agent server: it needs nothing from the open design.

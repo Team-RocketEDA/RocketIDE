@@ -1,9 +1,9 @@
 /**
- * Mounts the AI pane app-wide, docked on the right of every editor the way
- * KiCad docks Properties or Appearance: a 5px AUI sash on its inner (left)
- * edge to resize it, the editors shrinking to make room (html.ze-ai-open)
- * while the frame's title bar still spans the window. Its toggle sits at the
- * right end of that title bar, opening and closing it; Ctrl+Shift+A too.
+ * The AI pane belongs to the window, not to an editor: main.tsx mounts it once, beside App, and it
+ * is never unmounted - closing only hides it, so the conversation and a running reply live on. It is
+ * docked on the right, the way KiCad docks Properties: a 5px AUI sash on its inner edge to resize it,
+ * the editors shrinking to make room (html.ze-ai-open) while the title bar still spans the window.
+ * Its button sits at the right end of that title bar, the same spot in every window; Ctrl+Shift+A too.
  */
 import { DockSash } from '@ziroeda/wx/wx_aui_sash.js';
 import { useEffect, useState } from 'react';
@@ -15,6 +15,7 @@ import { DocViewer } from './doc_viewer.js';
 const DEFAULT_WIDTH = 380;
 const MIN_WIDTH = 280;
 const WIDTH_KEY = 'ziroeda.ai.paneWidth';
+const OPEN_KEY = 'ziroeda.ai.paneOpen';
 
 function storedWidth(): number {
   try {
@@ -25,24 +26,18 @@ function storedWidth(): number {
   }
 }
 
+/** Open on the very first start; after that, as the person left it. */
+function storedOpen(): boolean {
+  try {
+    return localStorage.getItem(OPEN_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
 export function AiDock(): JSX.Element {
-  // RocketEDA: closed until its title-bar button is pressed.
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(storedOpen);
   const [width, setWidth] = useState(storedWidth);
-  // RocketEDA: the toggle sits in the top toolbar of the editor on screen (docs/IDE-SHELL.md);
-  // a window with no toolbar, the Project Manager, keeps it in the title bar.
-  const [bar, setBar] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    const find = () =>
-      setBar(
-        [...document.querySelectorAll<HTMLElement>('#root .ze-toolbar.horizontal')].find(
-          (e) => e.offsetParent !== null,
-        ) ?? null,
-      );
-    find();
-    const id = setInterval(find, 300);
-    return () => clearInterval(id);
-  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -50,8 +45,9 @@ export function AiDock(): JSX.Element {
     root.style.setProperty('--ai-pane-width', `${width}px`);
     try {
       localStorage.setItem(WIDTH_KEY, String(width));
+      localStorage.setItem(OPEN_KEY, open ? '1' : '0');
     } catch {
-      // private window: the width is just not remembered
+      // private window: the pane is just not remembered
     }
     // Canvases size themselves from resize events.
     window.dispatchEvent(new Event('resize'));
@@ -85,8 +81,9 @@ export function AiDock(): JSX.Element {
         setOpen((o) => !o);
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // capture: an editor's canvas may stop the key before it reaches the window
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
   // Opens the pane, and closes it again.
@@ -94,7 +91,7 @@ export function AiDock(): JSX.Element {
     <button
       type="button"
       data-tbx=""
-      className={`ze-ai-toggle${bar ? ' in-toolbar' : ''}${open ? ' on' : ''}`}
+      className={`ze-ai-toggle${open ? ' on' : ''}`}
       title={open ? 'Close the AI Assistant (Ctrl+Shift+A)' : 'AI Assistant (Ctrl+Shift+A)'}
       aria-label={open ? 'Close the AI Assistant' : 'Open the AI Assistant'}
       aria-pressed={open}
@@ -111,22 +108,20 @@ export function AiDock(): JSX.Element {
 
   return (
     <>
-      {createPortal(toggle, bar ?? document.body)}
+      {createPortal(toggle, document.body)}
       {createPortal(
         <>
           <DocViewer />
-          {open && (
-            <div className="ze-app ze-ai-dock">
-              <DockSash
-                edge="left"
-                width={width}
-                min={MIN_WIDTH}
-                max={Math.max(MIN_WIDTH, Math.round(window.innerWidth * 0.6))}
-                onResize={setWidth}
-              />
-              <AiChatPane />
-            </div>
-          )}
+          <div className="ze-app ze-ai-dock" style={open ? undefined : { display: 'none' }}>
+            <DockSash
+              edge="left"
+              width={width}
+              min={MIN_WIDTH}
+              max={Math.max(MIN_WIDTH, Math.round(window.innerWidth * 0.6))}
+              onResize={setWidth}
+            />
+            <AiChatPane />
+          </div>
         </>,
         document.body,
       )}

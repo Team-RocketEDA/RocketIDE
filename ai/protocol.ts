@@ -12,6 +12,10 @@ export interface ChatRequest {
   /** Pictures the user attached (base64, no data: prefix). */
   images?: { mediaType: string; data: string }[];
   model?: string;
+  /** The tools the page offers (tools.ts); the server serves these. */
+  tools?: { name: string; description: string; inputSchema: unknown }[];
+  /** The open project's name. */
+  project?: string | null;
 }
 
 /** One NDJSON line sent to the chat pane. */
@@ -31,6 +35,8 @@ export type ChatEvent =
       costUsd: number;
     }
   | { type: 'error'; message: string }
+  /** The model is using an editor's own tools: the tab brings that editor up. */
+  | { type: 'show'; editor: string }
   /** The model called a tool: the tab runs it and posts /tool-result. */
   | { type: 'tool'; id: string; name: string; args: Record<string, unknown> }
   | { type: 'done' };

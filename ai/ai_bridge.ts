@@ -3,6 +3,8 @@
  * drive registers a bridge for as long as its frame exists; a bridge owns
  * the tools for its editor and runs them against the live document.
  */
+import { aiTools } from './tools.js';
+
 export interface ApplyResult {
   applied: number;
   errors: string[];
@@ -66,6 +68,12 @@ export async function runAiTool(
   for (const b of allBridges()) {
     const refused = b.guard?.(name);
     if (refused) return { out: refused };
+  }
+  // A tool of an editor nobody has opened yet: open it, when there is a project to open.
+  const needs = aiTools().find((t) => t.name === name)?.editor;
+  if (needs && !aiBridge(needs) && aiBridge('app')?.project?.()) {
+    aiBridge('app')?.show?.(needs);
+    for (let i = 0; i < 80 && !aiBridge(needs); i++) await new Promise((r) => setTimeout(r, 100));
   }
   for (const b of [...allBridges()].sort(
     (x, y) => Number(y.kind === 'app') - Number(x.kind === 'app'),
