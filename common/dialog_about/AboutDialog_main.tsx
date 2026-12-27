@@ -72,7 +72,7 @@ function buildKicadAboutBanner(aAppIcon: string, aInfo: ABOUT_APP_INFO): void {
   /* short description */
   description += '<p>';
   description += '<b><u>Description</u></b>'; // bold & underlined font for caption
-  description += `<p>${PRODUCT} is a set of applications for the creation of electronic schematics and printed circuit boards, running in the browser.</p>`;
+  description += `<p>${PRODUCT} is a set of applications for the creation of schematics, chip layouts and printed circuit boards, running in the browser.</p>`;
   description += '</p>';
 
   /* websites */
