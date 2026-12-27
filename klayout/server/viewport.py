@@ -819,16 +819,21 @@ class AgentSide:
 class LocalOnly:
     """The agent's HTTP door: no other host (DNS rebinding) and no web page but this server's own."""
 
-    def __init__(self, app: ASGIApp, port: int) -> None:
+    def __init__(self, app: ASGIApp, port: int, pages: list[int] | None = None) -> None:
         self.app = app
         self.hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        # the app's own pages, which may read the result files and nothing else over HTTP
+        self.pages = {f"{h}:{p}" for h in ("127.0.0.1", "localhost") for p in pages or []}
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http":
             headers = dict(scope["headers"])
             origin = headers.get(b"origin")
             if headers.get(b"host", b"").decode("latin-1") not in self.hosts or (
-                origin is not None and origin.decode("latin-1").removeprefix("http://") not in self.hosts
+                origin is not None
+                and origin.decode("latin-1").removeprefix("http://") not in self.hosts
+                and not (scope["method"] == "GET" and scope["path"] == "/api/results"
+                         and origin.decode("latin-1").removeprefix("http://") in self.pages)
             ):
                 await JSONResponse({"error": "local use only"}, 403)(scope, receive, send)
                 return
@@ -878,10 +883,22 @@ def build_app(root: Path, port: int, pages: list[int]) -> ASGIApp:
                              "stem": session.path.stem, "revision": name})
 
     tools = mcp.streamable_http_app()  # serves POST /mcp
-    routes = [WebSocketRoute("/ws", Endpoint), Route("/api/info", info),
+    async def results(request: Request) -> JSONResponse:
+        """The build's own result files; checks older than the last build are not shown as its results."""
+        out, found = shared.root / "out", {"project": named, "stages": [], "checks": []}
+        with contextlib.suppress(OSError, ValueError, KeyError):
+            found["stages"] = json.loads((out / "stages.json").read_text())["stages"]
+        with contextlib.suppress(OSError, ValueError):
+            built = (out / "stages.json").stat().st_mtime if (out / "stages.json").is_file() else 0
+            if (out / "check.json").stat().st_mtime >= built:
+                found["checks"] = json.loads((out / "check.json").read_text())
+        origin = request.headers.get("origin")
+        return JSONResponse(found, headers={"access-control-allow-origin": origin} if origin else {})
+
+    routes = [Route("/api/results", results), WebSocketRoute("/ws", Endpoint), Route("/api/info", info),
               Route("/api/revision", revision), Route("/api/snapshot", snapshot), Mount("/", tools)]
     app = Starlette(routes=routes, lifespan=lifespan)
-    return LocalOnly(app, port)
+    return LocalOnly(app, port, pages)
 
 
 def main() -> None:
