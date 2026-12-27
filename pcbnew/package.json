@@ -1,0 +1,34 @@
+{
+  "name": "@ziroeda/pcbnew",
+  "version": "0.0.0",
+  "description": "Board engine mirroring KiCad's pcbnew/: BOARD/FOOTPRINT/PAD object model, pcb_io (kicad_sexpr), board editing.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ziroeda/3d-viewer": "workspace:*",
+    "@ziroeda/bitmaps_png": "workspace:*",
+    "@ziroeda/clipper2": "workspace:*",
+    "@ziroeda/common": "workspace:*",
+    "@ziroeda/core": "workspace:*",
+    "@ziroeda/idftools": "workspace:*",
+    "@ziroeda/include": "workspace:*",
+    "@ziroeda/kimath": "workspace:*",
+    "@ziroeda/kiplatform": "workspace:*",
+    "@ziroeda/libc": "workspace:*",
+    "@ziroeda/rectpack2d": "workspace:*",
+    "@ziroeda/sexpr": "workspace:*",
+    "@ziroeda/wx": "workspace:*",
+    "@ziroeda/zint": "workspace:*",
+    "clipper-lib": "^6.4.2",
+    "fflate": "^0.8.3",
+    "polygon-clipping": "^0.15.7",
+    "react": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.18",
+    "vite": "^6.0.7"
+  }
+}

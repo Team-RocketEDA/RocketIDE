@@ -1,0 +1,35 @@
+{
+  "name": "@ziroeda/common",
+  "version": "0.0.0",
+  "description": "Shared EDA classes mirroring KiCad's common/: EDA_SHAPE, EDA_TEXT, units, TRANSFORM, stroke font.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@bokuweb/zstd-wasm": "^0.0.27",
+    "@ziroeda/bitmaps_png": "workspace:*",
+    "@ziroeda/cairo": "workspace:*",
+    "@ziroeda/clipper2": "workspace:*",
+    "@ziroeda/core": "workspace:*",
+    "@ziroeda/include": "workspace:*",
+    "@ziroeda/kimath": "workspace:*",
+    "@ziroeda/kiplatform": "workspace:*",
+    "@ziroeda/libc": "workspace:*",
+    "@ziroeda/picosha2": "workspace:*",
+    "@ziroeda/sexpr": "workspace:*",
+    "@ziroeda/wx": "workspace:*",
+    "opentype.js": "1.3.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/opentype.js": "^1.3.10",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "vite": "^6.0.7"
+  }
+}

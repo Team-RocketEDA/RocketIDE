@@ -1,0 +1,33 @@
+{
+  "name": "@ziroeda/eeschema",
+  "version": "0.0.0",
+  "description": "Schematic engine mirroring KiCad's eeschema/: document model, sch_io (kicad_sexpr), connectivity/ERC, editing tools.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@bokuweb/zstd-wasm": "^0.0.27",
+    "@ziroeda/clipper2": "workspace:*",
+    "@ziroeda/common": "workspace:*",
+    "@ziroeda/core": "workspace:*",
+    "@ziroeda/include": "workspace:*",
+    "@ziroeda/kimath": "workspace:*",
+    "@ziroeda/kiplatform": "workspace:*",
+    "@ziroeda/libc": "workspace:*",
+    "@ziroeda/ngspice": "workspace:*",
+    "@ziroeda/pegtl": "workspace:*",
+    "@ziroeda/picosha2": "workspace:*",
+    "@ziroeda/sexpr": "workspace:*",
+    "@ziroeda/wx": "workspace:*",
+    "fflate": "^0.8.3",
+    "react": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.18",
+    "vite": "^6.0.7"
+  }
+}

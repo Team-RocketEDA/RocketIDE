@@ -1,0 +1,16 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "jsx": "react-jsx"
+  },
+  "include": [
+    "unittests",
+    "../types/occt-import-js.d.ts",
+    // `?raw` asset imports: vite/client declares them, and it resolves from
+    // designer/, not from here.
+    "../designer/src/vite-env.d.ts"
+  ]
+}

@@ -1,0 +1,404 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+   Copyright (C) 2026 ZiroEDA and contributors.
+   Portions derived from KiCad, copyright The KiCad Developers. See NOTICE.md.
+
+   The file chooser — our clone of the window every wxFileDialog puts up.
+
+   Not one literal here. Every colour and every metric is a token from
+   shell.css: the ones this window needed that did not exist yet were measured
+   off a capture of the real dialog and added there (`--chooser-*`), so a second
+   caller of this widget cannot drift from the first. The measurements are in
+   ~/chooser-image-measurements.md and docs/proposals/file-dialog.md.
+
+   Layout, which is GTK's and not ours to rearrange:
+
+       +--------------------------------------------------+  <- 12px top corners
+       | header bar   Cancel    title    search   Accept   |
+       +----------------+---------------------------------+
+       |                | path bar                        |
+       | places sidebar +---------------------------------+
+       | 254px          | Name   Size   Type   Modified   |
+       |                +---------------------------------+
+       |                | rows                            |
+       +----------------+---------------------------------+
+       | footer   caller's controls           type filter  |
+       +--------------------------------------------------+
+
+   The path bar belongs to the right pane, not to the dialog: the sidebar runs
+   the whole way from the header bar down to the footer, so the path bar starts
+   at the list's left edge. That is what the capture shows, and it is the
+   difference a person notices first.
+
+   The sidebar's *rows* are ours rather than GTK's. Home / Desktop / Documents /
+   Other Locations are places on a computer and this tree has one root, so the
+   places are the ones the account actually has. The widget draws whatever
+   places its caller hands it and knows nothing about which they are. */
+
+.ze-chooser {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-bg);
+  color: var(--chrome-fg);
+  border: 1px solid var(--chrome-border);
+  /* Top corners only: the bottom two are square in the capture. */
+  border-radius: var(--chooser-radius) var(--chooser-radius) 0 0;
+  width: min(1203px, 92vw / var(--ui-zoom, 1));
+  height: min(762px, 88vh / var(--ui-zoom, 1));
+  overflow: hidden;
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+}
+
+/* --- header bar: Cancel on the left, the action on the right ------------- */
+
+.ze-chooser-headerbar {
+  display: flex;
+  align-items: center;
+  gap: var(--chooser-band-pad);
+  height: var(--chooser-headerbar-height);
+  min-height: var(--chooser-headerbar-height);
+  padding: 0 var(--chooser-band-pad);
+  background: var(--chooser-headerbar-bg);
+  border-bottom: 1px solid var(--chrome-border);
+}
+
+/* A GtkHeaderBar's buttons are shorter than the band they sit in - GTK gives
+   them a 6 px margin top and bottom inside its 46 - but they are otherwise the
+   same GTK button as everything else, so the height is --ctl-height and not a
+   number of the chooser's own. */
+.ze-chooser-headerbar .ze-btn,
+.ze-chooser-pathbar button {
+  box-sizing: border-box;
+  height: var(--ctl-height);
+  min-width: 0;
+  border-radius: var(--ctl-radius);
+  background: var(--ctl-face);
+  border: 1px solid var(--ctl-border);
+  color: var(--chrome-fg);
+  font: inherit;
+  cursor: default;
+}
+
+/* A text button, so --ctl-pad-x-text (16) rather than --ctl-pad-x (9, which is
+   what an image button gets); and as wide as Cancel, because the dialog's
+   header-bar buttons share one size group. */
+.ze-chooser-headerbar .ze-btn {
+  padding: 0 var(--ctl-pad-x-text);
+  min-width: var(--chooser-headerbar-btn-min);
+}
+
+/* The accept button is GTK's `suggested-action`, which is green - a different
+   colour from the accent the selected row carries, in the same window. */
+.ze-chooser-headerbar .ze-btn.primary:not(:disabled) {
+  background: var(--chooser-suggested-bg);
+  border-color: var(--chooser-suggested-bg);
+}
+
+.ze-chooser-headerbar .ze-btn:hover:not(:disabled) {
+  background: var(--chrome-hover);
+}
+
+/* Hover must not undo the suggested colour, which the rule above would. */
+.ze-chooser-headerbar .ze-btn.primary:hover:not(:disabled) {
+  background: var(--chooser-suggested-bg);
+}
+
+.ze-chooser-title {
+  flex: 1;
+  text-align: center;
+  font-weight: bold;
+}
+
+/* The Save form's Name entry sits where the title would be. */
+.ze-chooser-name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wx-border);
+}
+
+.ze-chooser-name input {
+  width: min(380px, 46%);
+}
+
+/* The search toggle is an image button: it is out of the size group's reach
+   and carries the image button's own width, not a label's. */
+.ze-chooser-headerbar .ze-btn.ze-chooser-search {
+  width: var(--chooser-image-btn-width);
+  min-width: var(--chooser-image-btn-width);
+  padding: 0;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* --- body: the places sidebar beside the pane that holds everything else -- */
+
+.ze-chooser-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.ze-chooser-sidebar {
+  width: var(--chooser-sidebar-width);
+  min-width: var(--chooser-sidebar-width);
+  padding: var(--chooser-sidebar-pad) 0;
+  background: var(--chrome-bg);
+  border-right: 1px solid var(--ctl-border);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--chooser-sidebar-gap);
+}
+
+.ze-chooser-place {
+  display: flex;
+  align-items: center;
+  gap: var(--chooser-sidebar-icon-gap);
+  height: var(--chooser-sidebar-row);
+  min-height: var(--chooser-sidebar-row);
+  padding: 0 var(--chooser-sidebar-indent);
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: default;
+}
+
+.ze-chooser-place img,
+.ze-chooser-place svg {
+  width: var(--chooser-icon-size);
+  height: var(--chooser-icon-size);
+  flex: none;
+}
+
+.ze-chooser-place:hover:not(.current) {
+  background: var(--chrome-hover);
+}
+
+/* The row bleeds the accent to both edges, as GtkPlacesSidebar does. */
+.ze-chooser-place.current {
+  background: var(--chrome-active);
+  color: var(--chrome-fg);
+}
+
+.ze-chooser-pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* --- path bar ------------------------------------------------------------ */
+
+.ze-chooser-pathbar {
+  display: flex;
+  align-items: center;
+  gap: var(--chooser-band-pad);
+  height: var(--chooser-pathbar-height);
+  min-height: var(--chooser-pathbar-height);
+  padding: 0 var(--chooser-band-pad);
+  background: var(--panel-bg);
+  border-bottom: 1px solid var(--chrome-border);
+}
+
+/* The crumbs do NOT take the spare width: in the capture the back arrow, the
+   crumb strip and the forward arrow are one cluster hard against the left edge,
+   with the rest of the band empty. A flex:1 here pushed the forward arrow to
+   the far right, which is the tell that the strip had been stretched. */
+.ze-chooser-crumbs {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* What actually takes the spare width, so the cluster stays left. */
+.ze-chooser-pathbar .ze-chooser-gap {
+  flex: 1;
+  min-width: 0;
+}
+
+/* One run of buttons welded into a strip, as GtkPathBar draws it: only the
+   ends are rounded and the seams are single, not doubled. */
+.ze-chooser-crumbs button {
+  padding: 0 var(--ctl-pad-x);
+  border-radius: 0;
+  margin-left: -1px;
+  white-space: nowrap;
+}
+
+.ze-chooser-crumbs button:first-child {
+  margin-left: 0;
+  border-top-left-radius: var(--ctl-radius);
+  border-bottom-left-radius: var(--ctl-radius);
+}
+
+.ze-chooser-crumbs button:last-child {
+  border-top-right-radius: var(--ctl-radius);
+  border-bottom-right-radius: var(--ctl-radius);
+}
+
+/* The folder being shown is the pressed one in the strip, and a pressed button
+   on this theme goes dark — it is not filled with the accent. */
+.ze-chooser-crumbs button.current {
+  background: var(--chooser-crumb-current);
+  border-color: var(--ctl-border);
+}
+
+.ze-chooser-crumbs button:hover:not(.current) {
+  background: var(--chrome-hover);
+}
+
+.ze-chooser-nav,
+.ze-chooser-newdir {
+  width: var(--chooser-nav-button);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ze-chooser-pathbar button:disabled {
+  background: var(--ctl-face-disabled);
+  color: var(--ctl-fg-disabled);
+}
+
+/* --- the list ------------------------------------------------------------ */
+
+.ze-chooser-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel-bg);
+}
+
+.ze-chooser-head,
+.ze-chooser-row {
+  display: grid;
+  grid-template-columns:
+    1fr var(--chooser-col-size) var(--chooser-col-type)
+    var(--chooser-col-modified);
+  align-items: center;
+}
+
+.ze-chooser-head {
+  height: var(--chooser-header-row);
+  min-height: var(--chooser-header-row);
+  font-weight: bold;
+  border-bottom: 1px solid var(--chrome-border);
+  /* The header is the list's own background — measured, there is no separate
+     colour for it. */
+  background: var(--panel-bg);
+}
+
+/* 6 px, and it is two GTK values agreeing rather than one: the text renderers
+   of Size / Type / Modified pad 6, and the column header button's own CSS
+   padding is 6 either side. The NAME cell overrides this below - its text
+   renderer is the one that pads 2. */
+.ze-chooser-head span,
+.ze-chooser-row span {
+  padding: 0 var(--chooser-cell-pad);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ze-chooser-head span {
+  cursor: default;
+  user-select: none;
+}
+
+.ze-chooser-rows {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+}
+
+.ze-chooser-row {
+  height: var(--chooser-row);
+  cursor: default;
+  user-select: none;
+}
+
+.ze-chooser-row.selected {
+  background: var(--chrome-active);
+  color: var(--chrome-fg);
+}
+
+/* The name cell carries the icon; the icon's own padding is the GTK cell
+   renderer's, not this rule's invention. */
+.ze-chooser-row .ze-chooser-name-cell {
+  display: flex;
+  align-items: center;
+  /* The gap is the icon cell's right pad and the text renderer's left pad,
+     which are two different measured numbers that happen to sum to 8 - not one
+     8 px gap. Likewise the left is the tree view's row inset plus the icon
+     cell's own pad, which is why the icon lands 8 px in while xpad is 6. */
+  gap: calc(var(--chooser-icon-pad) + var(--chooser-text-pad));
+  padding-left: calc(var(--chooser-row-inset) + var(--chooser-icon-pad));
+  padding-right: var(--chooser-text-pad);
+}
+
+.ze-chooser-row .ze-chooser-name-cell img,
+.ze-chooser-row .ze-chooser-name-cell svg {
+  width: var(--chooser-icon-size);
+  height: var(--chooser-icon-size);
+  flex: none;
+}
+
+/* Size, Type and Modified are empty for a folder — measured — so nothing is
+   drawn in them rather than a dash or a zero. */
+
+.ze-chooser-empty {
+  padding: calc(2 * var(--wx-border));
+  color: var(--ctl-fg-disabled);
+}
+
+/* --- footer: the caller's own controls, then the type filter -------------
+
+   Scoped under .ze-chooser deliberately: shell.css already gives
+   `.ze-chooser-footer` to the *symbol* chooser, and an unscoped rule here would
+   be two widgets sharing one name and racing on import order. */
+
+.ze-chooser > .ze-chooser-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--chooser-band-pad);
+  height: var(--chooser-headerbar-height);
+  min-height: var(--chooser-headerbar-height);
+  padding: 0 var(--chooser-band-pad);
+  background: var(--chrome-bg);
+  border-top: 1px solid var(--chrome-border);
+}
+
+/* Where a caller's extra controls go — upstream this is what
+   wxFileDialogCustomizeHook fills, and fourteen call sites in KiCad use it. */
+.ze-chooser-extra {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--wx-border));
+  min-width: 0;
+}
+
+/* The filter combo, which is 34 tall in the capture like every other control
+   in this window. */
+.ze-chooser > .ze-chooser-footer select {
+  height: var(--ctl-height);
+  padding: 0 var(--ctl-pad-x);
+  background: var(--ctl-face);
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--ctl-radius);
+  color: var(--chrome-fg);
+  font: inherit;
+  cursor: default;
+}

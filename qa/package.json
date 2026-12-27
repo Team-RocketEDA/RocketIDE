@@ -1,0 +1,50 @@
+{
+  "name": "@ziroeda/qa",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Unit tests (KiCad: qa/), round-trip corpora and engine tests for all packages.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run && vitest run -c vitest.pseudo.config.ts",
+    "test:pseudo": "vitest run -c vitest.pseudo.config.ts",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ziroeda/3d-viewer": "workspace:*",
+    "@ziroeda/ai": "workspace:*",
+    "@ziroeda/bitmap2component": "workspace:*",
+    "@ziroeda/bitmaps_png": "workspace:*",
+    "@ziroeda/cairo": "workspace:*",
+    "@ziroeda/common": "workspace:*",
+    "@ziroeda/core": "workspace:*",
+    "@ziroeda/cvpcb": "workspace:*",
+    "@ziroeda/designer": "workspace:*",
+    "@ziroeda/eeschema": "workspace:*",
+    "@ziroeda/gerbview": "workspace:*",
+    "@ziroeda/idftools": "workspace:*",
+    "@ziroeda/include": "workspace:*",
+    "@ziroeda/kimath": "workspace:*",
+    "@ziroeda/kiplatform": "workspace:*",
+    "@ziroeda/libc": "workspace:*",
+    "@ziroeda/pagelayout_editor": "workspace:*",
+    "@ziroeda/pcb_calculator": "workspace:*",
+    "@ziroeda/pcbnew": "workspace:*",
+    "@ziroeda/potrace": "workspace:*",
+    "@ziroeda/sexpr": "workspace:*",
+    "@ziroeda/wx": "workspace:*",
+    "@ziroeda/zint": "workspace:*"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/node": "^22.20.0",
+    "@types/react": "^18.3.31",
+    "@types/react-dom": "^18.3.7",
+    "fake-indexeddb": "^6.2.5",
+    "happy-dom": "^20.11.6",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

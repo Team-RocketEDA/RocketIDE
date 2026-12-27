@@ -1,0 +1,17 @@
+{
+  "name": "@ziroeda/kimath",
+  "version": "0.0.0",
+  "description": "Math foundations ported from KiCad's libs/kimath: VECTOR2, EDA_ANGLE, trigo.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ziroeda/clipper2": "workspace:*",
+    "@ziroeda/libc": "workspace:*",
+    "clipper-lib": "^6.4.2"
+  }
+}

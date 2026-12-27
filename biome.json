@@ -1,0 +1,78 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.5.3/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "**",
+      "!designer/public",
+      "!designer/src/assets",
+      "!bitmaps_png/sources",
+      "!qa/data",
+      "!translation",
+      "!**/dist",
+      "!eeschema/sim/sim_model_ngspice_data.json",
+      "!thirdparty/ngspice/ngspice.mjs",
+      "!common/newstroke_font.ts",
+      "!designer/src/render/gl/vendor",
+      "!libs/kimath/src/thirdparty/vendor",
+      "!external/wx/jpeg/imagjpeg_wasm.js",
+      "!docs/email-templates"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "always",
+      "trailingCommas": "all",
+      "arrowParentheses": "always"
+    }
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "off"
+      }
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "style": {
+        "noNonNullAssertion": "off",
+        "noDescendingSpecificity": "warn"
+      },
+      "suspicious": {
+        "noTemplateCurlyInString": "off",
+        "useIterableCallbackReturn": "warn",
+        "noArrayIndexKey": "warn"
+      },
+      "correctness": {
+        "useExhaustiveDependencies": "warn"
+      },
+      "a11y": "off"
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["common/gal/opengl/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "useHookAtTopLevel": "off"
+          }
+        }
+      }
+    }
+  ]
+}

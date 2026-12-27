@@ -1,0 +1,397 @@
+/* [ours] The window dock and the tiled frames (WindowDock.tsx, window_layout.ts). KiCad leaves
+   both to the desktop: its taskbar lists the open KiCad windows and its window manager tiles
+   them. The dock floats over the frames like a desktop dock, drawn from the shell's tokens (its
+   face, border, radius and shadow are the popups'), and its arrange menu is the shell's own wx
+   popup menu. Its geometry is its own - no GTK theme value or KiCad frame has a dock - so it is
+   stated once, here, and every rule below consumes it. */
+:root {
+  --windock-height: 46px; /* [ours] a 28px window icon, its dot and a little air */
+  --windock-gap: 8px; /* [ours] how far it floats above what it must not cover */
+  --windock-space: 4px; /* [ours] its inner edge, and the room between its parts */
+  --windock-button: 36px; /* [ours] a window's button: the icon and the room it grows into */
+  --windock-icon: 28px; /* [ours] a window's icon, standing alone */
+  --windock-group-button: 30px; /* [ours] a window's button inside a group */
+  --windock-group-icon: 20px; /* [ours] its icon there, a clear step smaller */
+  --windock-dot: 4px; /* [ours] the dot under a window on screen */
+  --windock-badge: 20px; /* [ours] the close badge */
+  --windock-badge-glyph: 12px; /* [ours] the x in it */
+  --windock-glyph: 18px; /* [ours] the arrange glyph's and the grip's height */
+}
+/* What sits at the foot of the tab in the middle (the storage and translation banners) rises
+   above the dock. `translate` composes with the `transform` they centre with. */
+html.ze-windock-open :is(.ze-storage-banner, .ze-translated-page-bar) {
+  translate: 0 calc(-1 * (var(--windock-height) + var(--windock-gap) + var(--windock-lift, 0px)));
+}
+/* (0,2,0): the dock is a .ze-app root (for the shared control rules) and must not take that
+   rule's column flow or full height. Where it is not moved, it floats centred just above the
+   frames' message panel and status bar (--windock-lift, measured), so it covers canvas and never
+   the text under it; moved, it is where the user put it (inline left/top). */
+.ze-app.ze-windock {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--windock-lift, 0px) + var(--windock-gap));
+  transform: translateX(-50%);
+  height: var(--windock-height);
+  padding: 0 calc(2 * var(--windock-space)) 0 var(--windock-space);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  /* Lighter than the frames around it, so the eye finds it: the chrome face lifted toward the
+     foreground, with a lit top edge. Derived from the shell tokens, not a colour of its own. */
+  background: color-mix(in srgb, var(--chrome-fg) 13%, var(--chrome-bg));
+  border: 1px solid color-mix(in srgb, var(--chrome-fg) 22%, transparent);
+  border-radius: var(--ctl-radius);
+  box-shadow:
+    var(--popup-shadow),
+    inset 0 1px 0 color-mix(in srgb, var(--chrome-fg) 12%, transparent);
+  /* Above every frame, the 3D viewer's (50) and the menu bars' (50) included; below what pops up
+     over them: modeless dialogs (60), drop-downs (100), modal backdrops (200). */
+  z-index: 55;
+  touch-action: none;
+}
+.ze-app.ze-windock.moved {
+  bottom: auto;
+  transform: none;
+}
+.ze-app.ze-windock.dragging {
+  cursor: grabbing;
+}
+/* The grip: where the dock is taken to move it. Double-click puts it back. */
+.ze-windock-grip {
+  align-self: stretch;
+  width: calc(3 * var(--windock-space));
+  margin-right: var(--windock-space);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--chrome-fg-muted);
+  cursor: grab;
+}
+.ze-windock-grip svg {
+  width: calc(var(--windock-glyph) / 3);
+  height: var(--windock-glyph);
+  fill: currentColor;
+}
+.ze-windock-grip:hover {
+  color: var(--chrome-fg);
+}
+.ze-windock-shelf {
+  display: flex;
+  align-items: center;
+  gap: var(--windock-space);
+  height: 100%;
+}
+.ze-windock-sep {
+  width: 1px;
+  height: 56%;
+  margin: 0 var(--windock-space);
+  background: color-mix(in srgb, var(--chrome-fg) 22%, transparent);
+}
+.ze-windock-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* A window's button (wx's WxBitmapButton): the bare icon, no face. */
+.ze-windock-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--windock-button);
+  height: var(--windock-button);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--chrome-fg);
+}
+/* No box behind an icon: the icon itself answers. It grows under the pointer, its neighbours a
+   little with it, as a desktop dock magnifies; it dips when pressed. [ours] the scales and the
+   spring of the curve. */
+.ze-windock-btn > img,
+.ze-windock-btn > svg {
+  transform-origin: 50% 90%;
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.25),
+    filter 0.18s ease;
+}
+.ze-windock-btn > img,
+.ze-windock-btn > svg:not(.ze-windock-glyph) {
+  width: var(--windock-icon);
+  height: var(--windock-icon);
+  pointer-events: none;
+}
+.ze-windock-item:hover + .ze-windock-item .ze-windock-btn > *,
+.ze-windock-item:has(+ .ze-windock-item:hover) .ze-windock-btn > * {
+  transform: scale(1.08);
+}
+.ze-windock-item:hover .ze-windock-btn > *,
+.ze-windock-btn.open > * {
+  transform: scale(1.25);
+}
+.ze-windock-item:hover .ze-windock-btn:active > * {
+  transform: scale(1.12);
+  transition-duration: 0.06s;
+}
+/* Picked for arranging: the icon stands up out of the row, its shadow the chrome's own dark.
+   (0,4,0), to outrank a neighbour's magnification above it. */
+.ze-windock .ze-windock-item.picked .ze-windock-btn > * {
+  transform: translateY(-5px);
+  filter: drop-shadow(0 3px 3px color-mix(in srgb, var(--chrome-border) 85%, transparent));
+}
+.ze-windock .ze-windock-item.picked:hover .ze-windock-btn > * {
+  transform: translateY(-5px) scale(1.25);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ze-windock-btn > img,
+  .ze-windock-btn > svg {
+    transition: none;
+  }
+}
+/* The frames tiled together: one pill holding their icons, which grows as one under the pointer
+   (the icons inside do not grow one by one) and dips as one when pressed; its edge brightens
+   while the tiling is on screen. */
+.ze-windock-group {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--windock-space) / 2);
+  padding: 1px calc(var(--windock-space) - 1px);
+  border: 1px solid color-mix(in srgb, var(--chrome-fg) 14%, transparent);
+  border-radius: var(--ctl-radius);
+  background: color-mix(in srgb, var(--chrome-fg) 7%, transparent);
+  transform-origin: 50% 90%;
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+/* Its icons clearly smaller than a frame standing alone (a step the eye sees even beside the
+   tall, narrow 3D icon), so the pill, border and all, is no taller than one of them: the group
+   reads as one item in the row. */
+.ze-windock-group .ze-windock-btn {
+  width: calc(var(--windock-group-button) - var(--windock-space));
+  height: var(--windock-group-button);
+}
+.ze-windock-group .ze-windock-btn > img,
+.ze-windock-group .ze-windock-btn > svg:not(.ze-windock-glyph) {
+  width: var(--windock-group-icon);
+  height: var(--windock-group-icon);
+}
+.ze-windock-group.shown {
+  border-color: color-mix(in srgb, var(--chrome-fg) 32%, transparent);
+}
+.ze-windock-group:hover {
+  transform: scale(1.14);
+}
+.ze-windock-group:hover:active {
+  transform: scale(1.06);
+  transition-duration: 0.06s;
+}
+.ze-windock .ze-windock-group .ze-windock-item:not(.picked) .ze-windock-btn > * {
+  transform: none;
+}
+.ze-windock .ze-windock-group .ze-windock-item:hover .ze-windock-close {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ze-windock-group {
+    transition: none;
+  }
+}
+/* The dot a desktop dock puts under a running app: under each frame on screen, and drawn out
+   longer under the one in front. */
+.ze-windock-dot {
+  width: var(--windock-dot);
+  height: var(--windock-dot);
+  margin-top: 1px;
+  border-radius: calc(var(--windock-dot) / 2);
+  background: transparent;
+  transition: width 0.18s ease;
+}
+.ze-windock-dot.on {
+  background: var(--chrome-fg-muted);
+}
+.ze-windock-item.front .ze-windock-dot {
+  width: calc(3 * var(--windock-dot));
+  background: var(--chrome-fg);
+}
+/* The close badge, on the icon's top right corner while the pointer is over it. */
+.ze-windock-close {
+  position: absolute;
+  top: -7px;
+  right: -8px;
+  width: var(--windock-badge);
+  height: var(--windock-badge);
+  padding: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ctl-border);
+  border-radius: 50%;
+  background: var(--ctl-face);
+  color: var(--chrome-fg);
+  /* It rides out with the icon as the icon grows (the 28px icon at 1.25 from 50% 90%: 3.5px
+     out to the side, 6.3px up). */
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+.ze-windock-item:hover .ze-windock-close {
+  transform: translate(4px, -6px);
+}
+.ze-windock-item.picked:hover .ze-windock-close {
+  transform: translate(4px, -11px);
+}
+.ze-windock-item:hover .ze-windock-close,
+.ze-windock-close:focus-visible {
+  display: flex;
+}
+.ze-windock-close:hover {
+  background: var(--chrome-fg);
+  color: var(--chrome-bg);
+}
+.ze-windock-close svg {
+  width: var(--windock-badge-glyph);
+  height: var(--windock-badge-glyph);
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.ze-windock-glyph {
+  width: calc(var(--windock-glyph) * 4 / 3);
+  height: var(--windock-glyph);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+/* ---- Tiled frames ---- */
+html.ze-windock-split #root {
+  position: relative;
+  background: var(--aui-sash);
+}
+/* A tile is a box the frame fills (.ze-app is height: 100%); it clips, as a wxFrame does. */
+.ze-tile {
+  position: absolute;
+  overflow: hidden;
+}
+/* Each frame's title bar and status bar span the window under a docked pane (ai/chat_pane.css);
+   in a tile they stay inside it, or they would run into the frame beside. */
+html.ze-windock-split #root .ze-titlebar,
+html.ze-windock-split #root .ze-statusbar {
+  margin-right: 0;
+}
+/* One ZiroEDA mark in the tab, not one per frame: only the top left tile's title bar keeps the
+   home link (the dock has the way home for the rest). */
+.ze-tile:not(.first) .ze-home-link {
+  display: none;
+}
+/* ...and there it is the mark alone, without the word, so a narrow tile's title has room. */
+.ze-tile .ze-home-link > span {
+  display: none;
+}
+/* A narrow tile's title stays on its one line, clipped, as a window manager's does, and clear
+   of the mark at its left (the 16px mark and the bar's 8px padding, on both sides to stay
+   centred). [ours] */
+.ze-tile .ze-titlebar-title {
+  max-width: calc(100% - 64px);
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* The frame being worked in has a faint glow inside its edge and nothing more: the frames beside
+   it are worked from side by side, so none of them is dimmed. No line and never a scale (a
+   transformed canvas blurs and its pointer maths goes wrong). Drawn by an overlay that takes no
+   presses, so the tile itself has no z-index: one would trap its frame's dialogs (z 200) under
+   the sashes between tiles. [ours] the glow. */
+.ze-tile.front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  box-shadow: inset 0 0 14px 2px color-mix(in srgb, var(--chrome-fg) 16%, transparent);
+}
+.ze-tile-divider {
+  position: absolute;
+  z-index: 5;
+  background: var(--aui-sash);
+  touch-action: none;
+}
+.ze-tile-divider.x {
+  width: var(--aui-sash-size);
+  cursor: col-resize;
+}
+.ze-tile-divider.y {
+  height: var(--aui-sash-size);
+  cursor: row-resize;
+}
+.ze-tile-divider:hover,
+.ze-tile-divider.dragging {
+  background: var(--chrome-hover);
+}
+
+/* ---- The 3D viewer as a window of its own ----
+   pcbnew's child frame is portaled to the page (`.ze-frame-3d`, fixed over the tab, shell.css;
+   pcbnew_app.tsx). It sits over its own tile when tiled (the slot App measures), and is out of
+   sight while the board is in front instead. */
+html.ze-3d-tiled .ze-frame-3d {
+  inset: auto;
+  left: var(--frame3d-left);
+  top: var(--frame3d-top);
+  width: var(--frame3d-width);
+  height: var(--frame3d-height);
+}
+html.ze-3d-behind .ze-frame-3d {
+  visibility: hidden;
+  pointer-events: none;
+}
+/* The 3D viewer's tile: an empty box it is drawn over, which presses pass through to it. */
+.ze-tile-slot {
+  pointer-events: none;
+}
+
+/* ---- Sliding between screens ----
+   A dock click to another screen runs in a view transition (App's showWindow): the screen being
+   left slides out and the new one slides in, toward the side the new one's icon is on. The dock
+   (and the AI pane) keep their own snapshot, so they stay where they are while the screens move.
+   [ours] the duration and the curve. */
+.ze-app.ze-windock {
+  view-transition-name: ze-windock;
+}
+.ze-app.ze-ai-dock {
+  view-transition-name: ze-ai-dock;
+}
+@keyframes ze-slide-out-left {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes ze-slide-in-from-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes ze-slide-out-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes ze-slide-in-from-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+html[data-slide]::view-transition-old(root),
+html[data-slide]::view-transition-new(root) {
+  animation-duration: 0.32s;
+  animation-timing-function: cubic-bezier(0.25, 0.8, 0.25, 1);
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+html[data-slide="left"]::view-transition-old(root) {
+  animation-name: ze-slide-out-left;
+}
+html[data-slide="left"]::view-transition-new(root) {
+  animation-name: ze-slide-in-from-right;
+}
+html[data-slide="right"]::view-transition-old(root) {
+  animation-name: ze-slide-out-right;
+}
+html[data-slide="right"]::view-transition-new(root) {
+  animation-name: ze-slide-in-from-left;
+}
