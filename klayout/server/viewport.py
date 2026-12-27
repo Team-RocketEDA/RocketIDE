@@ -54,7 +54,8 @@ EVERY_LEVEL = 99
 LYP = Path(os.environ.get("ROCKET_LYP", Path.home() / ".local/share/pdk/sky130A/libs.tech/klayout/tech/sky130A.lyp"))
 DEFAULT_PORT = 8274
 ENGINE_BRIDGE = Path(__file__).resolve().parents[2] / "engine/bridge/engine.py"
-CANVAS = "#001023"  # KiCad's board canvas, so the drawing area looks like the shell's
+CANVAS = "#08080a"  # near black, as layout tools draw
+LABEL_PX_PER_UM = 12  # further out than this, labels only overlap each other
 MOUSE = {
     "mouse_pressed": ("press", "send_mouse_press_event"),
     "mouse_released": ("release", "send_mouse_release_event"),
@@ -81,6 +82,7 @@ class ChipSession(demo.Session):
 
     def load(self) -> None:
         self.filled, self.grid_um, self.label = True, demo.GRID_UM, "label"
+        self.labels = True
         self.place, self.parents = "", []
         self.patterns: dict[int, int] = {}  # node id -> the fill pattern it has when filled
         super().load()
@@ -231,6 +233,14 @@ class ChipSession(demo.Session):
 
     # ------------------------------------------------------------------- look
 
+    def fit_labels(self) -> bool:
+        """Show labels when they are wanted and there is room for them."""
+        room = self.view.viewport_width() / self.view.box().width() >= LABEL_PX_PER_UM
+        shown = self.labels and room
+        if (self.view.get_config("text-visible") == "true") != shown:
+            self.view.set_config("text-visible", "true" if shown else "false")
+        return shown
+
     def set_value(self, name: str, value: object) -> None:
         if name == "width":
             width = float(value)  # type: ignore[arg-type]
@@ -253,7 +263,8 @@ class ChipSession(demo.Session):
             self.filled = bool(value)
             self._style_layers()
         elif name == "labels":
-            self.view.set_config("text-visible", "true" if value else "false")
+            self.labels = bool(value)
+            self.fit_labels()
         elif name == "labelText":
             self.label = str(value)
         elif name == "cellName":
@@ -437,7 +448,8 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
             "widthUm": float(view.get_config("edit-path-width")),
             "gridUm": session.grid_um,
             "depth": view.max_hier_levels,
-            "layers": [{k: v for k, v in layer.items() if k != "img"} for layer in self.layer_dump()],
+            "labelsShown": session.fit_labels(),
+            "layers": self.layer_dump(),  # with each layer's swatch ("img")
             "selection": session.selection(),
             "markers": self.project.marks,
             "ack": self.ack,
