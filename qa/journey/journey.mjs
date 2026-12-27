@@ -122,6 +122,23 @@ const PARTS = [
     const text = `${await bodyText(page)}\n${(await page.locator('textarea').evaluateAll((all) => all.map((t) => t.value))).join('\n')}`;
     // not /__\w+/: the DAC's own nets are /R-2R_DAC__sky130_/..., from the sheet's name
     want(/No\. of Data Rows\s*:\s*[1-9]/.test(text) && !/\berror\b|\bfailed\b|aborted/i.test(text) && /V\(\/?v(out|filt)\)/i.test(text), "the chip's analog half does not simulate in KiCad's Simulator");
+    // the example's workbook (waveform_generator.wbk) plots vout in red and vfilt in blue, with no signal ticked
+    const drawn = await page.locator('.ze-mpwindow canvas:visible').evaluateAll((all) => {
+      const count = [0, 0];
+      for (const canvas of all) {
+        // the legend, top left, has the same colours and does not count
+        const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < data.length; i += 4) {
+          if ((i / 4) % canvas.width < 300 && i / 4 / canvas.width < 100) continue;
+          [[220, 20, 60], [0, 114, 255]].forEach((colour, n) => {
+            if (colour.every((c, k) => Math.abs(data[i + k] - c) < 30)) count[n]++;
+          });
+        }
+      }
+      return count;
+    });
+    // the RC filter is fast, so vfilt covers most of vout
+    want(drawn[0] > 30 && drawn[1] > 200, `the Simulator does not draw both curves: ${drawn[0]} vout and ${drawn[1]} vfilt pixels`);
   }],
   ['chip, board, chip', 'pcb-icm-4', async (page, shot) => {
     const recent = async (name) => {

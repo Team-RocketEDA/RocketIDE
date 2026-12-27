@@ -2,5 +2,10 @@
   "meta": {
     "filename": "waveform_generator.kicad_pro",
     "version": 3
+  },
+  "schematic": {
+    "ngspice": {
+      "workbook_filename": "waveform_generator.wbk"
+    }
   }
 }
