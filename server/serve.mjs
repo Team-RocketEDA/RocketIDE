@@ -8,6 +8,7 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { fileApi } from './files.mjs';
+import { watchVitePlugin } from './watch.mjs';
 import { layoutVitePlugin } from '../klayout/chip/server.mjs';
 import { codeVitePlugin } from '../code_editor/server.mjs';
 import { chatVitePlugin } from '../agent/chat/server.mjs';
@@ -90,7 +91,9 @@ const server = await vite
         projectDir: path.dirname(top),
         roots: [...[...designs.values()].map((file) => path.dirname(file)), path.join(repo, 'klayout/server/work')].filter(fs.existsSync),
       }),
-      // No file watching: thousands of watches, and a start dies (ENOSPC) on a machine that has none left.
+      // the open project's files: what changed on disk reaches every window
+      watchVitePlugin({ projectDir: path.dirname(top), hosts: [`127.0.0.1:${port}`, `localhost:${port}`] }),
+      // No file watching by Vite: thousands of watches, and a start dies (ENOSPC) on a machine that has none left.
       // Set here because Vite's merge of configs skips a null given to createServer.
       { name: 'rocket-no-watch', configResolved: (config) => void (config.server.watch = null) },
     ],

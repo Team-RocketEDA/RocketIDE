@@ -1542,10 +1542,10 @@ export function PcbEditor({
   const klDirty = useRef(false);
   useEffect(() => {
     window.rocketDiscardLayout = async () => {
-      for (let steps = 0; steps < 500 && klDirty.current; steps++) {
-        klApi.current?.command('undo');
-        await new Promise((done) => setTimeout(done, 60));
-      }
+      // one step: the file on disk replaces the drawing, so saved work is never undone
+      if (!klDirty.current) return;
+      klApi.current?.command('loadDisk');
+      for (let waited = 0; waited < 200 && klDirty.current; waited++) await new Promise((done) => setTimeout(done, 100));
     };
   }, []);
   // Closing and Approve ask what is not in its file: the layout's edits live in KLayout until Save.
