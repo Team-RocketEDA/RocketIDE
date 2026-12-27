@@ -10,8 +10,6 @@
  * viewer pipeline, layer/object controls and presets are fully functional.
  */
 
-import KLayoutViewport, { type ViewportApi, type ViewportState } from '@rocket/klayout/src/Viewport.js';
-import { KLAYOUT_RIGHT_BAR, klayoutFor } from '@rocket/klayout/src/shell.js';
 import { _, wxGetTranslation } from '@ziroeda/wx/translation.js';
 import { ParseFootprintFile } from './pcb_io/kicad_sexpr/pcb_io_kicad_sexpr.js';
 import type { PcbScriptApi } from './browser/pcb_script_api.js';
@@ -508,7 +506,6 @@ import {
   gridSizesIU,
 } from '@ziroeda/common/settings/grid_settings_ui.js';
 import { PCB_CONTROL, PCB_DEFAULT_TOOLBARS } from './toolbars_pcb_editor.js';
-import { chip, showProject } from '@rocket/klayout/chip/chip.js';
 import '@ziroeda/common/widgets/shell.css';
 import { ShowAboutDialog } from '@ziroeda/common/dialog_about/AboutDialog_main.js';
 import {
@@ -521,7 +518,6 @@ import type { ProgressSnapshot } from '@ziroeda/common/widgets/progress_reporter
 import { showHotkeyList } from '@ziroeda/common/hotkeys_basic.js';
 import { ABOUT_TITLES } from '@ziroeda/common/eda_base_frame_about_titles.js';
 import { DialogShim } from '@ziroeda/common/dialog_shim.js';
-import { LvsDialog } from '@rocket/engine/bridge/LvsDialog.js';
 import { UNITS_PROVIDER } from '@ziroeda/common/units_provider.js';
 import { dispatchMenuHotkey, frameKeyBlocked } from '@ziroeda/common/tool/action_menu_hotkeys.js';
 import {
@@ -1262,7 +1258,6 @@ export function PcbEditor({
   // Unsaved-changes flag: '*' in the title while modified, Save greys when
   // clean (KiCad's IsContentModified / m_infoBar save affordance).
   const [dirty, setDirty] = useState(false);
-  useEffect(() => void (chip.unsaved = dirty), [dirty]); // [ours]
   const [error, setError] = useState<string | null>(null);
   const [visible, setVisible] = useState<ReadonlySet<string>>(
     () => new Set(enabledLayerNames(emptyBoard.k)),
@@ -1537,10 +1532,6 @@ export function PcbEditor({
     refreshInspectionMirrorRef.current();
   });
   const [activeTool, setActiveTool] = useState('selectSetRect');
-  // RocketEDA: KLayout draws the drawing area; the strips and the Appearance panel drive it.
-  const klApi = useRef<ViewportApi | null>(null);
-  const [klState, setKlState] = useState<ViewportState | null>(null);
-  const klLayer = (name: string) => klState?.layers.find((l) => l.name === name);
   /**
    * TRANSITIONAL (#636 stage 3): PCB_SELECTION_TOOL's selection, as the view
    * ids the window's own not-yet-ported tools still read it by. The selection
@@ -1749,12 +1740,7 @@ export function PcbEditor({
   // which is what carries the choice across a reload: `COMMON_TOOLS::GridPreset`
   // takes an `int&` straight into the settings object and mutates it in place
   // (`common_tools.cpp:536`), so upstream never writes it explicitly either.
-  // [ours] A chip project: decided once, before anything reads it.
-  useState(() => showProject(projectName));
-  const [klayout] = useState(klayoutFor);
-  // the shell's DRC reads the saved GDS: it must know of edits that are not in it yet
-  useEffect(() => void (klayout && (chip.unsaved = klState?.dirty ?? false)), [klayout, klState?.dirty]);
-  const [gridIU, setGridIU] = useState(() => chip.profile.gridNm ?? storedPcbGridIU(pcbCfg));
+  const [gridIU, setGridIU] = useState(() => storedPcbGridIU(pcbCfg));
   const gridIURef = useRef(gridIU);
   gridIURef.current = gridIU;
   /** {@link setGridIU}, plus the write-back that makes the choice survive. */
@@ -2781,7 +2767,6 @@ export function PcbEditor({
     library: Map<string, FOOTPRINT>;
   } | null>(null);
   const [updatePcbBusy, setUpdatePcbBusy] = useState(false);
-  const [lvsOpen, setLvsOpen] = useState(false);
   // File > Import > Netlist... (DIALOG_IMPORT_NETLIST): the path it opens on is
   // `GetLastPath( LAST_PATH_NETLIST )`, null while the dialog is closed.
   const [importNetlistName, setImportNetlistName] = useState<string | null>(null);
@@ -4142,10 +4127,6 @@ export function PcbEditor({
    * LoadFootprintWithOptionalNickname does.
    */
   const openUpdatePcb = useCallback(async (): Promise<void> => {
-    if (chip.on) {
-      setLvsOpen(true);
-      return;
-    }
     setUpdatePcbError(null);
     const files = projectFilesNow();
 
@@ -4502,9 +4483,7 @@ export function PcbEditor({
   // `GetBoardBoundingBox` fallback it ports. Before it, an empty board's null
   // scene box returned here and the button did nothing.
   const zoomToFitImpl = useCallback(
-    (asked: 'all' | 'objects') => {
-      // [ours] A chip is a few micrometres and has no page: every fit is a fit to its shapes.
-      const fitType = chip.on ? 'objects' : asked;
+    (fitType: 'all' | 'objects') => {
       const box = pcbZoomFitBox(boardItemsBox(), {
         paper: (() => {
           const page = frameRef.current?.GetBoard()?.GetPageSettings();
@@ -6431,7 +6410,6 @@ export function PcbEditor({
   };
 
   const onTopAction = (id: string): void => {
-    if (klayout && klApi.current?.action(id)) return;
     switch (id) {
       case 'save':
         // Save writes into the project's file manager (cloud storage); users
@@ -7112,13 +7090,9 @@ export function PcbEditor({
         }
       />
       <Toolbar
-        entries={chip.on ? pcbTopBar.map((entry) =>
-          typeof entry !== 'string' && 'id' in entry && entry.id === 'updatePcbFromSch'
-            ? { ...entry, title: 'Compare Layout with Schematic… (F8)' }
-            : entry
-        ) : pcbTopBar}
+        entries={pcbTopBar}
         orientation="horizontal"
-        disabledIds={klayout ? undefined : withSaveEnablement(topDisabled, dirty)}
+        disabledIds={withSaveEnablement(topDisabled, dirty)}
         onActivate={onTopAction}
         trailing={
           TopToolbarExtra && (
@@ -7392,8 +7366,6 @@ export function PcbEditor({
             showed while the canvas was still empty. The column gives the bar
             its own height and leaves everything inside the wrap positioned
             against the wrap exactly as before. */}
-        {/* RocketEDA: beside other windows the side panes would squeeze the board canvas to 0 px, and
-            a canvas of no width is never fitted, so Load PCB stayed up for good. */}
         <div
           style={{ flex: 1, minWidth: 240, minHeight: 0, display: 'flex', flexDirection: 'column' }}
         >
@@ -7492,14 +7464,6 @@ export function PcbEditor({
               ref={canvasRef}
               style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
             />
-            {klayout && (
-              <KLayoutViewport
-                url={klayout.url}
-                gds={klayout.gds}
-                onReady={(api) => (klApi.current = api)}
-                onState={setKlState}
-              />
-            )}
             {error && (
               <div
                 style={{
@@ -7559,14 +7523,11 @@ export function PcbEditor({
         </div>
 
         <Toolbar
-          entries={klayout ? KLAYOUT_RIGHT_BAR : pcbRightBar}
+          entries={pcbRightBar}
           orientation="vertical"
           side="right"
           activeTool={activeTool}
-          onActivate={(id) => {
-            if (klayout && klApi.current?.action(id) && id === 'deleteTool') return;
-            setActiveTool(id);
-          }}
+          onActivate={setActiveTool}
         />
 
         {/* LayersManager + SelectionFilter dock: Right().Layer(4), outside the
@@ -7589,13 +7550,13 @@ export function PcbEditor({
                 <AppearanceControls
                   tab={tab}
                   onTab={setTab}
-                  layerRows={klState ? klState.layers.map((l) => l.name) : layerRows}
-                  layerName={klState ? (name) => name : layerName}
-                  layerColor={klState ? (name) => klLayer(name)?.colour ?? '' : layerColor}
-                  activeLayer={klState ? (klState.layers.find((l) => l.active)?.name ?? '') : activeLayer}
-                  onActiveLayer={klState ? (name) => klApi.current?.command('activeLayer', name) : setActiveLayer}
-                  visibleLayers={klState ? new Set(klState.layers.filter((l) => l.visible).map((l) => l.name)) : visible}
-                  onToggleLayer={klState ? (name) => klApi.current?.setLayer(name, { visible: !klLayer(name)?.visible }) : toggleLayer}
+                  layerRows={layerRows}
+                  layerName={layerName}
+                  layerColor={layerColor}
+                  activeLayer={activeLayer}
+                  onActiveLayer={setActiveLayer}
+                  visibleLayers={visible}
+                  onToggleLayer={toggleLayer}
                   onLayerContextMenu={(x, y) => setLayerMenu({ x, y })}
                   objects={objects}
                   onToggleObject={(key) => {
@@ -8163,15 +8124,6 @@ export function PcbEditor({
         label={jobProgress?.snap ?? null}
         onCancel={() => jobReporterRef.current?.Cancel()}
       />
-      {lvsOpen && chip.on && (
-        <LvsDialog
-          key={chip.gds}
-          gds={chip.gds}
-          unsaved={dirty}
-          onClose={() => setLvsOpen(false)}
-          onStatus={(status) => frameRef.current?.SetMsgPanel('LVS', status)}
-        />
-      )}
       {updatePcbError && (
         <DialogShim
           title="Update PCB from Schematic"
