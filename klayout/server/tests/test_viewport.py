@@ -189,13 +189,13 @@ class ViewportTest(unittest.IsolatedAsyncioTestCase):
 
         root = Path(tempfile.mkdtemp(prefix="s1-results-"))
         self.addCleanup(shutil.rmtree, root, True)
-        for folder in ("source", "netlist", "out", "layout"):
+        for folder in ("source", "source/bench", "netlist", "out", "layout"):
             (root / folder).mkdir()
-        files = {"source/a.v": "module a;", "netlist/chip.pnl.v": "net", "layout/chip.gds": "gds"}
+        files = {"source/a.v": "module a;", "source/bench/tb.v": "module tb;", "netlist/chip.pnl.v": "net", "layout/chip.gds": "gds"}
         for name, text in files.items():
             (root / name).write_text(text)
         sha = {name: hashlib.sha256(text.encode()).hexdigest() for name, text in files.items()}
-        source = {"source/a.v": sha["source/a.v"]}
+        source = {name: sha[name] for name in ("source/a.v", "source/bench/tb.v")}
         (root / "rocket.json").write_text('{"gds": "layout/chip.gds"}')
         (root / "out/stages.json").write_text('{"run": "r1", "stages": [{"name": "testbench", "state": "PASS"}]}')
         (root / "netlist/chip.built.json").write_text(json.dumps({"run": "r1", "inputs": source}))

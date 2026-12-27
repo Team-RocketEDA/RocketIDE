@@ -4,6 +4,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert");
+const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const http = require("node:http");
 const os = require("node:os");
@@ -82,6 +83,34 @@ test("a project of one's own lists its own results and open points, never the ex
   const after = project.tab(folder, layout, sims);
   assert.deepEqual(after.sims.files, ["out/check.json"]);
   assert.deepEqual(after.open, ["Layout matches its netlist (LVS): FAIL"]);
+});
+
+test("a result made from other files than today's is open as outdated", () => {
+  const { folder } = throwaway();
+  const layout = path.join(folder, "layout/chip.gds");
+  const write = (name, text) => {
+    fs.mkdirSync(path.dirname(path.join(folder, name)), { recursive: true });
+    fs.writeFileSync(path.join(folder, name), text);
+  };
+  write("rocket.json", '{"gds": "layout/chip.gds"}');
+  write("layout/chip.gds", "gds");
+  write("netlist/chip.pnl.v", "net");
+  write("source/bench/tb.v", "module tb;");
+  const sha = (name) => createHash("sha256").update(fs.readFileSync(path.join(folder, name))).digest("hex");
+  const inputs = { gds: sha("layout/chip.gds"), netlist: sha("netlist/chip.pnl.v"), "source/gen.v": sha("source/gen.v"), "source/bench/tb.v": sha("source/bench/tb.v") };
+  write("out/check.json", JSON.stringify([{ title: "Design rules (DRC)", verdict: "PASS", inputs }]));
+  const open = () => project.tab(folder, layout).open;
+  assert.deepEqual(open(), []);
+  for (const name of ["source/gen.v", "source/bench/tb.v", "layout/chip.gds", "netlist/chip.pnl.v"]) {
+    const was = fs.readFileSync(path.join(folder, name), "utf8");
+    write(name, "changed");
+    assert.deepEqual(open(), ["Design rules (DRC): outdated"], name);
+    write(name, was);
+  }
+  // a build started after the check: what was checked is no longer what the build says
+  write("out/stages.json", '{"run": "r2", "stages": []}');
+  fs.utimesSync(path.join(folder, "out/check.json"), new Date(1000), new Date(1000));
+  assert.deepEqual(open(), ["Design rules (DRC): outdated"]);
 });
 
 test("a chip with no layout has nothing to approve; with one it has", () => {

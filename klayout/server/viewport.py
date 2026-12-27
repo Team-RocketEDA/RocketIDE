@@ -380,7 +380,9 @@ def build_results(root: Path) -> dict[str, list[dict[str, Any]]]:
     with contextlib.suppress(OSError, ValueError, KeyError):
         told = json.loads((root / "out/stages.json").read_text())
         run, stages = told.get("run"), told["stages"]
-    source = {f"source/{f.name}": file_hash(f) for f in sorted((root / "source").glob("*.v"))}
+    # testbenches included, as build.py and ./check record them
+    verilog = [*(root / "source").glob("*.v"), *(root / "source/bench").glob("*.v")]
+    source = {f.relative_to(root).as_posix(): file_hash(f) for f in sorted(verilog)}
     for record in (root / "netlist").glob("*.built.json"):
         with contextlib.suppress(OSError, ValueError, KeyError):
             built = json.loads(record.read_text())

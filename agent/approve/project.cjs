@@ -4,6 +4,7 @@
 // The record, its refusals and "changed since approval" are the old app's: app/shell/approvals.js.
 "use strict";
 
+const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const approvals = require("./approvals.cjs");
@@ -18,11 +19,59 @@ const EXAMPLES = ["work/chip", "examples/chip"].map((name) => path.resolve(__dir
 /** @param {string} project */
 const isExample = (project) => EXAMPLES.includes(path.resolve(project));
 
+/** @param {string} file @returns {string | null} */
+function sha(file) {
+  try {
+    return createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+  } catch {
+    return null;
+  }
+}
+
+/** The sha256 of the Verilog a result was made from, testbenches included (chipflow/build.py).
+ * @param {string} project */
+function verilog(project) {
+  return Object.fromEntries(
+    ["source", "source/bench"].flatMap((folder) => {
+      const full = path.join(project, folder);
+      return fs.existsSync(full)
+        ? fs.readdirSync(full).filter((f) => f.endsWith(".v")).map((f) => [`${folder}/${f}`, sha(path.join(full, f))])
+        : [];
+    }),
+  );
+}
+
+/** Says whether a recorded check was made from other files than today's, as the layout view does
+ * (klayout/server/viewport.py build_results). @param {string} project */
+function outdatedIn(project) {
+  const written = (/** @type {string} */ name) => fs.statSync(path.join(project, name), { throwIfNoEntry: false })?.mtimeMs ?? 0;
+  const beforeBuild = written("out/check.json") < written("out/stages.json"); // a later build has run since
+  const layout = gdsOf(project);
+  const gds = layout ? sha(layout) : null;
+  const netlist = layout ? sha(path.join(project, "netlist", `${path.parse(layout).name}.pnl.v`)) : null;
+  const source = verilog(project);
+  return (/** @type {{ inputs?: Record<string, string | null> }} */ check) => {
+    if (beforeBuild) return true;
+    const inputs = check.inputs ?? {};
+    if (!Object.keys(inputs).length) return false; // nothing was checked: its verdict says so
+    const then = Object.keys(inputs).filter((name) => name.startsWith("source/"));
+    return (
+      inputs.gds !== gds ||
+      inputs.netlist !== netlist ||
+      (then.length > 0 && (then.length !== Object.keys(source).length || then.some((name) => inputs[name] !== source[name])))
+    );
+  };
+}
+
 /** What this project's own checks left open. @param {string} project @returns {string[]} */
 function ownOpen(project) {
   try {
     const checks = JSON.parse(fs.readFileSync(path.join(project, "out/check.json"), "utf8"));
-    return checks.filter((c) => c.verdict !== "PASS" || c.outdated).map((c) => `${c.title}: ${c.outdated ? "outdated" : c.verdict}`);
+    const outdated = outdatedIn(project);
+    return checks.flatMap((c) => {
+      const state = outdated(c) ? "outdated" : c.verdict;
+      return state === "PASS" ? [] : [`${c.title}: ${state}`];
+    });
   } catch {
     return ["No design rule or netlist check has run on this project."];
   }
