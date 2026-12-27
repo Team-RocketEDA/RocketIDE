@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # Working on ZiroEDA
 
 ZiroEDA is a port of KiCad 10.0.6 to the browser. The reference source is
