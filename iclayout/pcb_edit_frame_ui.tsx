@@ -1544,7 +1544,7 @@ export function PcbEditor({
     () =>
       reportUnsaved(
         'layout',
-        () => (klDirty.current ? [chip.gds] : []),
+        () => (klDirty.current ? [chip.gds || 'IC layout'] : []),
         async () => {
           if (!klDirty.current) return;
           klApi.current?.command('save');
