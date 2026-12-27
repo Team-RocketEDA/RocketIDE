@@ -79,7 +79,7 @@ export function BuildProgress({ project }: { project: string | null }) {
       data-testid="build-progress"
       style={{ padding: '6px 10px', borderBottom: '1px solid #ffffff1f', fontSize: 12 }}
     >
-      <div style={{ opacity: 0.7, marginBottom: 4 }}>Chip build · agent: Claude Code</div>
+      <div style={{ opacity: 0.7, marginBottom: 4 }}>Chip build</div>
       {rows(results).map((row) => (
         <div
           key={row.name}

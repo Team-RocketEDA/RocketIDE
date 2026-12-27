@@ -36,8 +36,8 @@ function sync(action, { gds, board }) {
   }
 }
 
-/** `starting` is the GDS a chip project that has none yet begins with. */
-export function layoutVitePlugin({ designs, starting }) {
+/** A chip with no GDS yet stays without one until ./build writes it: nothing stands in for it. */
+export function layoutVitePlugin({ designs }) {
   return {
     name: 'rocket-layout',
     configureServer(server) {
@@ -56,10 +56,7 @@ export function layoutVitePlugin({ designs, starting }) {
           chip = project(top);
           if (route === 'GET /api/layout') return answer(200, { type: chip.type, gds: chip.gds });
           if (chip.type !== 'chip') return next();
-          if (!fs.existsSync(chip.gds) && starting && fs.existsSync(starting)) {
-            fs.mkdirSync(path.dirname(chip.gds), { recursive: true });
-            fs.copyFileSync(starting, chip.gds);
-          }
+          if (!fs.existsSync(chip.gds)) return next(); // no layout: no board file, no GDS from a save
           if (route === 'GET /api/project') {
             sync('open', chip);
             return next();

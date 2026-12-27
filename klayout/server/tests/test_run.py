@@ -256,5 +256,39 @@ class RefusedSaveTest(RunTest):
             browser.close()
 
 
+class EmptyJobTest(RunTest):
+    """A chip job with no layout shows none, and the build's file opens by itself."""
+
+    test_chip_opens_in_klayout_without_a_flag = None  # type: ignore[assignment]
+
+    def setUp(self) -> None:
+        folder = Path(tempfile.mkdtemp(prefix="s1-empty-"))
+        self.addCleanup(shutil.rmtree, folder, True)
+        shutil.copytree(REPO / "examples/chip", folder / "chip")
+        shutil.rmtree(folder / "chip/layout")
+        self.job = folder / "chip"
+        os.environ["ROCKET_PROJECT"] = str(self.job)
+        self.addCleanup(os.environ.pop, "ROCKET_PROJECT", None)
+        super().setUp(keep=("ROCKET_PROJECT",), more={"ROCKET_VIEW_PORT": "8593"})
+
+    def test_an_empty_job_stays_empty_until_built(self) -> None:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=os.environ.get("ROCKET_CHROME") or None)
+            page = browser.new_page(viewport={"width": 1600, "height": 900})
+            page.set_default_timeout(30000)
+            page.goto(self.url)
+            page.get_by_text("IC Layout", exact=True).first.click()
+            page.get_by_text("No layout yet: build the chip").filter(visible=True).first.wait_for()
+            page.wait_for_timeout(5000)
+            self.assertEqual(page.get_by_text("Load PCB").filter(visible=True).count(), 0, "a load dialog stayed up")
+            if shot := os.environ.get("ROCKET_EMPTY_PNG"):
+                page.screenshot(path=shot)
+            self.assertEqual(list(self.job.glob("layout/*")) + list(self.job.glob("*.kicad_pcb")), [])
+            (self.job / "layout").mkdir()  # as ./build does
+            shutil.copyfile(REPO / "examples/chip/layout/waveform_gen.gds", self.job / "layout/waveform_gen.gds")
+            page.wait_for_function(DRAWN, timeout=60000)
+            browser.close()
+
+
 if __name__ == "__main__":
     unittest.main()

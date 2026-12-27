@@ -447,6 +447,8 @@ class Project:
     def open(self, name: object) -> str | None:
         """Show this file. Returns a warning when unsaved edits are kept instead of reading it."""
         self.wanted = name  # asked for before it is built: refresh opens it when it appears
+        if not (self.root / str(name)).is_file() and str(name).lower().endswith(".gds"):
+            raise demo.EditError("No layout yet: build the chip")
         path = self.gds(name, must_exist=True)
         # The same file again keeps the unsaved edits and the history, unless it changed on disk.
         found = stamp(path)
