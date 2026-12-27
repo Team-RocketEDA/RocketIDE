@@ -132,6 +132,9 @@ async function saveAll(): Promise<void> {
   }
 }
 
+// the digital sheets were drawn again from the Verilog (eeschema/yosys/open.ts), in the project being served
+window.addEventListener('rocket:redrawn', (event) => disk.redrawn(first, (event as CustomEvent<{ files: string[] }>).detail.files));
+
 // Approve covers the first project and reads 'schematic': null while it has not been read from disk
 reportUnsaved('schematic', () => (open && disk.book(first) ? pending(first) : null), saveAll);
 reportUnsaved('other projects', () => [...docs].filter((doc) => doc !== first).flatMap(pending));
