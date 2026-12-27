@@ -9,11 +9,94 @@ import { blockOf, digitalSheets } from './sheets.mjs';
 
 const MADE = /rocket-digital|Made from the Verilog/;
 const VERSION = 6; // raise when the drawing changes, so that old sheets are drawn again
-const RECORD = '.rocket-drawn.json'; // beside the sheets: {file: sha1 of what was last drawn into it}
+const RECORD = '.rocket-drawn.json'; // beside the sheets: {file: mark of what was last drawn into it}
 const sha1 = (text) => createHash('sha1').update(text).digest('hex');
 
+const ITEMS = new Set(['symbol', 'sheet', 'wire', 'bus', 'bus_entry', 'junction', 'no_connect', 'label', 'global_label',
+  'hierarchical_label', 'directive_label', 'netclass_flag', 'text', 'text_box', 'table', 'polyline', 'rectangle', 'circle',
+  'arc', 'bezier', 'image', 'rule_area', 'title_block']);
+// What a Save adds by itself, and the identities, which are not drawn.
+const ADDED = new Set(['uuid', 'instances', 'in_pos_files', 'show_name', 'do_not_autoplace', 'fields_autoplaced', 'body_style']);
+
+/** Defaults a Save writes out: no colour of its own, "not left out of simulation", a symbol's bare pin numbers. */
+const isDefault = (node) => (node[0] === 'color' && node.slice(1).every((part) => part === '0')) ||
+  (node[0] === 'exclude_from_sim' && node[1] === 'no') ||
+  (node[0] === 'pin' && typeof node[1] === 'string' && node[1].startsWith('"') && node.slice(2).every((part) => part[0] === 'uuid'));
+
+/** A sheet file as nested lists, numbers in one spelling. */
+function tree(text) {
+  const tokens = text.match(/"(?:\\.|[^"\\])*"|[()]|[^\s()"]+/g) ?? [];
+  let i = 0;
+  const read = () => {
+    const token = tokens[i++];
+    if (token !== '(') return token === undefined || token.startsWith('"') || Number.isNaN(Number(token)) ? token : String(Number(token));
+    const list = [];
+    while (i < tokens.length && tokens[i] !== ')') list.push(read());
+    i++;
+    return list;
+  };
+  return read();
+}
+
+/** An item as one string: without what a Save adds, and in an order that does not depend on the writer. */
+function plain(item) {
+  if (!Array.isArray(item)) return JSON.stringify(item);
+  const kept = [];
+  for (const child of item) {
+    if (Array.isArray(child) && (ADDED.has(child[0]) || isDefault(child) || (child[0] === 'property' && (child[2] === '""' || child[1] === '"Intersheetrefs"')))) continue;
+    kept.push(plain(child));
+    // "hide" sits inside the effects in one layout and beside them in the other
+    if (Array.isArray(child) && child[0] === 'effects')
+      for (const part of child) if (Array.isArray(part) && part[0] === 'hide') kept.push(plain(part));
+  }
+  if (item[0] === 'effects') return `(${kept.filter((part) => !part.startsWith('("hide"')).join(' ')})`;
+  return `(${(item[0] === 'pts' ? kept : kept.sort()).join(' ')})`;
+}
+
+/** Wires, with those that continue one another in a straight line counted as one, as a Save joins them. */
+function runs(wires) {
+  const lines = new Map();
+  const other = [];
+  for (const wire of wires) {
+    const [a, b] = (wire.find((c) => c[0] === 'pts') ?? []).slice(1).map((xy) => [Number(xy[1]), Number(xy[2])]);
+    const flat = a && b && a[1] === b[1];
+    if (!a || !b || (!flat && a[0] !== b[0])) {
+      other.push(plain(wire));
+      continue;
+    }
+    const line = `${wire[0]} ${flat ? 'y' : 'x'} ${flat ? a[1] : a[0]}`;
+    lines.set(line, [...(lines.get(line) ?? []), [a[flat ? 0 : 1], b[flat ? 0 : 1]].sort((x, y) => x - y)]);
+  }
+  for (const [line, spans] of lines) {
+    let [from, to] = [undefined, undefined];
+    for (const [start, stop] of spans.sort((x, y) => x[0] - y[0])) {
+      if (from !== undefined && start <= to) to = Math.max(to, stop);
+      else {
+        if (from !== undefined) other.push(`${line} ${from} ${to}`);
+        [from, to] = [start, stop];
+      }
+    }
+    other.push(`${line} ${from} ${to}`);
+  }
+  return other;
+}
+
 /**
- * Writes drawn files. A file that is not exactly what was drawn into it last holds a person's work
+ * What a sheet shows: its items. The same however a program lays the file out, so that the editor's
+ * Save of a sheet nobody touched is not taken for a person's work.
+ */
+function shown(text) {
+  const root = tree(text);
+  const items = (Array.isArray(root) ? root : []).filter((c) => Array.isArray(c) && ITEMS.has(c[0]));
+  const wire = (c) => c[0] === 'wire' || c[0] === 'bus';
+  return [...items.filter((c) => !wire(c)).map(plain), ...runs(items.filter(wire))].sort().join('\n');
+}
+
+/** The mark of a drawn file's content. */
+const mark = (name, text) => sha1(name.endsWith('.kicad_sch') ? shown(text) : text);
+
+/**
+ * Writes drawn files. A file that does not show what was drawn into it last holds a person's work
  * (drawn by hand, or edited since), so a copy is kept beside it first, and `say` is told.
  */
 function writeDrawn(folder, files, say) {
@@ -22,14 +105,15 @@ function writeDrawn(folder, files, say) {
   for (const [name, text] of Object.entries(files)) {
     const full = path.join(folder, name);
     const was = fs.existsSync(full) ? fs.readFileSync(full, 'utf8') : text;
-    if (was !== text && sha1(was) !== drawn[name]) {
+    // the whole text is also accepted: what a record made before the marks holds
+    if (was !== text && mark(name, was) !== drawn[name] && sha1(was) !== drawn[name]) {
       const end = path.extname(name);
       const copy = `${name.slice(0, -end.length)}.kept-${sha1(was).slice(0, 8)}${end}`;
       fs.writeFileSync(path.join(folder, copy), was);
       say(`${name} was drawn again from the Verilog. What you had in it is kept as ${copy}.`);
     }
     fs.writeFileSync(full, text);
-    drawn[name] = sha1(text);
+    drawn[name] = mark(name, text);
     fs.writeFileSync(record, `${JSON.stringify(drawn, null, 2)}\n`);
   }
 }
