@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# ZIRO's own window as the app, over a working copy of the demo chip project.
+#   run          the desktop window; closing it stops everything
+#   run --web    the pages only, at the printed address
+#   run --reset  throw away the demo's edits, approvals and results (close the app first)
+set -euo pipefail
+here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+repo="$here"
+port="${ROCKET_PORT:-8270}"
+export ROCKET_LAYOUT_PORT="${ROCKET_LAYOUT_PORT:-8271}" # not the demo's 8170
+project="${ROCKET_PROJECT:-$repo/work/chip}"
+
+export ROCKET_SIMS_PORT="${ROCKET_SIMS_PORT:-8272}"
+# Never a server this start did not make: the window, and so Approve, must show these files.
+ports_free() {
+    local wanted number what variable
+    for wanted in "$port:the app:ROCKET_PORT" "$ROCKET_LAYOUT_PORT:the layout editor:ROCKET_LAYOUT_PORT" "$ROCKET_SIMS_PORT:the simulations:ROCKET_SIMS_PORT"; do
+        IFS=: read -r number what variable <<<"$wanted"
+        if (exec 3<>"/dev/tcp/127.0.0.1/$number") 2>/dev/null; then
+            echo "run: port $number ($what) is already in use: another start of the app, or a server one left behind. Close it, or set $variable to a free port." >&2
+            exit 1
+        fi
+    done
+}
+ports_free # at once, and again after setup, which can take minutes the first time
+if [ "${1:-}" = "--reset" ]; then # as before a first start; the app must be closed, so after ports_free
+    # only what a start makes (project copies with their approvals, test results, the window's store);
+    # anything else kept in work is the user's
+    own=("$repo/work/"{chip,board,sims,window})
+    if [ -n "${ROCKET_PROJECT:-}" ]; then # a folder the user named is never deleted or written, nor anything in it
+        named="$(realpath -m -- "$ROCKET_PROJECT")/"
+        layout="$repo/klayout/server" # chips.py writes work/ and originals/ (through links too), uv the .venv
+        for path in "${own[@]}" "$layout"/{work,originals,.venv} "$layout"/{work,originals}/*; do
+            touched="$(realpath -m -- "$path")/"
+            if [[ $named == "$touched"* || $touched == "$named"* ]]; then
+                echo "run: ROCKET_PROJECT=$ROCKET_PROJECT is in $path, which --reset deletes or writes, or holds it. Nothing deleted or written." >&2
+                exit 1
+            fi
+        done
+    fi
+    rm -rf -- "${own[@]}"
+    uv sync --quiet --frozen --project "$repo/klayout/server"
+    (cd "$repo/klayout/server" && .venv/bin/python chips.py) >/dev/null # the layout's starting files
+    echo "reset: chip, board, layout, test results and window are back at the start; no approvals"
+    exit 0
+fi
+"$here/setup"
+ports_free
+if [ ! -d "$project" ]; then
+    mkdir -p "$(dirname -- "$project")"
+    cp -r "$repo/examples/chip" "$project"
+fi
+# the demo chip's Verilog, for the Code window
+if [ -z "${ROCKET_PROJECT:-}" ] && [ ! -f "$project/source/code-map.json" ]; then
+    mkdir -p "$project/source"
+    cp -r "$repo/examples/chip/source/." "$project/source"
+    cp "$repo/code_editor/code-map.json" "$project/source/"
+fi
+# the second project: the example board, for ZIRO's own PCB window
+files=(--file "$project/waveform_generator.kicad_sch")
+if [ -z "${ROCKET_PROJECT:-}" ]; then
+    board="$repo/work/board"
+    [ -d "$board" ] || cp -r "$repo/examples/board" "$board"
+    files+=(--file "$board/example-board.kicad_sch")
+fi
+# a secret for this start: without it the Code window's terminal answers nobody
+export ROCKETEDA_TOKEN="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+
+pids=()
+stop() { for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done; }
+trap stop EXIT INT TERM HUP
+
+up() { curl -s -o /dev/null -m 2 "http://127.0.0.1:$1/"; }
+# the layout editor, for the IC Layout window
+uv sync --quiet --frozen --project "$repo/klayout/server"
+(cd "$repo/klayout/server" && exec .venv/bin/python server.py --port "$ROCKET_LAYOUT_PORT") >"${TMPDIR:-/tmp}/rocket-layout.log" 2>&1 &
+pids+=($!)
+# the simulations, for the plots and Run; without the toolchain the plots say it is not running
+toolchain="${PCB_TOOLCHAIN:-$repo/.toolchain}"
+if [ -f "$toolchain/env.sh" ]; then
+    (. "$toolchain/env.sh" >/dev/null && ROCKETEDA_BOARD_PYTHON="$(command -v python3)" exec python3 "$repo/plots/sims/sims.py" \
+        --project "$project" --design "$repo/work/sims" --port "$ROCKET_SIMS_PORT") >"${TMPDIR:-/tmp}/rocket-sims.log" 2>&1 &
+    pids+=($!)
+fi
+node "$repo/server/serve.mjs" --port "$port" "${files[@]}" >"${TMPDIR:-/tmp}/rocket-ziro.log" 2>&1 &
+pids+=($!)
+for _ in $(seq 240); do
+    up "$port" && break
+    sleep 0.25
+done
+up "$port" || { echo "did not start; see ${TMPDIR:-/tmp}/rocket-ziro.log" >&2; exit 1; }
+
+if [ "${1:-}" = "--web" ]; then
+    echo "open http://127.0.0.1:$port/#codetoken=$ROCKETEDA_TOKEN ; Ctrl+C here stops it"
+    wait
+else
+    ROCKET_URL="http://127.0.0.1:$port/#codetoken=$ROCKETEDA_TOKEN" "$repo/node_modules/electron/dist/electron" "$repo/desktop" ${ROCKETEDA_ELECTRON_ARGS:-}
+fi
