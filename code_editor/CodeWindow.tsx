@@ -258,7 +258,7 @@ export default function CodeWindow({ active }: { active: boolean }): JSX.Element
         const { text } = await call<{ text: string }>(`/code/file?path=${encodeURIComponent(name)}`);
         if (text === open.disk) continue; // our own save
         if (open.model.getValue() !== open.disk) {
-          say(`${name} changed on disk. Your unsaved edits are kept.`, true);
+          window.dispatchEvent(new CustomEvent('rocket:note', { detail: `${name} changed on disk. Your unsaved edits are kept.` }));
           continue;
         }
         open.disk = text;
