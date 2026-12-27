@@ -508,6 +508,7 @@ import {
 import { IC_LEFT, IC_RIGHT, IC_TOP, MODE_BUTTON } from './toolbars_ic.js';
 import { IcPanels } from './panels_ic.js';
 import { chip, showProject } from '@rocket/klayout/chip/chip.js';
+import { reportUnsaved } from '@rocket/agent/approve/unsaved.js';
 import '@ziroeda/common/widgets/shell.css';
 import { ShowAboutDialog } from '@ziroeda/common/dialog_about/AboutDialog_main.js';
 import {
@@ -1537,6 +1538,21 @@ export function PcbEditor({
   // RocketEDA: KLayout draws the drawing area; the strips and the Appearance panel drive it.
   const klApi = useRef<ViewportApi | null>(null);
   const [klState, setKlState] = useState<ViewportState | null>(null);
+  const klDirty = useRef(false);
+  // Closing and Approve ask what is not in its file: the layout's edits live in KLayout until Save.
+  useEffect(
+    () =>
+      reportUnsaved(
+        'layout',
+        () => (klDirty.current ? [chip.gds] : []),
+        async () => {
+          if (!klDirty.current) return;
+          klApi.current?.command('save');
+          for (let tries = 0; tries < 50 && klDirty.current; tries++) await new Promise((done) => setTimeout(done, 100));
+        },
+      ),
+    [],
+  );
   const klLayer = (name: string) => klState?.layers.find((l) => l.name === name);
   /**
    * TRANSITIONAL (#636 stage 3): PCB_SELECTION_TOOL's selection, as the view
@@ -7306,7 +7322,12 @@ export function PcbEditor({
                 url={klayout.url}
                 gds={klayout.gds}
                 onReady={(api) => (klApi.current = api)}
-                onState={setKlState}
+                onState={(state) => {
+                  // an edit makes the last DRC verdict about an older layout
+                  if (state.dirty) chip.drcState = 'DRC: not checked';
+                  klDirty.current = state.dirty;
+                  setKlState(state);
+                }}
                 onCursor={(x, y) => {
                   if (icXY.current) icXY.current.textContent = `x ${(x / 1000).toFixed(3)}  y ${(y / 1000).toFixed(3)} um`;
                 }}
@@ -7861,7 +7882,7 @@ export function PcbEditor({
         <LvsDialog
           key={chip.gds}
           gds={chip.gds}
-          unsaved={dirty}
+          unsaved={klState?.dirty ?? false}
           onClose={() => setLvsOpen(false)}
           onStatus={(status) => frameRef.current?.SetMsgPanel('LVS', status)}
         />

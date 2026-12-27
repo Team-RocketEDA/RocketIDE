@@ -21,6 +21,12 @@ const OPEN = [
   "The IC layout covered here is the digital half only.",
 ];
 
+/** The chip's GDS, the file the IC Layout editor writes: the project's rocket.json names it.
+ * @param {string} project */
+function gdsOf(project) {
+  return path.resolve(project, JSON.parse(fs.readFileSync(path.join(project, "rocket.json"), "utf8")).gds);
+}
+
 /** @param {string} project the KiCad project's folder @param {string} layout the GDS the layout editor writes
  * @param {string} [sims] the folder the simulations keep their results in */
 function tab(project, layout, sims) {
@@ -50,7 +56,8 @@ function refusal(page, layout, sims) {
     { pane: "schematic", info: Array.isArray(schematic) ? { unsaved: schematic } : null },
     // the Code window says nothing until it has been opened: then it has no edits
     { pane: "code", info: page ? { unsaved: page.code ?? [] } : null },
-    { pane: "layout", info: Array.isArray(layout?.unsaved) ? layout : null },
+    // the IC Layout page says what it holds (once opened); a layout server that answers adds its own
+    { pane: "layout", info: page ? { unsaved: [...(page.layout ?? []), ...(layout?.unsaved ?? [])], checking: layout?.checking } : null },
     { pane: "sims", info: sims ?? {} },
   ]);
 }
@@ -69,4 +76,4 @@ function standing(project, layout, sims) {
   }
 }
 
-module.exports = { tab, refusal, standing };
+module.exports = { tab, refusal, standing, gdsOf };

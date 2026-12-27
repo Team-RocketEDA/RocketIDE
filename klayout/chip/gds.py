@@ -309,9 +309,13 @@ def main() -> None:
         board.write_text(text)
         base.write_text(text)
     elif action == "save":
+        text = board.read_text() if board.is_file() else ""
+        # Every save of the project comes here. Nothing drawn on the board file (a schematic sheet, say):
+        # the GDS is not ours to write, and the layout editor may have saved it since.
+        if not text or (base.is_file() and text == base.read_text()):
+            return
         if stamp.read_text() != digest(chip):
             raise Refused("the GDS changed on disk since the editor read it; reload the layout")
-        text = board.read_text()
         apply(chip, base.read_text(), text)
         base.write_text(text)
     else:

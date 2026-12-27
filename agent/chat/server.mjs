@@ -1,39 +1,24 @@
 // SPDX-License-Identifier: MIT
 // The agent server ZIRO's chat pane talks to (ai/protocol.ts is the wire format), served by
 // the app's own server under /agent. It runs the person's Claude Code with no tools but the
-// schematic ones: the model calls a tool here (MCP), the call goes down the chat reply to the
-// page, the page runs it in the open editor and posts the result back.
+// window's: the model calls a tool here (MCP), the call goes down the chat reply to the page,
+// the page runs it in the open editor and posts the result back.
 import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const text = (description) => ({ type: 'string', description });
-const schema = (properties = {}, required = []) => ({ type: 'object', properties, required });
+// The tools are the page's (ai/tools.ts) and come with each turn. The IC layout's are not here:
+// they are the layout server's own (klayout/server/viewport.py), added to the turn as "chip".
+const toolList = (tools) =>
+  (Array.isArray(tools) ? tools : [])
+    .filter((t) => /^[a-z_0-9]{1,64}$/.test(t?.name) && typeof t.description === 'string' && t.inputSchema?.type === 'object')
+    .map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
 
-const ZSCH = `Edit the schematic on screen. All lines of one call are ONE undo step, so put everything one request needs into a single call. Lines (";" starts a comment; positions in mm on a 1.27 mm grid):
-sym REF Lib:Part [@x,y] [r0|r90|r180|r270] [mx|my] [val="..."] [fp=Lib:Name]   add a part, or edit the part that already has REF (e.g. sym R1 Device:R val="4k7"); "R?" numbers itself
-net NAME REF.PIN ...        connect pins
-nc REF.PIN ...              mark pins not connected
-del REF ...                 delete parts
-del label NAME [@x,y]       delete a label
-del strays                  delete wires and labels connected to nothing
-note "TEXT" @x,y            add a text note
-in "SHEET" | in root        following lines edit that sheet (path like "Power/Reg")
-Read the schematic first; use the library names it shows.`;
-
-const TOOLS = [
-  ['read_schematic', 'The open schematic as text, with its sheet hierarchy.', schema({ sheet: text('sheet name, "root", or a path like "Power/Reg"; default the one on screen') })],
-  ['apply_zsch', ZSCH, schema({ zsch: text('the lines') }, ['zsch'])],
-  ['run_erc', "The editor's electrical rules check on the schematic as it stands.", schema()],
-  ['view_schematic', 'A picture of the sheet on screen.', schema()],
-  ['undo_schematic', 'Undo the last edit.', schema()],
-  ['search_symbols', 'Search the symbol libraries; the best hits list their pins.', schema({ query: text('what to look for') }, ['query'])],
-  ['search_footprints', 'Search the footprint libraries.', schema({ query: text('what to look for') }, ['query'])],
-].map(([name, description, inputSchema]) => ({ name, description, inputSchema }));
-
-const SYSTEM = `You are the assistant docked beside a KiCad schematic editor. The person may be new to electronics: answer briefly, in plain words. Your only tools act on the schematic that is open in their window. Change it only when they ask, make the whole change in one apply_zsch call, and then say what you changed. Never invent component values, pin numbers or datasheet facts: if you do not know, say so. You cannot save files; the person saves with Ctrl+S.`;
+const system = (project, chip) => `You are the assistant of RocketEDA, an app to design chips and circuit boards, docked at the side of its window. The open project is ${project ? `"${project}"` : 'none'}. The person may be new to electronics: answer briefly, in plain words.
+Your tools act on what is open in their window. window_state says which project and editor are up, open_editor switches, read_checks reads the checks.${chip ? ' For the chip layout, first open_editor ic_layout so the person sees your work, then use the chip tools (drc, look, delete, ...).' : ''}
+Change things only when asked, then say what you changed. Every edit is visible and the person can undo it. Never invent component values, pin numbers or datasheet facts: if you do not know, say so. You cannot save files; the person saves with Ctrl+S.`;
 
 const found = () => {
   try {
@@ -81,6 +66,22 @@ export function chatVitePlugin({ port, hosts }) {
     for (const turn of turns.values()) turn.child?.kill();
   });
 
+  const view = Number(process.env.ROCKET_VIEW_PORT) || 0; // the layout server, on the person's shared session
+
+  async function drc() {
+    try {
+      const response = await fetch(`http://127.0.0.1:${view}/mcp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'drc', arguments: {} } }),
+        signal: AbortSignal.timeout(180_000),
+      });
+      return `IC layout DRC: ${(await response.json()).result.content[0].text}`;
+    } catch {
+      return 'IC layout DRC: this project has no IC layout open.';
+    }
+  }
+
   // Claude Code's side: MCP over plain HTTP. Only the process we started knows the key.
   async function mcp(req, res, key) {
     const turn = turns.get(key);
@@ -90,18 +91,20 @@ export function chatVitePlugin({ port, hosts }) {
     if (id === undefined) return json(res, 202);
     const reply = (result) => json(res, 200, { jsonrpc: '2.0', id, result });
     if (method === 'initialize')
-      return reply({ protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'schematic', version: '0.1' } });
+      return reply({ protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'rocket', version: '0.1' } });
     if (method === 'ping') return reply({});
-    if (method === 'tools/list') return reply({ tools: TOOLS });
+    if (method === 'tools/list') return reply({ tools: turn.tools });
     if (method === 'tools/call') {
-      if (!TOOLS.some((t) => t.name === params.name)) return reply({ content: [{ type: 'text', text: 'no such tool' }], isError: true });
+      if (!turn.tools.some((t) => t.name === params.name)) return reply({ content: [{ type: 'text', text: 'no such tool' }], isError: true });
       const call = randomUUID();
       const answer = new Promise((resolve) => waiting.set(call, resolve));
       turn.calls.add(call);
       turn.send({ type: 'tool', id: call, name: params.name, args: params.arguments ?? {} });
       const out = await answer;
       turn.calls.delete(call);
-      const content = [{ type: 'text', text: String(out.text ?? '') }];
+      let said = String(out.text ?? '');
+      if (params.name === 'read_checks' && view) said += `\n${await drc()}`;
+      const content = [{ type: 'text', text: said }];
       if (out.imagePng) content.push({ type: 'image', data: out.imagePng, mimeType: 'image/png' });
       return reply({ content, isError: !!out.isError });
     }
@@ -116,14 +119,18 @@ export function chatVitePlugin({ port, hosts }) {
     res.flushHeaders();
     const send = (event) => res.writableEnded || res.write(`${JSON.stringify(event)}\n`);
     const key = randomUUID();
-    const turn = { send, calls: new Set(), child: null };
+    const turn = { send, calls: new Set(), child: null, tools: toolList(ask.tools) };
     turns.set(key, turn);
+
+    const project = String(ask.project ?? '').replace(/[^\w .()-]/g, '').slice(0, 80);
+    const mcpServers = { rocket: { type: 'http', url: `http://127.0.0.1:${port}/agent/mcp/${key}` } };
+    if (view) mcpServers.chip = { type: 'http', url: `http://127.0.0.1:${view}/mcp` };
 
     const args = [
       '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
-      '--mcp-config', JSON.stringify({ mcpServers: { schematic: { type: 'http', url: `http://127.0.0.1:${port}/agent/mcp/${key}` } } }),
-      '--strict-mcp-config', '--setting-sources', '', '--tools', '', '--allowedTools', 'mcp__schematic',
-      '--permission-mode', 'dontAsk', '--system-prompt', SYSTEM,
+      '--mcp-config', JSON.stringify({ mcpServers }),
+      '--strict-mcp-config', '--setting-sources', '', '--tools', '', '--allowedTools', 'mcp__rocket,mcp__chip',
+      '--permission-mode', 'dontAsk', '--system-prompt', system(project, !!view),
     ];
     const model = ask.model || process.env.ROCKET_CHAT_MODEL;
     if (model && /^[\w.[\]-]+$/.test(model)) args.push('--model', model);
@@ -138,6 +145,7 @@ export function chatVitePlugin({ port, hosts }) {
     let buffer = '';
     let errors = '';
     let ended = false;
+    let shown = false;
     let call = null; // tokens of the model call in progress
     const usage = (u = {}) => ({
       input: u.input_tokens ?? 0,
@@ -157,7 +165,13 @@ export function chatVitePlugin({ port, hosts }) {
         const s = e.event;
         if (s.type === 'message_start') call = usage(s.message?.usage);
         else if (s.type === 'content_block_start' && s.content_block.type === 'thinking') send({ type: 'status', text: 'thinking' });
-        else if (s.type === 'content_block_start' && s.content_block.type === 'tool_use') send({ type: 'status', text: 'writing a tool call' });
+        else if (s.type === 'content_block_start' && s.content_block.type === 'tool_use') {
+          if (!shown && s.content_block.name?.startsWith('mcp__chip__')) {
+            shown = true;
+            send({ type: 'show', editor: 'ic_layout' });
+          }
+          send({ type: 'status', text: 'writing a tool call' });
+        }
         else if (s.type === 'content_block_delta' && s.delta.type === 'text_delta') send({ type: 'text', text: s.delta.text });
         else if (s.type === 'message_delta' && call) call.output = s.usage?.output_tokens ?? call.output;
         else if (s.type === 'message_stop' && call) send({ type: 'usage-live', ...call });

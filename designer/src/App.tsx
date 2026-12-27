@@ -3,7 +3,7 @@
 // Portions derived from KiCad, copyright The KiCad Developers. See NOTICE.md.
 import { OUTPUT_DOWNLOADER } from './output_downloads.js';
 import { FRAME_T } from '@ziroeda/common/frame_type.js';
-import { AiDock, aiEnabled, registerAiBridge } from '@ziroeda/ai';
+import { registerAiBridge } from '@ziroeda/ai';
 import { appBridge, designDocName } from '@ziroeda/ai/app_bridge.js';
 import { MAIL_T } from '@ziroeda/common/mail_type.js';
 import { FACE_T, KIWAY } from '@ziroeda/common/kiway.js';
@@ -2390,6 +2390,7 @@ export function App(): JSX.Element {
             ({
               schematic: r.showSchematic,
               pcb: r.showPcb,
+              ic_layout: r.showPcb, // a chip project's layout is its own page
               symbol_editor: r.showSymbolEditor,
               footprint_editor: r.showFootprintEditor,
             })[editor]();
@@ -2623,7 +2624,6 @@ export function App(): JSX.Element {
     <ProjectSyncProvider projectName={projectName} projectUid={openUid} view={syncView}>
       {manager}
       {view !== 'home' && <SaveIndicator />}
-      {aiEnabled() && <AiDock />}
       {learnEnabled() && (
         <Suspense fallback={null}>
           <LearnGuide
