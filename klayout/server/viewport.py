@@ -759,8 +759,27 @@ def build_app(root: Path, port: int, pages: list[int]) -> ASGIApp:
         unsaved = [str(shared.read[0])] if dirty else []
         return JSONResponse({"project": named, "unsaved": unsaved, "checking": False})
 
+    def drawn() -> tuple[ChipSession, str]:
+        """The drawing on screen, saved or not, and a name for exactly these shapes."""
+        session = AgentSide(shared).edit
+        shapes = repr(sorted(session._current.items())).encode()
+        return session, hashlib.sha1(shapes).hexdigest()[:10]
+
+    async def revision(request: Request) -> JSONResponse:
+        return JSONResponse({"revision": drawn()[1]})
+
+    async def snapshot(request: Request) -> JSONResponse:
+        """A copy of the drawing for the checks, outside the project; the caller deletes the folder."""
+        session, name = drawn()
+        folder = Path(tempfile.mkdtemp(prefix="rocket-check-"))
+        target = folder / session.path.name
+        session.layout.write(str(target))
+        return JSONResponse({"file": str(target), "folder": str(folder), "root": str(shared.root),
+                             "stem": session.path.stem, "revision": name})
+
     tools = mcp.streamable_http_app()  # serves POST /mcp
-    routes = [WebSocketRoute("/ws", Endpoint), Route("/api/info", info), Mount("/", tools)]
+    routes = [WebSocketRoute("/ws", Endpoint), Route("/api/info", info),
+              Route("/api/revision", revision), Route("/api/snapshot", snapshot), Mount("/", tools)]
     app = Starlette(routes=routes, lifespan=lifespan)
     return LocalOnly(app, port)
 

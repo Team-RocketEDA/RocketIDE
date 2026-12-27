@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createChecks, line } from './checks.mjs';
 
 // The tools are the page's (ai/tools.ts) and come with each turn. The IC layout's are not here:
 // they are the layout server's own (klayout/server/viewport.py), added to the turn as "chip".
@@ -17,8 +18,14 @@ const toolList = (tools) =>
     .map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
 
 const system = (project, chip, chipName) => `You are the assistant of RocketEDA, an app to design chips and circuit boards, docked at the side of its window. The open project is ${project ? `"${project}"` : 'none'}. The person may be new to electronics: answer briefly, in plain words.
-Your tools act on what is open in their window. window_state says which project and editor are up, open_editor switches, read_checks reads the checks.${chip ? ' For the chip layout, first open_editor ic_layout so the person sees your work, then use the chip tools (drc, look, delete, ...).' : chipName ? ` You edit only the open project: the chip layout tools belong to "${chipName}" and are here only while it is open. If asked to change it, ask the person to open "${chipName}" first.` : ''}
+Your tools act on what is open in their window. window_state says which project and editor are up, open_editor switches, read_checks reads the checks.${chip ? ' For the chip layout, first open_editor ic_layout so the person sees your work, then use the chip tools (look, add, delete, ...). Draw at once, without asking back: pick sensible places and sizes and say them. When you have changed the chip, the app itself runs DRC, LVS and simulation after your answer: do not run them yourself and do not claim their result. run_checks is for when the person asks for a check.' : chipName ? ` You edit only the open project: the chip layout tools belong to "${chipName}" and are here only while it is open. If asked to change it, ask the person to open "${chipName}" first.` : ''}
 Change things only when asked, then say what you changed. Every edit is visible and the person can undo it. Never invent component values, pin numbers or datasheet facts: if you do not know, say so. You cannot save files; the person saves with Ctrl+S.`;
+
+const RUN_CHECKS = {
+  name: 'run_checks',
+  description: 'Run DRC, LVS and simulation together on the chip drawing as it is on screen.',
+  inputSchema: { type: 'object', properties: {} },
+};
 
 const found = () => {
   try {
@@ -67,6 +74,8 @@ export function chatVitePlugin({ port, hosts }) {
   });
 
   const view = Number(process.env.ROCKET_VIEW_PORT) || 0; // the layout server, on the person's shared session
+
+  const checks = createChecks({ view, sims: Number(process.env.ROCKET_SIMS_PORT) || 8272 });
 
   // Only the open project is edited: the layout server draws one, and its tools work only while the
   // page says that one is on screen. Asked again at every call, so a switch in mid-turn counts.
@@ -128,6 +137,19 @@ export function chatVitePlugin({ port, hosts }) {
     }
   }
 
+  // All three checks, told to the page as they end. One event each for the pane's block, and a line
+  // of text so that the result is read even without it.
+  async function check(turn) {
+    turn.send({ type: 'status', text: 'running DRC, LVS and simulation' });
+    turn.send({ type: 'text', text: '\n\n**Checks**\n' });
+    const results = await checks.run((event) => {
+      turn.send({ type: 'check', ...event });
+      if (event.state === 'done') turn.send({ type: 'text', text: `\n- ${line(event)}` });
+    }, turn.stop.signal);
+    turn.checked = results[0].revision;
+    return results;
+  }
+
   // Claude Code's side: MCP over plain HTTP. Only the process we started knows the key.
   async function mcp(req, res, key) {
     const turn = turns.get(key);
@@ -139,7 +161,11 @@ export function chatVitePlugin({ port, hosts }) {
     if (method === 'initialize')
       return reply({ protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'rocket', version: '0.1' } });
     if (method === 'ping') return reply({});
-    if (method === 'tools/list') return reply({ tools: turn.tools });
+    if (method === 'tools/list') return reply({ tools: turn.chip ? [...turn.tools, RUN_CHECKS] : turn.tools });
+    if (method === 'tools/call' && params.name === RUN_CHECKS.name && turn.chip) {
+      const results = await check(turn);
+      return reply({ content: [{ type: 'text', text: results.map(line).join('\n') }] });
+    }
     if (method === 'tools/call') {
       if (!turn.tools.some((t) => t.name === params.name)) return reply({ content: [{ type: 'text', text: 'no such tool' }], isError: true });
       const call = randomUUID();
@@ -168,13 +194,15 @@ export function chatVitePlugin({ port, hosts }) {
     res.flushHeaders();
     const send = (event) => res.writableEnded || res.write(`${JSON.stringify(event)}\n`);
     const key = randomUUID();
-    const turn = { send, calls: new Set(), child: null, tools: toolList(ask.tools) };
+    const turn = { send, calls: new Set(), child: null, tools: toolList(ask.tools), chip: false, checked: null, stop: new AbortController() };
     turns.set(key, turn);
 
     const project = String(ask.project ?? '').replace(/[^\w .()-]/g, '').slice(0, 80);
     const mcpServers = { rocket: { type: 'http', url: `http://127.0.0.1:${port}/agent/mcp/${key}` } };
     const chipName = view ? await served() : null;
     const chipOpen = !!chipName && chipName === String(ask.project ?? '');
+    turn.chip = chipOpen;
+    const before = chipOpen ? await checks.revision() : null;
     if (chipOpen) mcpServers.chip = { type: 'http', url: `http://127.0.0.1:${port}/agent/chip/${key}` };
 
     const args = [
@@ -197,6 +225,7 @@ export function chatVitePlugin({ port, hosts }) {
     let errors = '';
     let ended = false;
     let shown = false;
+    let said = false;
     let call = null; // tokens of the model call in progress
     const usage = (u = {}) => ({
       input: u.input_tokens ?? 0,
@@ -223,7 +252,13 @@ export function chatVitePlugin({ port, hosts }) {
           }
           send({ type: 'status', text: 'writing a tool call' });
         }
-        else if (s.type === 'content_block_delta' && s.delta.type === 'text_delta') send({ type: 'text', text: s.delta.text });
+        else if (s.type === 'content_block_start' && s.content_block.type === 'text') {
+          if (said) send({ type: 'text', text: '\n\n' });
+        }
+        else if (s.type === 'content_block_delta' && s.delta.type === 'text_delta') {
+          said = true;
+          send({ type: 'text', text: s.delta.text });
+        }
         else if (s.type === 'message_delta' && call) call.output = s.usage?.output_tokens ?? call.output;
         else if (s.type === 'message_stop' && call) send({ type: 'usage-live', ...call });
       } else if (e.type === 'result') {
@@ -241,16 +276,23 @@ export function chatVitePlugin({ port, hosts }) {
       }
     });
     child.stderr.on('data', (chunk) => (errors = (errors + chunk).slice(-2000)));
-    const finish = (problem) => {
+    const finish = async (problem) => {
       if (!turns.delete(key)) return;
       for (const id of turn.calls) waiting.get(id)?.({ text: 'the chat turn ended', isError: true });
       if (problem) send({ type: 'error', message: problem });
+      // the chip changed in this turn and these shapes were not checked yet: check them now
+      const after = chipOpen && !turn.stop.signal.aborted ? await checks.revision() : null;
+      if (after && after !== before && after !== turn.checked) await check(turn).catch((e) => send({ type: 'error', message: `checks did not run: ${e.message}` }));
       send({ type: 'done' });
       res.end();
     };
     child.on('error', (error) => finish(`Claude Code did not start: ${error.message}`));
     child.on('close', (code) => finish(ended ? null : `Claude Code stopped (${code}). ${errors.trim()}`));
-    res.on('close', () => child.kill()); // the person pressed stop, or closed the window
+    res.on('close', () => {
+      // the person pressed stop, or closed the window: nothing keeps running
+      turn.stop.abort();
+      child.kill();
+    });
 
     child.stdin.on('error', () => {});
     const pictures = (ask.images ?? []).map((i) => ({ type: 'image', source: { type: 'base64', media_type: i.mediaType, data: i.data } }));
