@@ -1,5 +1,5 @@
 // POST /engine/run {op, target, options} -> {verdict, findings, log}; GET /engine/ready.
-// Glue to rocket-engine (ROCKET_ENGINE names its folder). The app shows the engine's verdict and never decides one.
+// Glue to the engine beside this bridge. The app shows the engine's verdict and never decides one.
 import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,9 +7,9 @@ import readline from 'node:readline';
 
 const bridge = path.join(import.meta.dirname, 'engine.py');
 
-export function engineVitePlugin({ hosts, projectDir, roots = [projectDir], root = process.env.ROCKET_ENGINE }) {
+export function engineVitePlugin({ hosts, projectDir, roots = [projectDir], root = process.env.ROCKET_ENGINE || path.resolve(import.meta.dirname, '..') }) {
   const python = root && path.join(root, '.venv/bin/python');
-  const env = { ...process.env, PYTHONDONTWRITEBYTECODE: '1' };
+  const env = { ...process.env, ROCKET_ENGINE: root, PYTHONDONTWRITEBYTECODE: '1' };
   // no screen for the tools: netgen's own identity probe opens a window where there is one, and times out
   delete env.DISPLAY;
   delete env.WAYLAND_DISPLAY;
@@ -20,7 +20,7 @@ export function engineVitePlugin({ hosts, projectDir, roots = [projectDir], root
 
   const failed = (log) => ({ verdict: 'ERROR', findings: [], log });
   const missing = () =>
-    !python || !fs.existsSync(python) ? 'rocket-engine is not here: set ROCKET_ENGINE to its folder' : '';
+    !python || !fs.existsSync(python) ? 'rocket-engine is not set up: run engine/setup' : '';
 
   function start() {
     let stderr = '';

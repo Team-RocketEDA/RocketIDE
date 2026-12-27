@@ -3,11 +3,14 @@
 Run by rocket-engine's own Python (server.mjs). Only glue: the engine decides every verdict.
 """
 
+import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
+from collections import OrderedDict
 from pathlib import Path
 
 # the answers own stdout: whatever the engine or a tool prints goes to the log
@@ -19,15 +22,19 @@ os.environ.setdefault("ROCKETEDA_HOME", str(ROOT / ".stores" / "rocketeda"))
 # KLayout's Python module, which rocket-engine does not install: the layout editor's copy, last on the path
 # so that the engine's own packages come first
 _VERSION = f"python{sys.version_info.major}.{sys.version_info.minor}"
-_LAYOUT = Path(__file__).resolve().parents[4] / "demo" / "layout" / ".venv" / "lib" / _VERSION / "site-packages"
+_LAYOUT = Path(__file__).resolve().parents[2] / "klayout" / "server" / ".venv" / "lib" / _VERSION / "site-packages"
 sys.path.append(os.environ.get("ROCKET_KLAYOUT_SITE") or str(_LAYOUT))
 
 from rocket_engine.composition import Engine  # noqa: E402
 from rocket_engine.interfaces.pdks import list_pdks, resolve_deck  # noqa: E402
+from digital_lvs import PoweredNetgen  # noqa: E402
 
 ENGINE = Engine("app", "user")
+# The current Rocket composition has no public solver registration hook.
+ENGINE._solvers["run_lvs"]["netgen"] = PoweredNetgen()
 DRC_DECK = "libs.tech/klayout/drc/sky130A.lydrc"
 LVS_SETUP = "libs.tech/netgen/sky130A_setup.tcl"
+EXTRACTED: OrderedDict[tuple[str, str, str], bytes] = OrderedDict()
 LOCATION = re.compile(r"^(?P<file>[^\s:%][^:]*\.s?vh?):(?P<line>\d+):(?:\d+:)?\s*(?P<message>.*)$", re.M)
 
 
@@ -39,43 +46,75 @@ def sky130(relative):
     return str(hit["path"] if isinstance(hit, dict) else hit)
 
 
+def extract_layout(layout, cell, workdir):
+    suffix = layout.suffix.lower()
+    tech = sky130("libs.tech/magic/sky130A.tech")
+    if not cell or Path(cell).name != cell or cell in (".", ".."):
+        raise ValueError("the layout cell must be a cell name")
+    spice = Path(workdir) / f"{cell}.spice"
+    key = None
+    if suffix != ".mag":
+        # Hash the same snapshot Magic reads, even if the editor saves during a check.
+        snapshot = Path(workdir) / f"layout{suffix}"
+        shutil.copyfile(layout, snapshot)
+        with snapshot.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        layout = snapshot
+        key = (digest, cell, tech)
+        if key in EXTRACTED:
+            EXTRACTED.move_to_end(key)
+            spice.write_bytes(EXTRACTED[key])
+            return spice, True
+    extracted = ENGINE.run({
+        "project_id": "app",
+        "operation": "run_extraction",
+        "arguments": {
+            "cell": cell,
+            "cell_file" if suffix == ".mag" else "gds_file": str(layout),
+            "tech_file": tech,
+            "workdir": workdir,
+            "deck": {"tool": "magic"},
+        },
+    })
+    if (extracted.get("verdict") or {}).get("status") != "PASS":
+        raise RuntimeError(f"Magic extraction: {extracted.get('verdict')}")
+    # Magic can leave a portless top outside its leaf subcircuits.
+    leaves, marker, body = spice.read_text().partition(f"* Top level circuit {cell}\n")
+    if marker and re.search(r"^\.subckt\s", leaves, re.M | re.I):
+        body = re.sub(r"\n[ \t]*\+[ \t]*", " ", body)
+        body = re.sub(r"^\.end\s*$", "", body, flags=re.M | re.I)
+        spice.write_text(f"{leaves}{marker}.subckt {cell}\n{body.rstrip()}\n.ends\n.end\n")
+    if key is not None:
+        EXTRACTED[key] = spice.read_bytes()
+        if len(EXTRACTED) > 8:
+            EXTRACTED.popitem(last=False)
+        return spice, False
+    return spice, None
+
+
 def lvs_arguments(target, options, workdir):
-    schematic = options["schematic"]
-    if not Path(schematic).is_file():
+    schematic = Path(options["schematic"])
+    if not schematic.is_file():
         raise ValueError(f"no schematic netlist: {schematic}")
     setup = options.get("setup") or sky130(LVS_SETUP)
     layout = Path(target)
     cell = options.get("cell")
-    suffix = layout.suffix.lower()
-    if suffix in (".gds", ".gdsii", ".mag"):
-        cell = cell or layout.stem
-        extracted = ENGINE.run({
-            "project_id": "app",
-            "operation": "run_extraction",
-            "arguments": {
-                "cell": cell,
-                "cell_file" if suffix == ".mag" else "gds_file": target,
-                "tech_file": sky130("libs.tech/magic/sky130A.tech"),
-                "workdir": workdir,
-                "deck": {"tool": "magic"},
-            },
-        })
-        if (extracted.get("verdict") or {}).get("status") != "PASS":
-            raise RuntimeError(f"Magic extraction: {extracted.get('verdict')}")
-        layout = Path(workdir) / f"{cell}.spice"
-        # Magic can leave a portless top outside its leaf subcircuits.
-        # Give that body a root so Rocket's LVS flattener includes it.
-        leaves, marker, body = layout.read_text().partition(f"* Top level circuit {cell}\n")
-        if marker and re.search(r"^\.subckt\s", leaves, re.M | re.I):
-            body = re.sub(r"\n[ \t]*\+[ \t]*", " ", body)
-            body = re.sub(r"^\.end\s*$", "", body, flags=re.M | re.I)
-            layout.write_text(f"{leaves}{marker}.subckt {cell}\n{body.rstrip()}\n.ends\n.end\n")
-        cell = None  # The extraction top and schematic subcircuit may have different names.
-    args = {"layout_spice": str(layout), "schematic_spice": schematic, "setup_file": setup,
+    powered = schematic.suffix.lower() == ".v"
+    if powered:
+        # Reject unreadable input before extraction or Netgen's permissive Verilog reader.
+        schematic.read_text(encoding="utf-8")
+    cache_hit = None
+    if layout.suffix.lower() in (".gds", ".gdsii", ".mag"):
+        layout, cache_hit = extract_layout(layout, cell or layout.stem, workdir)
+        cell = None  # Extracted layout and schematic SPICE may have differently named tops.
+    args = {"layout_spice": str(layout), "schematic_spice": str(schematic), "setup_file": setup,
             "workdir": workdir, "deck": {"tool": "netgen"}}
     if cell:
         args["cell"] = cell
-    return args
+    if powered:
+        args["cell"] = cell or layout.stem
+        args["library_spice"] = sky130("libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice")
+    return args, cache_hit
 
 
 def arguments(op, target, options, workdir):
@@ -88,8 +127,6 @@ def arguments(op, target, options, workdir):
         return "run_syntax", {"sources": sources, "workdir": workdir}
     if op == "hdl_test":
         return "run_hdl_test", {"sources": sources, "workdir": workdir, "deck": {"tool": "icarus"}}
-    if op == "lvs":
-        return "run_lvs", lvs_arguments(target, options, workdir)
     raise ValueError(f"no such operation: {op}")
 
 
@@ -110,8 +147,16 @@ def finding(violation):
 
 def answer(request):
     with tempfile.TemporaryDirectory(prefix="rocket-engine-") as workdir:
-        operation, args = arguments(request["op"], request["target"], request.get("options") or {}, workdir)
+        op, target, options = request["op"], request["target"], request.get("options") or {}
+        cache_hit = None
+        if op == "lvs":
+            operation = "run_lvs"
+            args, cache_hit = lvs_arguments(target, options, workdir)
+        else:
+            operation, args = arguments(op, target, options, workdir)
         done = ENGINE.run({"project_id": "app", "operation": operation, "arguments": args})
+    if cache_hit is not None:
+        done["extraction_cache_hit"] = cache_hit
     verdict = done.get("verdict")
     status = verdict.get("status") if isinstance(verdict, dict) else verdict
     # the completion carries only counts; the findings are read back a page at a time

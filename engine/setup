@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+uv sync --locked --group dev --group layout --no-install-project
+uv pip install --python .venv/bin/python --no-deps .
+.venv/bin/python -B -c 'import klayout.db, rocket_engine'
+if [[ -n "${PDK_SOURCE:-}" ]]; then
+    bash scripts/install.sh --pdk-only
+fi
