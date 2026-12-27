@@ -11,6 +11,7 @@
  * "Pull Conflict" when a file changed on both sides. The work is in github_project.ts; this is the
  * order things happen in, the dialogs, and the store writes.
  */
+import { authEnabled } from '../auth/supabaseClient.js';
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { DisplayErrorMessage, DisplayInfoMessage } from '@ziroeda/common/confirm.js';
 import { MessageDialogYesNo } from '@ziroeda/common/dialogs/dialog_message.js';
@@ -1040,7 +1041,7 @@ export function useGithubProject(host: GithubProjectHost): GithubProject {
         <DialogOpenFromGithub
           connected={account.connected}
           list={repoList}
-          onConnect={() => connect()}
+          onConnect={authEnabled ? () => connect() : undefined}
           onChangeAccess={changeAccess}
           onResult={onOpenResult}
         />

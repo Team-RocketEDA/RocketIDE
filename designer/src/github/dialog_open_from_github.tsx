@@ -159,8 +159,8 @@ export function DialogOpenFromGithub({
   /** Whether GitHub is connected: without it the list is replaced by the way to connect. */
   connected: boolean;
   list: GithubRepoList | null;
-  /** Connect GitHub...: from the click itself, which GitHub's window has to open from. */
-  onConnect: () => void;
+  /** Connect GitHub...: from the click itself, which GitHub's window has to open from. Absent: not offered. */
+  onConnect?: () => void;
   onChangeAccess: () => void;
   /** The link, or the repository chosen, on wxID_OK; null on wxID_CANCEL. */
   onResult: (aAnswer: OpenFromGithubAnswer | null) => void;
@@ -260,7 +260,7 @@ export function DialogOpenFromGithub({
                   />
                 </SizerItem>
               </>
-            ) : (
+            ) : onConnect ? (
               <SizerItem flag={wxEXPAND | wxALL} border={5}>
                 <BoxSizer orient={wxHORIZONTAL}>
                   <SizerItem proportion={1} flag={wxALIGN_CENTER_VERTICAL | wxRIGHT} border={10}>
@@ -273,7 +273,7 @@ export function DialogOpenFromGithub({
                   </SizerItem>
                 </BoxSizer>
               </SizerItem>
-            )}
+            ) : null}
           </BoxSizer>
         </SizerItem>
       </BoxSizer>

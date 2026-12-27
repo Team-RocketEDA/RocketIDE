@@ -353,7 +353,7 @@ export function PanelRegulator(): JSX.Element {
 
   // PANEL_REGULATOR::WriteDataFile (datafile_read_write.cpp:91-113).
   const exportData = (): void => {
-    const blob = new Blob([formatRegulatorDataFile(store.regulators, 'pcb_calculator (ZiroEDA)')], {
+    const blob = new Blob([formatRegulatorDataFile(store.regulators, 'pcb_calculator (RocketEDA)')], {
       type: 'text/plain',
     });
     const url = URL.createObjectURL(blob);

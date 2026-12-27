@@ -339,7 +339,7 @@ export const PanelZiroParts = forwardRef<
     void source.Index().then((i) => {
       if (cancelled) return;
       setIndex(i);
-      setIndexError(i ? '' : source.MetadataError() || 'Unable to load the ZIRO parts.');
+      setIndexError(i ? '' : source.MetadataError() || 'Unable to load the Rocket parts.');
     });
     return () => {
       cancelled = true;
@@ -666,7 +666,7 @@ export const PanelZiroParts = forwardRef<
               e.preventDefault();
             }}
             descriptiveText="Search parts and categories: 100nF 0603, tantalum 10uF, GRM188..."
-            ariaLabel="Search ZIRO parts"
+            ariaLabel="Search Rocket parts"
           />
         </SizerItem>
         {/* A distributor's "request a new part": the part you could not find, by mail. */}
@@ -790,7 +790,7 @@ export const PanelZiroParts = forwardRef<
                     return { col: title, ascending: s?.col === title ? !s.ascending : true };
                   })
                 }
-                ariaLabel="ZIRO parts"
+                ariaLabel="Rocket parts"
                 libTreeRowHeight
               />
             )}

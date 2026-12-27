@@ -80,8 +80,8 @@ msgid "%s (gap %s)"
 msgstr "%s (間隙 %s)"
 
 #: common/widgets/widget_hotkey_list.tsx:243
-msgid "%s belongs to the browser and cannot be intercepted by a page. It reaches ZiroEDA only in fullscreen."
-msgstr "%s 屬於瀏覽器，頁面無法攔截。僅在全螢幕模式下才會傳送給 ZiroEDA。"
+msgid "%s belongs to the browser and cannot be intercepted by a page. It reaches RocketEDA only in fullscreen."
+msgstr "%s 屬於瀏覽器，頁面無法攔截。僅在全螢幕模式下才會傳送給 RocketEDA。"
 
 #: pcbnew/drc/drc_test_provider_library_parity.ts:542
 msgid "%s code differs."
@@ -376,8 +376,8 @@ msgid "A new code is on its way. Use the newest email: it replaces the code befo
 msgstr "新的驗證碼已在寄送途中。請使用最新的郵件：它會使先前的驗證碼失效。"
 
 #: designer/src/App.tsx:1716
-msgid "A new version of ZiroEDA is available."
-msgstr "ZiroEDA 有新版本可用。"
+msgid "A new version of RocketEDA is available."
+msgstr "RocketEDA 有新版本可用。"
 
 #: designer/src/editors/calculator/panels/panel_galvanic_corrosion.tsx:103
 msgid "A positive number indicates that the row is anodic (-) and the column is cathodic (+), cold and warm coloring hues also indicate rows' potential."
@@ -6982,16 +6982,16 @@ msgid "Zero format:"
 msgstr "數字「零」的格式:"
 
 #: designer/src/ui/ErrorBoundary.tsx:63
-msgid "ZiroEDA hit an unexpected error"
-msgstr "ZiroEDA 發生未預期的錯誤"
+msgid "RocketEDA hit an unexpected error"
+msgstr "RocketEDA 發生未預期的錯誤"
 
 #: designer/src/mobile/DesktopGate.tsx:51
-msgid "ZiroEDA is a full EDA suite, schematic capture, PCB layout and 3D preview. It's built for a mouse, a keyboard and room to work, so there's no phone version yet."
-msgstr "ZiroEDA 是一套完整的 EDA 套件，包含原理圖繪製、PCB 佈局與 3D 預覽。它專為滑鼠、鍵盤和充裕的工作空間而設計，因此尚無手機版本。"
+msgid "RocketEDA is a full EDA suite, schematic capture, PCB layout and 3D preview. It's built for a mouse, a keyboard and room to work, so there's no phone version yet."
+msgstr "RocketEDA 是一套完整的 EDA 套件，包含原理圖繪製、PCB 佈局與 3D 預覽。它專為滑鼠、鍵盤和充裕的工作空間而設計，因此尚無手機版本。"
 
 #: designer/src/mobile/DesktopGate.tsx:48
-msgid "ZiroEDA needs a bigger screen"
-msgstr "ZiroEDA 需要更大的螢幕"
+msgid "RocketEDA needs a bigger screen"
+msgstr "RocketEDA 需要更大的螢幕"
 
 #: designer/src/support/ChatWidget.tsx:288
 msgid "ZiroEDA support chat"

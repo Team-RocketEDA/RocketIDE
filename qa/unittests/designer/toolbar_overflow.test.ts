@@ -140,6 +140,8 @@ describe('the overflowed tools are reachable', () => {
   });
 
   it('re-measures on a resize, which is what wxEVT_SIZE does', () => {
-    expect(TB).toMatch(/new ResizeObserver\(\(\) => setShownEntries\(null\)\)/);
+    expect(TB).toMatch(/new ResizeObserver\(remeasure\)/);
+    // "they all fit" is already null: the count makes the next pass measure all the same.
+    expect(TB).toMatch(/setShownEntries\(null\);\s*setSized\(/);
   });
 });

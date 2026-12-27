@@ -37,7 +37,7 @@ for (const file of values.file) {
   designs.set(name, real);
 }
 const top = designs.values().next().value;
-if (!fs.existsSync(path.join(designer, 'node_modules/vite'))) stop('ZIRO is not set up: run ./setup');
+if (!fs.existsSync(path.join(designer, 'node_modules/vite'))) stop('Rocket is not set up: run ./setup');
 
 process.env.VITE_SYMBOLS_URL = '/symbols';
 process.env.VITE_FOOTPRINTS_URL = '/footprints';
