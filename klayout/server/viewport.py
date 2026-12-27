@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -38,6 +39,8 @@ demo.DRAW_LAYERS.update({name: key for key, (name, _) in demo.STYLES.items()})
 
 MODES = ("select", "move", "box", "polygon", "path", "text", "instance", "ruler", "partial")
 EVERY_LEVEL = 99
+# The process's colours and fill patterns, read from the installed PDK (Apache-2.0, not copied here)
+LYP = Path(os.environ.get("ROCKET_LYP", Path.home() / ".local/share/pdk/sky130A/libs.tech/klayout/tech/sky130A.lyp"))
 DEFAULT_PORT = 8274
 CANVAS = "#001023"  # KiCad's board canvas, so the drawing area looks like the shell's
 MOUSE = {
@@ -55,19 +58,48 @@ class ChipSession(demo.Session):
     def load(self) -> None:
         self.filled, self.grid_um, self.label = True, demo.GRID_UM, "label"
         self.place, self.parents = "", []
+        self.patterns: dict[int, int] = {}  # node id -> the fill pattern it has when filled
         super().load()
         self.view.set_config("background-color", CANVAS)
+        self.view.set_config("drawing-workers", "4")
+        if LYP.is_file():
+            self._process_look()
         self.view.set_config("text-visible", "true")
         for (name, _), node in self.layer_nodes():
             node.name = name  # what kweb's layer list calls it
             node.visible = True
 
+    def _process_look(self) -> None:
+        """Take the layer file's look; keep the drawing layers and any layer that holds something."""
+        self.view.load_layer_props(str(LYP))
+        self.view.add_missing_layers()
+        used = {(self.layout.get_info(i).layer, self.layout.get_info(i).datatype)
+                for i in self.layout.layer_indexes()
+                if any(not cell.shapes(i).is_empty() for cell in self.layout.each_cell())}
+        unused = []
+        iterator = self.view.begin_layers()
+        while not iterator.at_end():
+            node = iterator.current()
+            key = (node.source_layer, node.source_datatype)
+            if key not in used and key not in demo.STYLES:
+                unused.append(iterator.dup())
+            else:
+                node.name = demo.STYLES[key][0] if key in demo.STYLES else ""
+                self.patterns[node.id()] = node.dither_pattern
+            iterator.next()
+        for entry in reversed(unused):
+            self.view.delete_layer(entry)
+        self.set_layer(self.layer)
+
     def _style_layers(self) -> None:
-        """Every layer keeps its own colour, whichever one is being drawn on."""
+        """Every layer keeps its own look, whichever one is being drawn on."""
         for (_, colour), node in self.layer_nodes():
-            node.fill_color = node.frame_color = colour
-            node.dither_pattern = demo.HATCH if self.filled else demo.HOLLOW
-            node.transparent = False
+            if node.id() in self.patterns:
+                node.dither_pattern = self.patterns[node.id()] if self.filled else demo.HOLLOW
+            else:  # no process layer file: our own colours
+                node.fill_color = node.frame_color = colour
+                node.dither_pattern = demo.HATCH if self.filled else demo.HOLLOW
+                node.transparent = False
 
     def _point(self, x: float, y: float) -> db.Point:
         dbu = self.layout.dbu

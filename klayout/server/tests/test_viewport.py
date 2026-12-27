@@ -23,6 +23,9 @@ from pathlib import Path
 import klayout.db as db
 import websockets
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import viewport
+
 HERE = Path(__file__).resolve().parent
 GDS = Path(os.environ.get("ROCKET_TEST_GDS", HERE.parent / "work/waveform_gen.gds"))
 PORT = int(os.environ.get("S1_TEST_PORT", "8377"))
@@ -92,13 +95,28 @@ class Viewport:
 
 class ViewportTest(unittest.IsolatedAsyncioTestCase):
     def test_the_endpoint_is_kwebs(self) -> None:
-        sys.path.insert(0, str(HERE.parent))
-        import viewport
         from kweb.layout_server import LayoutViewServerEndpoint
 
         app = viewport.build_app(Path(tempfile.gettempdir()), PORT, [])
         (route,) = app.routes
         self.assertTrue(issubclass(route.endpoint, LayoutViewServerEndpoint), route.endpoint)
+
+    def test_the_quick_png_holds_klayouts_pixels(self) -> None:
+        import klayout.lay as lay
+        from kweb.layout_server import quick_png
+
+        view = lay.LayoutView(False)
+        view.load_layout(str(GDS))
+        view.add_missing_layers()
+        view.max_hier()
+        view.resize(301, 200)  # an odd width: rows are packed by hand
+        view.zoom_fit()
+        pixels = view.get_screenshot_pixels()
+        ours = lay.PixelBuffer.from_png_data(quick_png(pixels))
+        self.assertEqual((ours.width(), ours.height()), (301, 200))
+        for x in range(0, 301, 7):
+            for y in range(0, 200, 7):
+                self.assertEqual(ours.pixel(x, y) & 0xFFFFFF, pixels.pixel(x, y) & 0xFFFFFF, (x, y))
 
     async def test_contract_on_the_waveform_generator(self) -> None:
         root = Path(tempfile.mkdtemp(prefix="s1-viewport-"))
@@ -126,6 +144,11 @@ class ViewportTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(view.state["file"], "chip.gds")
                 self.assertTrue(view.frame.startswith(b"\x89PNG"))
                 self.assertIn("met1", view.layers())
+                if viewport.LYP.is_file():  # the process's own colours and fill patterns
+                    met1_look = view.layers()["met1"]
+                    self.assertEqual(met1_look["c"] & 0xFFFFFF, 0x0000FF)
+                    self.assertGreater(met1_look["dp"], 5)
+                    self.assertLess(len(view.state["layers"]), 60)
                 met1_id = view.layers()["met1"]["id"]
                 before_hide = view.frame
 

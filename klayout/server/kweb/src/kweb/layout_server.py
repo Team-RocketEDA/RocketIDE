@@ -3,6 +3,8 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import struct
+import zlib
 from collections.abc import Callable
 from collections import defaultdict
 from pathlib import Path
@@ -23,6 +25,22 @@ port = 8765
 host = "localhost"
 
 CellDict: TypeAlias = "dict[str, int | str | list[CellDict]]"
+
+
+def quick_png(pixels: lay.PixelBuffer) -> bytes:
+    """The picture as a lightly compressed PNG: KLayout's own encoder costs several times the drawing."""
+    width, height = pixels.width(), pixels.height()
+    raw = memoryview(pixels.to_bytes())[8:]  # after width and height: blue, green, red, alpha
+    rgb = bytearray(width * height * 3)
+    rgb[0::3], rgb[1::3], rgb[2::3] = raw[2::4].tobytes(), raw[1::4].tobytes(), raw[0::4].tobytes()
+    row = width * 3
+    lines = b"".join(b"\0" + rgb[y * row : (y + 1) * row] for y in range(height))
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(lines, 1)) + chunk(b"IEND", b"")
 
 
 class MarkerCategory(BaseModel):
@@ -555,7 +573,7 @@ class LayoutViewServerEndpoint(WebSocketEndpoint):
                 view.timer()
                 if self.drawn[id(view)] != sent:
                     sent = self.drawn[id(view)]
-                    await self.send_image(websocket, view.get_screenshot_pixels().to_png_data())
+                    await self.send_image(websocket, quick_png(view.get_screenshot_pixels()))
             await asyncio.sleep(0.01)
 
     def buttons_from_js(self, js: dict[str, int]) -> int:
