@@ -66,9 +66,10 @@ app.whenReady().then(() => {
   require("./close/main.cjs").install(window, { layoutPort: Number(process.env.ROCKET_LAYOUT_PORT || 8271) });
   // Approve. Only this window can open its dialog, so a browser cannot approve.
   const repo = path.resolve(__dirname, "..");
+  const folder = process.env.ROCKET_PROJECT || path.join(repo, "work/chip"); // as run
   require("../agent/approve/main.cjs").install(window, {
-    folder: process.env.ROCKET_PROJECT || path.join(repo, "work/chip"), // as run
-    layout: path.join(repo, "klayout/server/work/waveform_gen.gds"),
+    folder,
+    layout: require("../agent/approve/project.cjs").gdsOf(folder),
     layoutPort: Number(process.env.ROCKET_LAYOUT_PORT || 8271),
     sims: path.join(repo, "work/sims"),
     simsPort: Number(process.env.ROCKET_SIMS_PORT || 8272),
