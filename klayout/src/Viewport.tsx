@@ -140,18 +140,32 @@ export default function KLayoutViewport(props: Props) {
     let closed = false;
     const gone = "KLayout's layout server is not running, so this layout cannot be shown or edited. See rocket-view.log in the temporary folder, then start the app again.";
     let seq = 0;
-    // One view change in flight: wheel and drag events that arrive meanwhile are added up.
-    let waiting = 0;
-    let zoom: { x: number; y: number; dy: number } | null = null;
-    let pan: { x: number; y: number } | null = null;
-    let panning = false;
+    // The page owns the view while it moves: the picture it has is shifted and scaled at once, and
+    // KLayout is asked for a sharp one of the newest place only, one request at a time.
+    type Box = ViewportState['box'];
+    let shown: Box | null = null; // the area on screen, um
+    let picture: { image: ImageBitmap; box: Box } | null = null;
+    let unsent = false; // `shown` moved and the server has not been told
+    let asked = 0; // when the request in flight went out, ms; 0: none
+    let moving = 0; // until when pictures do not set the view, ms
+    let settle: ReturnType<typeof setTimeout> | undefined;
+    let painting = false;
+    let panning: { x: number; y: number } | null = null;
+    let arrived = 0;
+    let drawn = 0; // the newest picture taken: never an older one after it
+    let onScreen = true;
+    // mounted but not looked at (another editor's frame): no pictures, and no say over the view's size
+    const visible = () => stage.clientWidth > 1 && stage.checkVisibility({ visibilityProperty: true });
+    const raw = /\/\/(127\.0\.0\.1|localhost)[:/]/.test(latest.current.url);
 
     const send = (msg: string, more: object = {}) => {
       if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ msg, ...more }));
     };
     const wheelAt = (x: number, y: number, dy: number, more: object = {}) =>
       send('wheel', { x, y, dx: 0, dy, b: 0, k: 0, ...more });
+    let following = () => {};
     const command = (name: string, arg?: unknown) => {
+      if (!MODES.includes(name)) following();
       if (MODES.includes(name)) return send('mode_select', { mode: name });
       switch (name) {
         case 'open':
@@ -189,15 +203,49 @@ export default function KLayoutViewport(props: Props) {
       setNotice(text);
       latest.current.onMessage?.(text);
     };
-    const move = () => {
-      if (waiting) return;
-      if (zoom) {
-        wheelAt(zoom.x, zoom.y, zoom.dy, { seq: (waiting = ++seq) });
-        zoom = null;
-      } else if (pan) {
-        send('mouse_move', { ...pan, b: 4, k: 0, seq: (waiting = ++seq) });
-        pan = null;
+    const paint = () => {
+      painting = false;
+      if (!picture || !shown) return;
+      const [l, b, r, t] = shown;
+      const [pl, pb, pr, pt] = picture.box;
+      const sx = surface.width / (r - l);
+      const sy = surface.height / (t - b);
+      context.fillStyle = '#08080a';
+      context.fillRect(0, 0, surface.width, surface.height);
+      context.drawImage(picture.image, (pl - l) * sx, (t - pt) * sy, (pr - pl) * sx, (pt - pb) * sy);
+      surface.dataset.view = shown.join(' '); // for tests
+    };
+    const schedule = () => {
+      if (!painting) {
+        painting = true;
+        requestAnimationFrame(paint);
       }
+    };
+    /** Tell the server where the page is, if it is free to draw it. */
+    const flush = (now = false) => {
+      if (!unsent || !shown || (!now && asked && performance.now() - asked < 400)) return;
+      unsent = false;
+      asked = performance.now();
+      send('view', { box: shown });
+    };
+    const moved_to = (box: Box) => {
+      shown = box;
+      unsent = true;
+      moving = performance.now() + 250;
+      surface.dataset.moves = String(Number(surface.dataset.moves ?? 0) + 1);
+      schedule();
+      flush();
+      clearTimeout(settle);
+      // still again: the newest place is drawn, and the state says where it is
+      settle = setTimeout(() => {
+        flush(true);
+        if (shown) send('view', { box: shown, seq: ++seq });
+      }, 200);
+    };
+
+    following = () => {
+      unsent = false;
+      moving = 0;
     };
 
     const api: ViewportApi = {
@@ -217,21 +265,28 @@ export default function KLayoutViewport(props: Props) {
     const resize = () => {
       const width = Math.round(stage.clientWidth * devicePixelRatio);
       const height = Math.round(stage.clientHeight * devicePixelRatio);
-      if (width < 2 || height < 2) return;
+      if (width < 2 || height < 2 || !visible()) return onScreen ? watching(false) : undefined;
+      if (!onScreen) watching(true);
       // setting a canvas size clears it, even to the size it has
       if (surface.width !== width || surface.height !== height) {
         surface.width = width;
         surface.height = height;
       }
       send('resize', { width, height });
+      shown = null; // the next picture says what a window of this shape shows
+    };
+    const watching = (on: boolean) => {
+      onScreen = on;
+      send('frames', { raw, on });
     };
 
     const connect = () => {
       if (!latest.current.url) return setProblem(gone);
       const link = (socket = new WebSocket(latest.current.url));
-      link.binaryType = 'blob';
+      link.binaryType = 'arraybuffer';
       link.onopen = () => {
-        waiting = 0;
+        asked = 0;
+        watching(visible());
         resize();
         command('open', latest.current.gds);
         latest.current.onReady?.(api);
@@ -244,9 +299,30 @@ export default function KLayoutViewport(props: Props) {
       };
       link.onmessage = async (event) => {
         if (typeof event.data !== 'string') {
-          const image = await createImageBitmap(event.data);
-          context.drawImage(image, 0, 0, surface.width, surface.height);
-          image.close();
+          const data = event.data as ArrayBuffer;
+          if (data.byteLength < 48 || new DataView(data).getUint32(0) !== 0x4b4c4631) return; // not yet framed
+          const order = ++arrived;
+          const head = new DataView(data, 0, 48);
+          const [isRaw, width, height] = [4, 8, 12].map((at) => head.getUint32(at, true)) as [number, number, number];
+          const box = [16, 24, 32, 40].map((at) => head.getFloat64(at, true)) as Box;
+          let source: Blob | ImageData;
+          if (isRaw) {
+            const words = new Uint32Array(data, 48); // blue, green, red, alpha -> red, green, blue
+            for (let i = 0; i < words.length; i++) {
+              const v = words[i]!;
+              words[i] = 0xff000000 | (v & 0xff00) | ((v >>> 16) & 0xff) | ((v & 0xff) << 16);
+            }
+            source = new ImageData(new Uint8ClampedArray(data, 48), width, height);
+          } else source = new Blob([new Uint8Array(data, 48)], { type: 'image/png' });
+          const image = await createImageBitmap(source);
+          if (order < drawn || closed) return image.close();
+          drawn = order;
+          picture?.image.close();
+          picture = { image, box };
+          asked = 0;
+          if (!shown || (!unsent && !panning && performance.now() > moving)) shown = box;
+          schedule();
+          flush();
           surface.dataset.frames = String(Number(surface.dataset.frames ?? 0) + 1);
           return;
         }
@@ -284,10 +360,6 @@ export default function KLayoutViewport(props: Props) {
         surface.dataset.selected = state.selection.map((s) => s.layer).join(' '); // for tests
         surface.dataset.dirty = String(state.dirty);
         latest.current.onState?.(state);
-        if (waiting && message.ack >= waiting) {
-          waiting = 0;
-          move();
-        }
       };
     };
 
@@ -307,19 +379,27 @@ export default function KLayoutViewport(props: Props) {
     const down = (event: PointerEvent) => {
       stage.focus();
       surface.setPointerCapture(event.pointerId);
-      panning = event.button !== 0; // middle or right drag pans, as in KiCad: KLayout's middle drag
+      if (event.button !== 0) {
+        panning = at(event); // middle or right drag pans, as in KiCad
+        return;
+      }
+      flush(true); // the click means what is on screen
       mouse('mouse_move', event, 0);
-      mouse('mouse_pressed', event, panning ? 4 : 1);
+      mouse('mouse_pressed', event, 1);
     };
     const hover = (event: PointerEvent) => {
       const point = at(event);
       if (panning) {
-        pan = point;
-        move();
+        if (!shown) return;
+        const [l, b, r, t] = shown;
+        const dx = ((point.x - panning.x) * (r - l)) / surface.width;
+        const dy = ((point.y - panning.y) * (t - b)) / surface.height;
+        panning = point;
+        moved_to([l - dx, b + dy, r - dx, t + dy]);
         return;
       }
-      if (state) {
-        const [left, bottom, right, top] = state.box;
+      if (shown) {
+        const [left, bottom, right, top] = shown;
         latest.current.onCursor?.(
           Math.round((left + (point.x / surface.width) * (right - left)) * 1000),
           Math.round((top - (point.y / surface.height) * (top - bottom)) * 1000),
@@ -331,10 +411,7 @@ export default function KLayoutViewport(props: Props) {
     };
     const up = (event: PointerEvent) => {
       if (panning) {
-        panning = false;
-        pan = null;
-        mouse('mouse_move', event, 4);
-        mouse('mouse_released', event, 4);
+        panning = null;
       } else {
         mouse('mouse_move', event, 1);
         mouse('mouse_released', event, 0);
@@ -343,9 +420,14 @@ export default function KLayoutViewport(props: Props) {
     const double = (event: MouseEvent) => mouse('mouse_dblclick', event, 1); // ends a path or polygon
     const wheel = (event: WheelEvent) => {
       event.preventDefault();
-      const dy = event.deltaY > 0 ? 120 : -120;
-      zoom = { ...at(event), dy: Math.max(-480, Math.min(480, (zoom?.dy ?? 0) + dy)) };
-      move();
+      if (!shown) return;
+      const point = at(event);
+      const [l, b, r, t] = shown;
+      const factor = event.deltaY > 0 ? 1.2 : 1 / 1.2;
+      const [fx, fy] = [point.x / surface.width, point.y / surface.height];
+      const [x, y] = [l + fx * (r - l), t - fy * (t - b)]; // under the pointer: it stays there
+      const [w, h] = [(r - l) * factor, (t - b) * factor];
+      moved_to([x - fx * w, y - (1 - fy) * h, x + (1 - fx) * w, y + fy * h]);
     };
     const key = (event: KeyboardEvent) => {
       const ctrl = event.ctrlKey || event.metaKey;
@@ -366,6 +448,7 @@ export default function KLayoutViewport(props: Props) {
     surface.addEventListener('wheel', wheel, { passive: false });
     surface.addEventListener('contextmenu', noMenu);
     stage.addEventListener('keydown', key);
+    const look = setInterval(() => visible() !== onScreen && resize(), 200);
     const watcher = new ResizeObserver(resize);
     watcher.observe(stage);
     // The engine's findings, in nm as in the GDS (the shell's DRC dialog lists the same ones)
@@ -386,6 +469,7 @@ export default function KLayoutViewport(props: Props) {
       window.removeEventListener('rocket:zoom', go);
       closed = true;
       watcher.disconnect();
+      clearInterval(look);
       surface.removeEventListener('pointerdown', down);
       surface.removeEventListener('pointermove', hover);
       surface.removeEventListener('pointerup', up);
@@ -393,6 +477,8 @@ export default function KLayoutViewport(props: Props) {
       surface.removeEventListener('wheel', wheel);
       surface.removeEventListener('contextmenu', noMenu);
       stage.removeEventListener('keydown', key);
+      clearTimeout(settle);
+      picture?.image.close();
       socket?.close(); // none was opened when there is no server to reach
     };
   }, [props.url, props.gds]);

@@ -561,6 +561,12 @@ class LayoutViewServerEndpoint(WebSocketEndpoint):
 
         view.on_image_updated_event = update  # type: ignore[assignment]
 
+    def wants_pictures(self) -> bool:
+        return True
+
+    def picture(self, view: lay.LayoutView) -> bytes:
+        return quick_png(view.get_screenshot_pixels())
+
     async def timer(self, websocket: WebSocket) -> None:
         watched, sent = None, 0
         while True:
@@ -571,9 +577,9 @@ class LayoutViewServerEndpoint(WebSocketEndpoint):
                     if id(view) not in self.drawn:
                         self.watch(view)
                 view.timer()
-                if self.drawn[id(view)] != sent:
+                if self.drawn[id(view)] != sent and self.wants_pictures():
                     sent = self.drawn[id(view)]
-                    await self.send_image(websocket, quick_png(view.get_screenshot_pixels()))
+                    await self.send_image(websocket, self.picture(view))
             await asyncio.sleep(0.01)
 
     def buttons_from_js(self, js: dict[str, int]) -> int:
