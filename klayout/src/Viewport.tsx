@@ -118,7 +118,7 @@ export default function KLayoutViewport(props: Props) {
     const stage = host.current!;
     const surface = canvas.current!;
     const context = surface.getContext('2d')!;
-    let socket: WebSocket;
+    let socket: WebSocket | undefined;
     let state: ViewportState | null = null;
     let cells: ViewportCell[] = [];
     const ids = new Map<string, number>(); // layer name -> kweb's layer id
@@ -196,28 +196,31 @@ export default function KLayoutViewport(props: Props) {
       const width = Math.round(stage.clientWidth * devicePixelRatio);
       const height = Math.round(stage.clientHeight * devicePixelRatio);
       if (width < 2 || height < 2) return;
-      surface.width = width;
-      surface.height = height;
+      // setting a canvas size clears it, even to the size it has
+      if (surface.width !== width || surface.height !== height) {
+        surface.width = width;
+        surface.height = height;
+      }
       send('resize', { width, height });
     };
 
     const connect = () => {
       if (!latest.current.url) return setProblem(gone);
-      socket = new WebSocket(latest.current.url);
-      socket.binaryType = 'blob';
-      socket.onopen = () => {
+      const link = (socket = new WebSocket(latest.current.url));
+      link.binaryType = 'blob';
+      link.onopen = () => {
         waiting = 0;
         resize();
         command('open', latest.current.gds);
         latest.current.onReady?.(api);
       };
-      socket.onclose = () => {
+      link.onclose = () => {
         state = null;
         if (closed) return;
         setProblem(gone);
         setTimeout(connect, 1000);
       };
-      socket.onmessage = async (event) => {
+      link.onmessage = async (event) => {
         if (typeof event.data !== 'string') {
           const image = await createImageBitmap(event.data);
           context.drawImage(image, 0, 0, surface.width, surface.height);
@@ -366,7 +369,7 @@ export default function KLayoutViewport(props: Props) {
       surface.removeEventListener('wheel', wheel);
       surface.removeEventListener('contextmenu', noMenu);
       stage.removeEventListener('keydown', key);
-      socket.close();
+      socket?.close(); // none was opened when there is no server to reach
     };
   }, [props.url, props.gds]);
 

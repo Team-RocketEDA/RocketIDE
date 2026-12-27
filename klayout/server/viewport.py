@@ -442,6 +442,8 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
             project.size = (max(200, min(3840, int(js["width"]))), max(150, min(2160, int(js["height"]))))
             if session:
                 session.view.resize(*project.size)
+                if id(session.view) in self.drawn:  # a picture even at an unchanged size
+                    self.drawn[id(session.view)] += 1
             return
         if session is None:
             return

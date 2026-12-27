@@ -144,6 +144,9 @@ class ViewportTest(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(view.loaded["hierarchy"][0]["children"])
                 self.assertEqual(view.state["file"], "chip.gds")
                 self.assertTrue(view.frame.startswith(b"\x89PNG"))
+                view.frame = b""  # a page that cleared its canvas asks again at the same size
+                await view.command("resize", width=1400, height=800)
+                self.assertTrue(view.frame.startswith(b"\x89PNG"), "no picture at an unchanged size")
                 self.assertIn("met1", view.layers())
                 if viewport.LYP.is_file():  # the process's own colours and fill patterns
                     met1_look = view.layers()["met1"]
