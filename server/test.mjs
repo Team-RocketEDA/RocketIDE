@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// What the app's file server must get right. Needs app/ziro/setup: node --test app/ziro/test.mjs
+// What the app's file server must get right. Run ./setup first, then node --test server/test.mjs
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -63,6 +63,24 @@ test('gives the sheets the design reaches, and none outside its folder', async (
   const answer = await ask('GET', '/api/project?doc=top');
   assert.deepEqual(JSON.parse(answer.text).files.map((f) => f.name), ['top.kicad_sch', 'blocks/a.kicad_sch', 'blocks/b.kicad_sch']);
   assert.equal((await ask('GET', '/api/project?doc=other')).code, 404);
+});
+
+test('gives the model files the sheets name, and none outside the folder', async () => {
+  const b = path.join(folder, 'blocks/b.kicad_sch');
+  const was = fs.readFileSync(b, 'utf8');
+  fs.mkdirSync(path.join(folder, 'models'), { recursive: true });
+  fs.writeFileSync(path.join(folder, 'models/a.spice'), '* a\n');
+  fs.writeFileSync(path.join(folder, 'models/raw.spice'), '* raw\n');
+  fs.writeFileSync(path.join(folder, 'models/stim.cir'), '* stim\n');
+  fs.writeFileSync(path.join(root, 'secret.spice'), 'no\n');
+  fs.writeFileSync(b, '(kicad_sch (symbol (property "Sim.Library" "models/a.spice") (property "Sim.Params" "type=X lib=${KIPRJMOD}/models/raw.spice model=demo")) (text ".tran 1u 1m\\n.include \\"models/stim.cir\\"\\n.include \\"../secret.spice\\"" (at 0 0 0)))\n');
+  try {
+    const names = JSON.parse((await ask('GET', '/api/project?doc=top')).text).files.map((f) => f.name);
+    assert.deepEqual(names.filter((n) => !n.endsWith('.kicad_sch')), ['models/a.spice', 'models/stim.cir', 'models/raw.spice']);
+  } finally {
+    fs.writeFileSync(b, was);
+    fs.rmSync(path.join(folder, 'models'), { recursive: true });
+  }
 });
 
 // The worker leaves the board black in a narrow pane. No browser here: this holds our switch and ZIRO's.

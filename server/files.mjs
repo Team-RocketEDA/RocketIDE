@@ -13,8 +13,18 @@ function project(top) {
     if (!fs.realpathSync(full).startsWith(folder + path.sep)) throw new Error(`refused: ${name} is a link out of the folder`);
     const text = fs.readFileSync(full, 'utf8');
     files.set(name, text);
+    if (!name.endsWith('.kicad_sch')) return;
     for (const [, child] of text.matchAll(/\(property "Sheetfile" "([^"]+)"/g))
       visit(path.join(path.dirname(name), child));
+    // the Simulator's model files: named by a symbol, or by a directive in the sheet's text; relative to the
+    // project folder, and not followed further (the models are one flat file)
+    for (const [, model] of text.matchAll(/(?:\(property "Sim\.Library" "|\.(?:include|lib)\s+\\")([^"\\]+)/g))
+      visit(model);
+    for (const [, params] of text.matchAll(/\(property "Sim\.Params" "((?:\\.|[^"\\])*)"/g)) {
+      // Quoted SPICE parameters can contain spaces, including the model text itself.
+      for (const [, library] of params.matchAll(/(?:^|\s)lib=(\S+)|\\?"(?:\\(?!")|[^"\\])*\\?"/g))
+        if (library && !library.includes('\\') && !library.includes('"')) visit(library.replace(/^\$\{KIPRJMOD\}\//, ''));
+    }
   };
   visit(path.basename(top));
   visit(path.basename(top).replace(/\.kicad_sch$/, '.kicad_pro'));
