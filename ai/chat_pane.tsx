@@ -13,6 +13,7 @@ import { aiBridge, allBridges, type EditorKind, runAiTool, type ToolOutput } fro
 import { AgentStatus, useAgentLink } from './agent_link.js';
 import { hideDoc, showDoc } from './doc_viewer.js';
 import { Markdown } from './markdown.js';
+import { BuildProgress } from './build_progress.js';
 import { AI_AGENT_URL } from './ai_flag.js';
 import { aiTools } from './tools.js';
 import type { ChatEvent, ToolResult } from './protocol.js';
@@ -477,6 +478,7 @@ export function AiChatPane(): JSX.Element {
         </span>
       </div>
       <div className="ze-panel-body ze-ai-body">
+        <BuildProgress project={currentProject()} />
         <div className="ze-ai-list" ref={listRef}>
           {msgs.length === 0 && (
             <div className="ze-ai-empty">

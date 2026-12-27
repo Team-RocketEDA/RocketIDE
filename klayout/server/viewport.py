@@ -98,6 +98,33 @@ class ChipSession(demo.Session):
             node.name = name  # what kweb's layer list calls it
             node.visible = True
 
+    def reread(self) -> None:
+        """The file as it is now, seen as before: same area, cell, tool, layers and settings."""
+        box, cell, mode, layer = self.view.box(), self.top.name, self.mode, self.layer
+        parents, filled, labels, grid = self.parents, self.filled, self.labels, self.grid_um
+        keep = {key: self.view.get_config(key) for key in ("edit-path-width",)}
+        depth = (self.view.min_hier_levels, self.view.max_hier_levels)
+        looks = {(n.source_layer, n.source_datatype): (n.visible, n.fill_color, n.frame_color)
+                 for _, n in self.layer_nodes()}
+        self.load()
+        self.filled, self.labels = filled, labels
+        self.set_value("grid", grid)
+        for key, value in keep.items():
+            self.view.set_config(key, value)
+        if cell != self.top.name and self.layout.cell(cell) is not None:
+            self.go(cell)
+            self.parents = parents
+        for _, node in self.layer_nodes():
+            if look := looks.get((node.source_layer, node.source_datatype)):
+                node.visible, node.fill_color, node.frame_color = look
+        self._style_layers()
+        with contextlib.suppress(demo.EditError):
+            self.set_layer(layer)
+        self.set_mode(mode)
+        self.view.min_hier_levels, self.view.max_hier_levels = depth
+        self.view.zoom_box(box)
+        self.fit_labels()
+
     def _process_look(self) -> None:
         """Take the layer file's look; keep the drawing layers and any layer that holds something."""
         self.view.load_layer_props(str(LYP))
@@ -348,6 +375,7 @@ class Project:
     def __init__(self, root: Path) -> None:
         self.root = root.resolve()
         self.session: ChipSession | None = None
+        self.wanted: object = None
         self.read: tuple[Path, str] | None = None  # the open file as it was read or written
         self.size: tuple[int, int] | None = None
         self.marks: list[list[float]] = []
@@ -381,6 +409,7 @@ class Project:
 
     def open(self, name: object) -> str | None:
         """Show this file. Returns a warning when unsaved edits are kept instead of reading it."""
+        self.wanted = name  # asked for before it is built: refresh opens it when it appears
         path = self.gds(name, must_exist=True)
         # The same file again keeps the unsaved edits and the history, unless it changed on disk.
         found = stamp(path)
@@ -406,6 +435,41 @@ class Project:
         saved = self.session.save()
         self.read = stamp(saved)
         return saved
+
+    def refresh(self) -> str | None:
+        """Read the open file again if somebody else wrote it. Returns what to tell the person."""
+        if self.session is None:
+            if self.wanted is None:
+                return None
+            try:
+                db.Layout().read(str(self.gds(self.wanted, must_exist=True)))
+                self.open(self.wanted)
+            except (demo.EditError, RuntimeError):  # not there yet, or half written
+                return None
+            return f"{self.session.path.name} is built and shown"
+        if self.read is None or not self.read[0].is_file():
+            return None
+        path = self.read[0]
+        found = stamp(path)
+        if found == self.read:  # our own save, or only touched
+            return None
+        if self.session.dirty:
+            return f"{path.name} changed on disk. Your unsaved edits are kept and the new file is not shown."
+        try:
+            db.Layout().read(str(path))  # half written: the next event brings the rest
+        except RuntimeError:
+            return None
+        size = self.session.view.viewport_width(), self.session.view.viewport_height()
+        name, was = self.session.top.name, self.session.top.dbbox()
+        self.session.reread()
+        self.session.view.resize(*(self.size or size))
+        now = self.session.top.dbbox()
+        # another design (top cell or size): its whole is shown; the same one keeps the zoom
+        if self.session.top.name != name or any(abs(a - b) > 0.25 * max(b, 1) for a, b in
+                                                ((now.width(), was.width()), (now.height(), was.height()))):
+            self.session.view.zoom_fit()
+        self.read, self.marks = found, []
+        return f"{path.name} changed on disk and was reloaded"
 
     def save_copy(self) -> Path:
         """The drawing beside its file, under a free name; the file and the session stay as they are."""
@@ -510,6 +574,13 @@ class Editor(LayoutViewServerEndpoint, root=Path("."), editable=True):
         """Our messages; kweb's reader does the rest."""
         msg = js["msg"]
         project, session = self.project, self.project.session
+        if msg == "changed":  # the app saw a file change in the project
+            if said := project.refresh():
+                self.marker_group.clear()
+                for editor in list(project.editors):
+                    await editor.show()
+                await self.toast(said)
+            return
         if msg == "open":
             warning = project.open(js["file"])
             self.marker_group.clear()
@@ -748,16 +819,21 @@ class AgentSide:
 class LocalOnly:
     """The agent's HTTP door: no other host (DNS rebinding) and no web page but this server's own."""
 
-    def __init__(self, app: ASGIApp, port: int) -> None:
+    def __init__(self, app: ASGIApp, port: int, pages: list[int] | None = None) -> None:
         self.app = app
         self.hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        # the app's own pages, which may read the result files and nothing else over HTTP
+        self.pages = {f"{h}:{p}" for h in ("127.0.0.1", "localhost") for p in pages or []}
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http":
             headers = dict(scope["headers"])
             origin = headers.get(b"origin")
             if headers.get(b"host", b"").decode("latin-1") not in self.hosts or (
-                origin is not None and origin.decode("latin-1").removeprefix("http://") not in self.hosts
+                origin is not None
+                and origin.decode("latin-1").removeprefix("http://") not in self.hosts
+                and not (scope["method"] == "GET" and scope["path"] == "/api/results"
+                         and origin.decode("latin-1").removeprefix("http://") in self.pages)
             ):
                 await JSONResponse({"error": "local use only"}, 403)(scope, receive, send)
                 return
@@ -819,10 +895,22 @@ def build_app(root: Path, port: int, pages: list[int]) -> ASGIApp:
                              "stem": session.path.stem, "revision": name})
 
     tools = mcp.streamable_http_app()  # serves POST /mcp
-    routes = [WebSocketRoute("/ws", Endpoint), Route("/api/info", info),
+    async def results(request: Request) -> JSONResponse:
+        """The build's own result files; checks older than the last build are not shown as its results."""
+        out, found = shared.root / "out", {"project": named, "stages": [], "checks": []}
+        with contextlib.suppress(OSError, ValueError, KeyError):
+            found["stages"] = json.loads((out / "stages.json").read_text())["stages"]
+        with contextlib.suppress(OSError, ValueError):
+            built = (out / "stages.json").stat().st_mtime if (out / "stages.json").is_file() else 0
+            if (out / "check.json").stat().st_mtime >= built:
+                found["checks"] = json.loads((out / "check.json").read_text())
+        origin = request.headers.get("origin")
+        return JSONResponse(found, headers={"access-control-allow-origin": origin} if origin else {})
+
+    routes = [WebSocketRoute("/ws", Endpoint), Route("/api/results", results), Route("/api/info", info),
               Route("/api/revision", revision), Route("/api/snapshot", snapshot), Mount("/", tools)]
     app = Starlette(routes=routes, lifespan=lifespan)
-    return LocalOnly(app, port)
+    return LocalOnly(app, port, pages)
 
 
 def main() -> None:

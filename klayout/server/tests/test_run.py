@@ -176,7 +176,8 @@ class RefusedSaveTest(RunTest):
     def test_the_page_moves_and_a_box_lands_under_the_pointer(self) -> None:
         with sync_playwright() as p:
             browser = p.chromium.launch(executable_path=os.environ.get("ROCKET_CHROME") or None)
-            page = browser.new_page(viewport={"width": 1600, "height": 900})
+            page = browser.new_page(viewport={"width": 1600, "height": 900},
+                                    device_scale_factor=float(os.environ.get("ROCKET_DPR", "1")))
             page.set_default_timeout(20000)
             page.goto(self.url)
             page.get_by_text("IC Layout", exact=True).first.click()
@@ -240,6 +241,18 @@ class RefusedSaveTest(RunTest):
                  if all(abs(a - b) <= max(0.02, 2 * span / area["width"]) for a, b in zip(s["bbox_um"], wanted))],
                 f"no box at {wanted}: {said}",
             )
+            browser.close()
+
+    def test_a_file_change_reaches_the_window(self) -> None:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=os.environ.get("ROCKET_CHROME") or None)
+            page = browser.new_page(viewport={"width": 1600, "height": 900})
+            page.set_default_timeout(20000)
+            page.goto(self.url)
+            page.get_by_text("IC Layout", exact=True).first.click()
+            page.wait_for_function(DRAWN, timeout=90000)
+            self.change_outside()  # the app's own watcher says so: nothing is sent by the test
+            page.get_by_text("changed on disk and was reloaded").filter(visible=True).first.wait_for()
             browser.close()
 
 
