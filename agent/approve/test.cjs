@@ -167,3 +167,26 @@ test("the desktop records only what its own dialog showed and a person confirmed
   assert.equal(record.approver_kind, "person");
   assert.equal(await state(), "approved by Test Person");
 });
+
+test("the desktop's approval finds the chip's GDS from rocket.json by itself", async (t) => {
+  const { folder } = throwaway();
+  fs.writeFileSync(path.join(folder, "rocket.json"), JSON.stringify({ type: "chip", gds: "layout/top.gds" }));
+  fs.mkdirSync(path.join(folder, "layout"));
+  fs.writeFileSync(path.join(folder, "layout/top.gds"), "layout");
+  const handlers = {};
+  const frame = {};
+  const closed = [];
+  const window = { webContents: { executeJavaScript: async () => saved, mainFrame: {} }, on: (_name, made) => closed.push(made) };
+  const electron = {
+    BrowserWindow: function () {
+      return { webContents: { mainFrame: frame, on() {} }, removeMenu() {}, on() {}, loadFile() {}, focus() {} };
+    },
+    dialog: {},
+    ipcMain: { handle: (name, made) => (handlers[name] = made) },
+  };
+  install(window, { folder, layoutPort: 1 }, electron);
+  t.after(() => closed.forEach((done) => done()));
+  handlers["rocket-approve:open"]({ senderFrame: window.webContents.mainFrame });
+  const listed = await handlers["rocket-approve:list"]({ senderFrame: frame });
+  assert.ok(listed.files.includes("layout/top.gds"), listed.files.join(", "));
+});

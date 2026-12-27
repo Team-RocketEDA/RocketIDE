@@ -1540,6 +1540,14 @@ export function PcbEditor({
   const klApi = useRef<ViewportApi | null>(null);
   const [klState, setKlState] = useState<ViewportState | null>(null);
   const klDirty = useRef(false);
+  useEffect(() => {
+    window.rocketDiscardLayout = async () => {
+      for (let steps = 0; steps < 500 && klDirty.current; steps++) {
+        klApi.current?.command('undo');
+        await new Promise((done) => setTimeout(done, 60));
+      }
+    };
+  }, []);
   // Closing and Approve ask what is not in its file: the layout's edits live in KLayout until Save.
   useEffect(
     () =>
