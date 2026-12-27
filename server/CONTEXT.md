@@ -6,3 +6,5 @@
 | Ports and reset | `server/serve.mjs` | `server/ports.test.cjs`, `server/reset.test.cjs` |
 
 It answers only on 127.0.0.1.
+
+A file changed on disk: `server/watch.mjs` (the one watcher, `node --test server/test_watch.mjs`) sends it to the page, `server/watch_page.js` makes it the window event `rocket:files`. Editors listen; none watches by itself.
