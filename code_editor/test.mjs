@@ -19,8 +19,8 @@ let base;
 let server;
 
 before(async () => {
-  fs.cpSync(path.join(app, 'ziro/drawing/chip'), folder, { recursive: true });
-  fs.cpSync(path.join(app, 'schematic/chip/source'), path.join(folder, 'source'), { recursive: true });
+  fs.cpSync(path.join(app, 'examples/chip'), folder, { recursive: true });
+  fs.cpSync(path.join(app, 'examples/chip/source'), path.join(folder, 'source'), { recursive: true });
   fs.copyFileSync(path.join(app, 'code_editor/code-map.json'), path.join(folder, 'source/code-map.json'));
   server = http.createServer();
   await new Promise((done) => server.listen(0, '127.0.0.1', done));

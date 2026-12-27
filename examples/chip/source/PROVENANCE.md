@@ -10,3 +10,4 @@ Not edited here.
   `xschem -x -q --rcfile $PDK_ROOT/sky130A/libs.tech/xschem/xschemrc -n -s -o <folder>/ r2r_dac8_pdk.sch`,
   with the one line naming the file's local path removed.
 - `../layout/waveform_gen.gds`: copy of `exports/`, sha256 434d2bfdc54bebec579cf1aeef95294f8303e5afdcb6ee060204111f4976ed29.
+- `../netlist/waveform_gen.pnl.v`: the powered place-and-route netlist of that GDS (`runs/wave2/final/pnl/`), for LVS.
