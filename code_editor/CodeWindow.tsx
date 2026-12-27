@@ -410,10 +410,22 @@ export default function CodeWindow({ active }: { active: boolean }): JSX.Element
       .catch((e: Error) => say(`Code server not connected: ${e.message}`, true));
     const saved = () => void load().catch(() => undefined);
     window.addEventListener('rocket:saved', saved);
+    // Sources someone else added or removed: the list follows, and the first one opens if none is.
+    const listed = (event: Event) => {
+      const { files: changed } = (event as CustomEvent<{ files: { name: string; version: string | null }[] }>).detail;
+      if (!changed.some((f) => /\.(s?v|py)$/.test(f.name) && (!f.version || !projectRef.current?.sources.includes(f.name)))) return;
+      load()
+        .then(async (loaded) => {
+          if (!current.current && loaded.sources[0]) await show(loaded.sources[0]);
+        })
+        .catch((e: Error) => say(e.message, true));
+    };
+    window.addEventListener('rocket:files', listed);
     return () => {
       stopListening();
       moved.dispose();
       window.removeEventListener('rocket:saved', saved);
+      window.removeEventListener('rocket:files', listed);
       made.dispose();
       for (const one of files.current.values()) one.model.dispose();
       files.current.clear();
