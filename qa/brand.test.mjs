@@ -80,3 +80,9 @@ test('About says RocketEDA and what it is based on', () => {
   assert.match(about, /Based on .*ZiroEDA.*\(GPL-3\.0-or-later\)/);
   assert.match(about, /https:\/\/github\.com\/ZiroEDA\/ziro-designer/);
 });
+
+test('no support chat: the app ships no outside chat widget', () => {
+  const files = [...sources(), 'common/widgets/shell.css', 'designer/.env.production', 'designer/.env.example'];
+  const names = /ChatWidget|CHAT_WIDGET|chat-widget|setSupportChatOpener|ze-chat-(frame|handle|close)|Crisp/;
+  assert.deepEqual(files.filter((f) => fs.existsSync(path.join(repo, f)) && names.test(read(f))), []);
+});
