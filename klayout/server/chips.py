@@ -1,6 +1,6 @@
 """The two real chips of the demo, and the private copies the demo works on.
 
-The sources belong to another project (~/github/rocketEDA) and are only ever
+The sources belong to another project (DEMO_CHIP_ROOT) and are only ever
 read. They are not committed here: on first use each one is copied into
 `originals/`, and `work/` holds the copy that the demo opens and saves.
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ORIGINALS = HERE / "originals"
 WORK = HERE / "work"
-SOURCE_ROOT = Path(os.environ.get("DEMO_CHIP_ROOT", Path.home() / "github/rocketEDA"))
+SOURCE_ROOT = Path(os.environ.get("DEMO_CHIP_ROOT", HERE.parents[1] / "examples"))
 
 
 @dataclass(frozen=True)
@@ -50,11 +50,12 @@ BIG = Chip(
 EDIT = Chip(
     key="edit",
     title="Waveform generator",
-    source="waveform-generator/exports/waveform_gen.gds",
+    source="chip/layout/waveform_gen.gds",
     sha256="434d2bfdc54bebec579cf1aeef95294f8303e5afdcb6ee060204111f4976ed29",
     editable=True,
 )
-CHIPS = (BIG, EDIT)
+# the big one is not in this repository: it shows only where DEMO_CHIP_ROOT has it
+CHIPS = tuple(c for c in (BIG, EDIT) if c.original.is_file() or (SOURCE_ROOT / c.source).is_file())
 
 
 def _digest(path: Path) -> str:

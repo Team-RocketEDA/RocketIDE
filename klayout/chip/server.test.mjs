@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { layoutVitePlugin } from './server.mjs';
 
-const source = process.env.ROCKET_TEST_GDS || path.join(os.homedir(), 'github/rocketEDA/waveform-generator/exports/waveform_gen.gds');
+const source = process.env.ROCKET_TEST_GDS || path.join(import.meta.dirname, '../../examples/chip/layout/waveform_gen.gds');
 
 function chip() {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'rocket-chip-'));

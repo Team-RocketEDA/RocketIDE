@@ -54,7 +54,7 @@ const server = await vite
     },
     plugins: [
       // before fileApi: it wraps opening and saving of a chip project
-      layoutVitePlugin({ designs, starting: process.env.ROCKET_CHIP_GDS || path.join(repo, 'klayout/server/originals/waveform_gen.gds') }),
+      layoutVitePlugin({ designs, starting: process.env.ROCKET_CHIP_GDS || path.join(repo, 'examples/chip/layout/waveform_gen.gds') }),
       fileApi({ port, designs, ziro }),
       // the sims server answers only its own origin, so the plots read its numbers through this one
       {

@@ -13,7 +13,7 @@ import klayout.db as db
 
 import gds
 
-GDS = Path(os.environ.get("ROCKET_TEST_GDS", Path.home() / "github/rocketEDA/waveform-generator/exports/waveform_gen.gds"))
+GDS = Path(os.environ.get("ROCKET_TEST_GDS", Path(__file__).resolve().parents[2] / "examples/chip/layout/waveform_gen.gds"))
 
 
 def contents(path: Path) -> collections.Counter[tuple[object, ...]]:

@@ -46,5 +46,5 @@ lines. No PDK file is copied.
 ## The two chips
 
 `mac_array.gds` and `waveform_gen.gds` belong to the RocketEDA project. They are
-copied from `~/github/rocketEDA` on this computer at first start and are not in
+copied from `examples/` or the folder `DEMO_CHIP_ROOT` names at first start and are not in
 Git.
