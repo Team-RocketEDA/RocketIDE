@@ -2,3 +2,4 @@
 examples/chip/*           Team-RocketEDA's waveform generator, MIT (examples/chip/source/LICENSE, PROVENANCE.md); KiCad symbols: examples/LICENSE-KiCad.md
 examples/chip/layout/*    the same project's GDS export; its standard cells are SkyWater sky130, Apache-2.0 (NOTICE.md)
 examples/board/*          our own example board, made by our tools; KiCad footprints CC-BY-SA 4.0 (examples/LICENSE-KiCad.md)
+examples/waveform-generator/*  Team-RocketEDA's waveform generator, MIT (LICENSE and PROVENANCE.md in that folder); sky130 device names, Apache-2.0
