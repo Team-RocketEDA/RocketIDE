@@ -97,7 +97,7 @@ import type { BOARD_CONNECTED_ITEM } from '@ziroeda/pcbnew/board_connected_item.
 import { Infobar } from '@ziroeda/common/widgets/wx_infobar.js';
 import { useHotkeyCyclePopup } from '@ziroeda/common/dialogs/hotkey_cycle_popup_ui.js';
 import type { WX_INFOBAR, WX_INFOBAR_HYPERLINK } from '@ziroeda/common/eda_base_frame.js';
-import { buildPcbMenus } from './menubar_pcb_editor.js';
+import { buildIcMenus } from './menubar_ic.js';
 import { enabledLayerNames, netNamesByCode, usePcbItemDialogs } from '@ziroeda/pcbnew/pcb_base_edit_frame_ui.js';
 import { itemHasEditableCorners } from '@ziroeda/pcbnew/tools/edit_tool.js';
 
@@ -505,7 +505,8 @@ import {
   gridSizeToIU,
   gridSizesIU,
 } from '@ziroeda/common/settings/grid_settings_ui.js';
-import { PCB_CONTROL, PCB_DEFAULT_TOOLBARS } from './toolbars_pcb_editor.js';
+import { IC_LEFT, IC_RIGHT, IC_TOP, MODE_BUTTON } from './toolbars_ic.js';
+import { IcPanels } from './panels_ic.js';
 import { chip, showProject } from '@rocket/klayout/chip/chip.js';
 import '@ziroeda/common/widgets/shell.css';
 import { ShowAboutDialog } from '@ziroeda/common/dialog_about/AboutDialog_main.js';
@@ -1223,10 +1224,6 @@ export function PcbEditor({
    * never reads `DefaultToolbarConfig` itself, which is what lets Preferences >
    * Toolbars change what is drawn.
    */
-  const pcbTopBar = useToolbarEntries('pcbnew', 'TOP_MAIN', PCB_DEFAULT_TOOLBARS);
-  const pcbAuxBar = useToolbarEntries('pcbnew', 'TOP_AUX', PCB_DEFAULT_TOOLBARS);
-  const pcbLeftBar = useToolbarEntries('pcbnew', 'LEFT', PCB_DEFAULT_TOOLBARS);
-  const pcbRightBar = useToolbarEntries('pcbnew', 'RIGHT', PCB_DEFAULT_TOOLBARS);
   /**
    * The board the frame is born with: an empty one.
    *
@@ -6425,6 +6422,22 @@ export function PcbEditor({
     onPersistFiles?.(persist);
   };
 
+  const icXY = useRef<HTMLSpanElement>(null);
+  const [icShow, setIcShow] = useState({ filled: true, labels: true, cellContents: true, panels: true });
+  // A toolbar or menu id: the frame's own, a view switch, or one of KLayout's commands.
+  function onIc(id: string): void {
+    if (id === 'lvs') return setLvsOpen(true);
+    if (id === 'runDRC' || id === 'showEeschema' || id === 'close') return onTopAction(id);
+    if (id === 'filled' || id === 'labels' || id === 'cellContents' || id === 'panels') {
+      const on = !icShow[id];
+      setIcShow({ ...icShow, [id]: on });
+      if (id === 'filled') klApi.current?.command('fill', on);
+      if (id === 'labels') klApi.current?.command('labels', on);
+      if (id === 'cellContents') klApi.current?.command('depth', on ? 99 : 0);
+      return;
+    }
+    klApi.current?.action(id);
+  }
   const onTopAction = (id: string): void => {
     if (klayout && klApi.current?.action(id)) return;
     switch (id) {
@@ -6976,42 +6989,24 @@ export function PcbEditor({
    * needs to know about the board arrives as `PcbMenuState`, which is counts
    * and flags rather than the selection itself.
    */
-  const menus: Menu[] = buildPcbMenus(
-    {
-      action: onTopAction,
-      tool: (aTool: string) => {
-        if (dispatchingHotkey.current) armedByHotkey.current = aTool;
-        setActiveTool(aTool);
-      },
-      toggle: onLeftToggle,
-      language: commonCfg.system.language,
-      onSelectLanguage: (label: string) =>
-        updateCommonSettings((c) => {
-          c.system.language = label;
-        }),
-      showHotkeys: showHotkeyList,
-      showAbout: () => setAboutOpen(true),
-    },
-    {
-      hasSchematic: !!onShowSchematic,
-      hasFootprintEditor: !!onShowFootprintEditor,
-      highContrast: contrast !== 'normal',
-      flipBoard: flipView,
-    },
-    {
-      showProperties: leftToggles.has('showProperties'),
-      showLayersManager: leftToggles.has('showLayersManager'),
-      showSearch: leftToggles.has('showSearch'),
-      showNetInspector: leftToggles.has('showNetInspector'),
-      zoneDisplayFilled: leftToggles.has('zoneDisplayFilled'),
-      zoneDisplayOutline: leftToggles.has('zoneDisplayOutline'),
-      padDisplayMode: leftToggles.has('padDisplayMode'),
-      viaDisplayMode: leftToggles.has('viaDisplayMode'),
-      trackDisplayMode: leftToggles.has('trackDisplayMode'),
-      graphicsOutlines: leftToggles.has('graphicsOutlines'),
-      textOutlines: leftToggles.has('textOutlines'),
-    },
+  const icNumber = (name: 'width' | 'grid', what: string, now: number | undefined, offered: number[]) => (
+    <Combo
+      title={`${what}, um`}
+      value={String(now ?? '')}
+      options={[...new Set([...offered, ...(now ? [now] : [])])].sort((a, b) => a - b).map((v) => ({ value: String(v), label: `${what} ${v} um` }))}
+      onChange={(v) => klApi.current?.command(name, Number(v))}
+    />
   );
+  const icToggled = new Set(Object.entries(icShow).flatMap(([id, on]) => (on ? [id] : [])));
+  const picked = klState?.selection ?? [];
+  const icSelected = picked.length
+    ? (() => {
+        const xs = picked.flatMap((s) => [s.bbox_nm[0]!, s.bbox_nm[2]!]);
+        const ys = picked.flatMap((s) => [s.bbox_nm[1]!, s.bbox_nm[3]!]);
+        return `${picked.length} selected  ${((Math.max(...xs) - Math.min(...xs)) / 1000).toFixed(3)} x ${((Math.max(...ys) - Math.min(...ys)) / 1000).toFixed(3)} um`;
+      })()
+    : '';
+  const menus: Menu[] = buildIcMenus(onIc);
 
   menusRef.current = menus;
 
@@ -7108,213 +7103,38 @@ export function PcbEditor({
           </>
         }
       />
+      <Toolbar entries={IC_TOP} orientation="horizontal" onActivate={onIc} />
+
       <Toolbar
-        entries={chip.on ? pcbTopBar.map((entry) =>
-          typeof entry !== 'string' && 'id' in entry && entry.id === 'updatePcbFromSch'
-            ? { ...entry, title: 'Compare Layout with Schematic… (F8)' }
-            : entry
-        ) : pcbTopBar}
+        entries={[{ control: 'layer' }, 'sep', { control: 'width' }, { control: 'grid' }, { control: 'depth' }, 'sep', { control: 'labelText' }]}
         orientation="horizontal"
-        disabledIds={klayout ? undefined : withSaveEnablement(topDisabled, dirty)}
-        onActivate={onTopAction}
-        trailing={
-          TopToolbarExtra && (
-            <TopToolbarExtra frame={() => frameRef.current} fileName={fileName ?? ''} />
-          )
-        }
+        onActivate={onIc}
         controls={{
-          /**
-           * `UpdateVariantSelectionCtrl` (`toolbars_pcb_editor.cpp:503`) fills
-           * this from `BOARD::GetVariantNamesForUI()`, which is
-           * `GetDefaultVariantName()` plus the board's own variant names,
-           * sorted with the default pinned first (`board.cpp`, `string_utils.cpp:1864`).
-           * `< Default >` is that name, spelled exactly (`string_utils.cpp:57`).
-           *
-           * Our board model carries no variant names, so the list is the
-           * default alone — which is also what a stock KiCad board shows, and
-           * what a live pcbnew on the ecc83 demo shows. Design variants are
-           * not ported, so the control does not pretend to switch anything.
-           */
-          /* A wxChoice like the five on the bar below, so it takes the same
-             GTK metrics — the border, the radius, the chevron and the face.
-             As a bare `<select>` it was drawing the browser's widget: no
-             border at all, a heavier chevron and a lighter fill.
-
-             Only `< Default >`, because design variants are not modelled here
-             yet; that is a missing *list*, not a missing control, so the
-             control is present and shows the one variant every board has. */
-          [PCB_CONTROL.currentVariant]: (
+          layer: (
             <Combo
-              title={wxGetTranslation('Select the current variant to display and edit.')}
-              value="default"
-              options={[{ value: 'default', label: '< Default >' }]}
-              onChange={() => {}}
+              title="Drawing layer (GDS layer/datatype)"
+              value={klState?.layer ?? ''}
+              options={(klState?.layers ?? []).map((l) => ({ value: l.name, label: `${l.name}  ${l.layer}/${l.datatype}` }))}
+              onChange={(v) => klApi.current?.command('activeLayer', String(v))}
             />
           ),
-        }}
-      />
-
-      {/* TOP_AUX toolbar (toolbars_pcb_editor.cpp:365-386). A real
-          ACTION_TOOLBAR upstream, docked at .Top().Layer(5) — not a strip of
-          loose widgets, which is what this was: a bare flex div writing its own
-          gap, padding, face and a 1px #333 bottom rule the shared toolbar rule
-          suppresses between two stacked bars. Its three "buttons" read
-          "auto" / "pair" / "locks" in the user-agent font because a bare
-          <button type="button"> takes it. The five combos are AppendControl slots and are
-          supplied through `controls`, as KiCad supplies them through
-          RegisterCustomToolbarControlFactory. */}
-      <Toolbar
-        entries={pcbAuxBar}
-        orientation="horizontal"
-        onActivate={onTopAction}
-        /* `PCB_EDIT_FRAME`'s check for `PCB_ACTIONS::autoTrackWidth`:
-           `return GetDesignSettings().m_UseConnectedTrackWidth;`
-           (pcb_edit_frame.cpp:1250). */
-        toggled={autoTrackWidth ? AUTO_TRACK_WIDTH_ON : EMPTY_TOGGLED}
-        controls={{
-          /* Every one of these five was a bare `<select>`, so GTK's wxChoice
-             metrics — the height, the padding, the chevron and its gutter, the
-             font — were the *browser's* instead of ours, and the whole bar sat
-             visibly narrower and shorter than pcbnew's. `Combo` is the widget
-             that carries those tokens, and GerbView's identical TOP_AUX has
-             used it all along; this bar was the one that never got it. */
-          [PCB_CONTROL.trackWidth]: (
-            <span data-guide="track-width" style={{ display: 'contents' }}>
-              <Combo
-                title={wxGetTranslation(
-                  "Select the default width for new tracks. Note that this width can be overridden by the board minimum width, or by the width of an existing track if the 'Use Existing Track Width' feature is enabled.",
-                )}
-                value={String(trackSel)}
-                options={[
-                  { value: '0', label: wxGetTranslation('Track: use netclass width') },
-                  ...trackWidthList.map((w, i) => ({
-                    value: String(i + 1),
-                    label: wxFormat(
-                      wxGetTranslation('Track: %s mm (%s mils)'),
-                      auxMM(w),
-                      auxMils(w),
-                    ),
-                  })),
-                ]}
-                onChange={(v) => setTrackSel(Number(v))}
-              />
-            </span>
-          ),
-          [PCB_CONTROL.viaDiameter]: (
+          width: icNumber('width', 'Wire width', klState?.widthUm, [0.14, 0.17, 0.2, 0.3, 0.5, 1]),
+          grid: icNumber('grid', 'Grid', klState?.gridUm, [0.005, 0.01, 0.05, 0.1, 0.5, 1]),
+          depth: (
             <Combo
-              title={wxGetTranslation('Via size')}
-              value={String(viaSel)}
-              options={[
-                { value: '0', label: wxGetTranslation('Via: use netclass sizes') },
-                ...viaSizeList.map((v, i) => ({
-                  value: String(i + 1),
-                  label:
-                    v.drill > 0
-                      ? wxFormat(
-                          wxGetTranslation('Via: %s / %s mm (%s / %s mils)'),
-                          auxMM(v.diameter),
-                          auxMM(v.drill),
-                          auxMils(v.diameter),
-                          auxMils(v.drill),
-                        )
-                      : wxFormat(
-                          wxGetTranslation('Via: %s mm (%s mils)'),
-                          auxMM(v.diameter),
-                          auxMils(v.diameter),
-                        ),
-                })),
-              ]}
-              onChange={(v) => setViaSel(Number(v))}
+              title="Hierarchy depth shown"
+              value={String(klState?.depth ?? 99)}
+              options={[...new Set([0, 1, 2, 3, 99, klState?.depth ?? 99])].map((d) => ({ value: String(d), label: d >= 99 ? 'All levels' : `Depth ${d}` }))}
+              onChange={(v) => klApi.current?.command('depth', Number(v))}
             />
           ),
-          /* `PCB_LAYER_BOX_SELECTOR::Resync` (pcb_layer_box_selector.cpp:90-101):
-             the layer's colour swatch, its name, and — through
-             `AddHotkeyName( layername, action->GetHotKey(), IS_COMMENT )` — the
-             hotkey of the action that switches to it, in parentheses. Only
-             `layerTop` and `layerBottom` carry a default hotkey
-             (pcb_actions.cpp:1873, :2129), so F.Cu and B.Cu read "(PgUp)" and
-             "(PgDn)" and every inner layer reads as its bare name, which is
-             `AddHotkeyName`'s own empty-keyname branch.
-
-             The swatch is `Combo`'s, not a span of ours: its `swatch` option is
-             modelled on this very call (see ComboOption). */
-          [PCB_CONTROL.layerSelector]: (
-            <Combo
-              ariaLabel={wxGetTranslation('Active layer')}
-              value={activeLayer}
-              options={enabledLayerNames(frameRef.current?.GetBoard()).map((name) => ({
-                value: name,
-                label: layerBoxLabel(layerName(name), name),
-                swatch: layerColor(name),
-              }))}
-              onChange={(v) => switchActiveLayer(v)}
+          labelText: (
+            <input
+              title="Text for the Label tool"
+              placeholder="Label text"
+              style={{ width: 140 }}
+              onChange={(e) => klApi.current?.command('labelText', e.target.value)}
             />
-          ),
-          /* GRID_MENU::BuildChoiceList: `"%s%s (%s)"`, both halves formatted by
-             GRID::MessageText with aDisplayUnits true, so both carry the unit
-             suffix EDA_UNIT_UTILS::GetText gives — which is "mils", plural.
-             This wrote a singular "mil". */
-          [PCB_CONTROL.gridSelect]: (
-            <Combo
-              title={wxGetTranslation('Grid')}
-              value={String(gridIU)}
-              options={[
-                ...PCB_GRIDS.map((g) => ({
-                  value: String(g),
-                  label: `${fmtCoord(g)}${unitText(unitLabel)} (${
-                    unitLabel === 'mils'
-                      ? `${auxMM(g)}${unitText('mm')}`
-                      : `${auxMils(g)}${unitText('mils')}`
-                  })`,
-                })),
-                ...(PCB_GRIDS.includes(gridIU)
-                  ? []
-                  : [
-                      { value: String(gridIU), label: `${fmtCoord(gridIU)}${unitText(unitLabel)}` },
-                    ]),
-              ]}
-              onChange={(v) => {
-                setGridIUStored(Number(v));
-                requestDraw();
-              }}
-            />
-          ),
-          [PCB_CONTROL.zoomSelect]: (
-            <Combo
-              title={wxGetTranslation('Zoom')}
-              value={String(zoomSelValue)}
-              options={[
-                { value: 'auto', label: ZOOM_AUTO_LABEL },
-                ...(zoomCustom !== null
-                  ? [{ value: 'custom', label: zoomSelectLabel(zoomCustom) }]
-                  : []),
-                ...ZOOM_LIST.pcbnew.map((z) => ({
-                  value: String(z),
-                  label: zoomSelectLabel(z),
-                })),
-              ]}
-              onChange={(v) => {
-                // "Picking the custom entry means keep the current zoom, so nothing to do."
-                if (v === 'custom') return;
-                if (v === 'auto') zoomToFit();
-                else setZoomPreset(Number(v));
-              }}
-            />
-          ),
-          /* A wxCheckBox labelled "Override locks" (eda_draw_frame.cpp:240),
-             not a button. Its command is not ported, so it is disabled.
-
-             `.ze-check` is the shared wxCheckBox row — it centres the indicator
-             against its label and sets the gap between them from
-             --check-margin, both of which GTK does for a real one. Stating
-             nothing, this was an inline `<input>` sitting on the text baseline,
-             so the box rode visibly high beside the words and the gap was the
-             browser's, not the theme's. */
-          [PCB_CONTROL.overrideLocks]: (
-            <label className="ze-check">
-              <input type="checkbox" disabled />
-              {wxGetTranslation('Override locks')}
-            </label>
           ),
         }}
       />
@@ -7371,15 +7191,7 @@ export function PcbEditor({
           </>
         )}
 
-        <Toolbar
-          entries={pcbLeftBar}
-          app="pcbnew"
-          orientation="vertical"
-          side="left"
-          toggled={leftToggles}
-          disabledIds={leftDisabled}
-          onActivate={onLeftToggle}
-        />
+        <Toolbar entries={IC_LEFT} orientation="vertical" side="left" toggled={icToggled} onActivate={onIc} />
 
         {/* `CreateInfoBar()` puts WX_INFOBAR at AUI layer 1: its own pane ABOVE
             the canvas, not something drawn inside it. That distinction is load
@@ -7495,6 +7307,9 @@ export function PcbEditor({
                 gds={klayout.gds}
                 onReady={(api) => (klApi.current = api)}
                 onState={setKlState}
+                onCursor={(x, y) => {
+                  if (icXY.current) icXY.current.textContent = `x ${(x / 1000).toFixed(3)}  y ${(y / 1000).toFixed(3)} um`;
+                }}
               />
             )}
             {error && (
@@ -7556,135 +7371,17 @@ export function PcbEditor({
         </div>
 
         <Toolbar
-          entries={klayout ? KLAYOUT_RIGHT_BAR : pcbRightBar}
+          entries={IC_RIGHT}
           orientation="vertical"
           side="right"
-          activeTool={activeTool}
-          onActivate={(id) => {
-            if (klayout && klApi.current?.action(id) && id === 'deleteTool') return;
-            setActiveTool(id);
-          }}
+          activeTool={MODE_BUTTON[klState?.mode ?? ''] ?? 'select'}
+          onActivate={onIc}
         />
 
         {/* LayersManager + SelectionFilter dock: Right().Layer(4), outside the
             Right().Layer(3) toolbar (pcb_edit_frame.cpp AUI setup), i.e. at the
             window edge with the toolbar between it and the canvas. */}
-        {showAppearance && (
-          <>
-            {/* The same sash GerbView's layers pane uses; wxAUI gives every dock
-              one, so it belongs in ui/ rather than here. It is a sibling of
-              the pane for the reason the Properties one is - see there - and
-              it comes FIRST because this dock's canvas-facing edge is its
-              left. The clamps are unchanged: MinSize 200, and 500 past which
-              the canvas suffers. */}
-            <DockSash edge="left" width={appWidth} min={200} max={500} onResize={setAppWidth} />
-            <div className="ze-rightdock" style={{ width: appWidth }}>
-              <div className="ze-panel grow">
-                <div className="ze-panel-header">{wxGetTranslation('Appearance')}</div>
-                {/* APPEARANCE_CONTROLS. The identical widget the footprint editor
-                  builds; everything below is data this frame supplies. */}
-                <AppearanceControls
-                  tab={tab}
-                  onTab={setTab}
-                  layerRows={klState ? klState.layers.map((l) => l.name) : layerRows}
-                  layerName={klState ? (name) => name : layerName}
-                  layerColor={klState ? (name) => klLayer(name)?.colour ?? '' : layerColor}
-                  activeLayer={klState ? (klState.layers.find((l) => l.active)?.name ?? '') : activeLayer}
-                  onActiveLayer={klState ? (name) => klApi.current?.command('activeLayer', name) : setActiveLayer}
-                  visibleLayers={klState ? new Set(klState.layers.filter((l) => l.visible).map((l) => l.name)) : visible}
-                  onToggleLayer={klState ? (name) => klApi.current?.setLayer(name, { visible: !klLayer(name)?.visible }) : toggleLayer}
-                  onLayerContextMenu={(x, y) => setLayerMenu({ x, y })}
-                  objects={objects}
-                  onToggleObject={(key) => {
-                    if (key === 'ratsnest') onRatsnestObjectVisibility(!objects.ratsnest);
-                    else setObjects((p) => toggleObject(p, key));
-                  }}
-                  objectColor={(key) => PCB_OBJECT_COLORS[key]}
-                  opacity={opacity}
-                  onOpacity={(key, value) => setOpacity((p) => ({ ...p, [key]: value }))}
-                  contrast={contrast}
-                  onContrast={onHighContrastMode}
-                  flipBoard={flipView}
-                  onFlipBoard={toggleFlip}
-                  layerOptionsOpen={layerOptsOpen}
-                  onLayerOptionsOpen={setLayerOptsOpen}
-                  nets={{
-                    nets: netRows,
-                    onNetColor: setNetColor,
-                    // APPEARANCE_CONTROLS' net row: BOARD_INSPECTION_TOOL's
-                    // show/hideNetInRatsnest with the net code.
-                    onNetVisibility: (code) => {
-                      frameRef.current
-                        ?.GetToolManager()
-                        ?.RunAction(
-                          hiddenNets.has(code)
-                            ? PCB_ACTIONS.showNetInRatsnest
-                            : PCB_ACTIONS.hideNetInRatsnest,
-                          code,
-                        );
-                      refreshInspectionMirrorRef.current();
-                    },
-                    netclasses: netclassRows,
-                    // APPEARANCE_CONTROLS::onNetclassColorChanged
-                    // (appearance_controls.cpp:3368-3387): the class's own PCB colour.
-                    onNetclassColor: (cls, picked) => {
-                      const netSettings = frameRef.current
-                        ?.GetBoard()
-                        ?.GetDesignSettings().m_NetSettings;
-                      if (!netSettings) return;
-                      netSettings.GetNetClassByName(cls).SetPcbColor(picked);
-                      netSettings.RecomputeEffectiveNetclasses();
-                      saveProjectSettings();
-                      setBoardSettingsRev((n) => n + 1);
-                    },
-                    onNetclassVisibility: (cls) =>
-                      setHiddenClasses((p) => {
-                        const next = new Set(p);
-                        if (next.has(cls)) next.delete(cls);
-                        else next.add(cls);
-                        return next;
-                      }),
-                    onConfigureNetclasses: () => {
-                      setBoardSetupPage('netclasses');
-                      setBoardSetupOpen(true);
-                    },
-                    netColorMode,
-                    onNetColorMode: onNetColorMode,
-                    ratsnestMode,
-                    onRatsnestMode: onRatsnestMode,
-                    optionsOpen: netOptsOpen,
-                    onOptionsOpen: setNetOptsOpen,
-                  }}
-                  presetItems={presetItems}
-                  preset={preset}
-                  onPreset={onPresetChoice}
-                  deletePresetDisabled={userPresets.length === 0}
-                  viewportItems={viewportItems}
-                  viewport={viewportSel}
-                  onViewport={onViewportChoice}
-                  deleteViewportDisabled={viewports.length === 0}
-                />
-              </div>
-
-              {/* `.fixed` is `dock_proportion = 0` —
-                `m_auimgr.GetPane( "SelectionFilter" ).dock_proportion = 0`
-                (pcbnew/pcb_edit_frame.cpp:422). A docked pane grows by default;
-                this is the pane that declares it does not. */}
-              <div className="ze-panel fixed">
-                <div className="ze-panel-header">{wxGetTranslation('Selection Filter')}</div>
-                <div className="ze-panel-body no-inset">
-                  {/* PANEL_SELECTION_FILTER — the same widget the footprint
-                    editor docks. Right-clicking a category pops "Only <label>". */}
-                  <SelectionFilterPanel
-                    filter={selFilter}
-                    onChange={setSelFilter}
-                    onContextMenu={(x, y, item) => setFilterMenu({ x, y, item })}
-                  />
-                </div>
-              </div>
-            </div>
-          </>
-        )}
+        {icShow.panels && <IcPanels state={klState} api={() => klApi.current} width={260} />}
 
         {/* The Design Blocks pane: Right().Layer( 5 ), outside the Appearance dock
             (pcb_edit_frame.cpp:370-382). MinSize 240 x 60, BestSize 300 wide. */}
@@ -9074,22 +8771,15 @@ export function PcbEditor({
       {/* pcbnew's 8-field KISTATUSBAR — the pane order and widths are
           KiStatusBar's, shared with every other draw frame. */}
       <KiStatusBar
-        testIds={{
-          message: 'pcb-status-msg',
-          coords: 'pcb-absolute-coords',
-          deltas: 'pcb-relative-coords',
-          tool: 'pcb-tool-msg',
-          constraint: 'pcb-constraint-msg',
-        }}
+        testIds={{ message: 'ic-status-msg', coords: 'ic-coords', deltas: 'ic-selected', tool: 'ic-tool', constraint: 'ic-drc' }}
         fields={{
-          // Written by the draw, never by React: see zoomFieldRef.
-          zoom: <span ref={zoomFieldRef} />,
-          coords: <span ref={statusReadout.coordsRef} />,
-          deltas: <span ref={statusReadout.deltasRef} />,
-          grid: gridText,
-          units: unitsMsg(unitLabel),
-          tool: toolMsg,
-          constraint: constraintMsg,
+          zoom: <span>{klState?.cell ?? ''}</span>,
+          coords: <span ref={icXY} />,
+          deltas: <span>{icSelected}</span>,
+          grid: klState ? `grid ${klState.gridUm} um` : '',
+          units: klState?.layer ?? '',
+          tool: klState?.mode ?? '',
+          constraint: chip.drcState,
         }}
       />
     </div>
