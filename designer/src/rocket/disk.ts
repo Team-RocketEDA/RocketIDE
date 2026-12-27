@@ -172,7 +172,7 @@ window.addEventListener('rocket:redrawn', (event) => {
   const book = disk.book(first);
   if (!book) return;
   const work = pending(first).filter((name) => files.includes(name) && book.reported.get(name) !== ours.get(name));
-  for (const name of files) held.set(name, book.reported.get(name));
+  for (const name of files) held.set(name, book.reported.get(name) ?? asEditorWrites(book.onDisk.get(name) ?? ''));
   disk.redrawn(first, files);
   for (const name of work) {
     const text = held.get(name);
@@ -189,21 +189,34 @@ type Changed = { name: string; version: string | null };
 window.addEventListener('rocket:files', (event) => void reload((event as CustomEvent<{ files: Changed[] }>).detail.files));
 
 async function reload(changed: Changed[]): Promise<void> {
-  const names = changed.filter((f) => f.version && f.name.endsWith('.kicad_sch')).map((f) => f.name);
+  const names = changed.filter((f) => f.version && f.name.endsWith('.kicad_sch') && !f.name.includes('.kept-')).map((f) => f.name);
   const book = disk.book(first);
   if (!names.length || !book) return;
   const project = await read(first);
   if (!project) return;
   report();
   const mine = pending(first);
+  const id = (await listProjects()).find((p) => p.name === first)?.id;
   for (const { name, text } of project.files) {
-    if (!names.includes(name) || !book.onDisk.has(name) || book.onDisk.get(name) === text) continue;
+    // a drawn sheet is the generator's: it is not written from this window, and it keeps its old drawing here
+    if (!names.includes(name) || book.redrawn.has(name) || book.onDisk.get(name) === text) continue;
     if (mine.includes(name)) {
+      // the base stays as it was, so a Save of this file is refused rather than written over the change
       window.dispatchEvent(new CustomEvent('rocket:note', { detail: `${name} changed on disk. Your unsaved edits are kept; it was not reloaded.` }));
       continue;
     }
-    disk.fresh(first, name, text);
-    window.dispatchEvent(new CustomEvent('rocket:sheet', { detail: { file: name, text } }));
+    // for an editor not opened yet: it reads the store
+    if (id) await updateProjectFiles(id, [{ name, bytes: new TextEncoder().encode(text) }]);
+    const sheet = { file: name, text, open: false };
+    window.dispatchEvent(new CustomEvent('rocket:sheet', { detail: sheet }));
+    if (!sheet.open) disk.fresh(first, name, text);
+    // an open editor: the new text is the base only once the editor is seen to hold it
+    else
+      setTimeout(() => {
+        report();
+        const holds = book.reported.get(name);
+        if (holds !== undefined && holds === asEditorWrites(text)) disk.fresh(first, name, text);
+      }, 1500);
   }
 }
 

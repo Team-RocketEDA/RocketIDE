@@ -90,8 +90,8 @@ export async function applyPorts(block: string, before: Port[], after: Port[], a
     const file = screen.GetFileName().split('/').pop()!;
     const inner = child.GetFileName().split('/').pop()!;
     const page = window as { rocketUnsaved?: () => Record<string, string[] | null> };
-    const before = page.rocketUnsaved?.().schematic ?? [];
-    pinned = { sheet: before.includes(file) ? null : file, inner: before.includes(inner) ? null : inner };
+    const waiting = page.rocketUnsaved?.().schematic ?? [];
+    pinned = { sheet: waiting.includes(file) ? null : file, inner: waiting.includes(inner) ? null : inner };
     const commit = new SCH_COMMIT(frame);
     commit.Modify(sheet, screen);
     const pins = pinOf(before, sheet.GetPins());
