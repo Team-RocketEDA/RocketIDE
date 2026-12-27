@@ -29,6 +29,20 @@ export function AiDock(): JSX.Element {
   // RocketEDA: closed until its title-bar button is pressed.
   const [open, setOpen] = useState(false);
   const [width, setWidth] = useState(storedWidth);
+  // RocketEDA: the toggle sits in the top toolbar of the editor on screen (docs/IDE-SHELL.md);
+  // a window with no toolbar, the Project Manager, keeps it in the title bar.
+  const [bar, setBar] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const find = () =>
+      setBar(
+        [...document.querySelectorAll<HTMLElement>('#root .ze-toolbar.horizontal')].find(
+          (e) => e.offsetParent !== null,
+        ) ?? null,
+      );
+    find();
+    const id = setInterval(find, 300);
+    return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -75,38 +89,47 @@ export function AiDock(): JSX.Element {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  return createPortal(
+  // Opens the pane, and closes it again.
+  const toggle = (
+    <button
+      type="button"
+      data-tbx=""
+      className={`ze-ai-toggle${bar ? ' in-toolbar' : ''}${open ? ' on' : ''}`}
+      title={open ? 'Close the AI Assistant (Ctrl+Shift+A)' : 'AI Assistant (Ctrl+Shift+A)'}
+      aria-label={open ? 'Close the AI Assistant' : 'Open the AI Assistant'}
+      aria-pressed={open}
+      onClick={() => setOpen((o) => !o)}
+    >
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13l-1.6-4.4L2 7l4.4-1.6zM13 11l.6 1.4L15 13l-1.4.6L13 15l-.6-1.4L11 13l1.4-.6z"
+        />
+      </svg>
+    </button>
+  );
+
+  return (
     <>
-      <DocViewer />
-      {open && (
-        <div className="ze-app ze-ai-dock">
-          <DockSash
-            edge="left"
-            width={width}
-            min={MIN_WIDTH}
-            max={Math.max(MIN_WIDTH, Math.round(window.innerWidth * 0.6))}
-            onResize={setWidth}
-          />
-          <AiChatPane />
-        </div>
+      {createPortal(toggle, bar ?? document.body)}
+      {createPortal(
+        <>
+          <DocViewer />
+          {open && (
+            <div className="ze-app ze-ai-dock">
+              <DockSash
+                edge="left"
+                width={width}
+                min={MIN_WIDTH}
+                max={Math.max(MIN_WIDTH, Math.round(window.innerWidth * 0.6))}
+                onResize={setWidth}
+              />
+              <AiChatPane />
+            </div>
+          )}
+        </>,
+        document.body,
       )}
-      {/* Always in the title bar: opens the pane, and closes it again. */}
-      <button
-        type="button"
-        className={`ze-ai-toggle${open ? ' on' : ''}`}
-        title={open ? 'Close the AI Assistant (Ctrl+Shift+A)' : 'AI Assistant (Ctrl+Shift+A)'}
-        aria-label={open ? 'Close the AI Assistant' : 'Open the AI Assistant'}
-        aria-pressed={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-          <path
-            fill="currentColor"
-            d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13l-1.6-4.4L2 7l4.4-1.6zM13 11l.6 1.4L15 13l-1.4.6L13 15l-.6-1.4L11 13l1.4-.6z"
-          />
-        </svg>
-      </button>
-    </>,
-    document.body,
+    </>
   );
 }

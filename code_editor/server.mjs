@@ -12,7 +12,8 @@ import { designView, netlist, place } from './design.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SOURCE = /\.(v|sv|py)$/;
-const SKIP = new Set(['node_modules', '.git', 'build', '__pycache__']);
+// netlist: a layout's place-and-route netlist repeats its modules, and is not a source anyone writes
+const SKIP = new Set(['node_modules', '.git', 'build', '__pycache__', 'netlist']);
 const LIMIT = 4 * 1024 * 1024;
 
 function walk(folder, wanted, found = [], depth = 0) {

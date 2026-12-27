@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
-// The app window's one addition from the desktop: a small button in the title row, left of the chat
-// button, that says where the approval stands and opens the Approve dialog. The page is given no function at
+// The app window's one addition from the desktop: a small button at the right end of the editor's top
+// toolbar, left of the chat button (in the title row where a window has no toolbar), that says where the
+// approval stands and opens the Approve dialog. The page is given no function at
 // all, and a browser has no preload, so no button. Approving happens in the dialog and in the main
 // process (src/approve/main.cjs).
 "use strict";
@@ -19,11 +20,8 @@ window.addEventListener("DOMContentLoaded", () => {
   const button = document.createElement("button");
   button.id = "rocket-approval";
   button.type = "button";
+  button.dataset.tbx = ""; // the toolbar keeps room for it (common/tool/action_toolbar.tsx)
   Object.assign(button.style, {
-    position: "fixed",
-    right: "44px", // the chat button has the corner
-    top: "1px", // the title row, empty here in every window
-    zIndex: "2147483647",
     height: "18px",
     padding: "0 10px",
     font: "12px/14px system-ui, sans-serif",
@@ -46,7 +44,23 @@ window.addEventListener("DOMContentLoaded", () => {
     button.style.borderColor = colour;
     button.style.color = colour === "var(--muted)" ? "var(--text)" : colour;
   };
-  document.documentElement.append(button); // outside the page's own root, which redraws itself
+  // In the toolbar of the editor on screen, as KiCad's own buttons are (docs/IDE-SHELL.md). A window
+  // with no toolbar (the Project Manager) keeps it in the title row.
+  const place = () => {
+    const bar = [...document.querySelectorAll(".ze-toolbar.horizontal")].find((e) => /** @type {HTMLElement} */ (e).offsetParent);
+    const home = bar || document.documentElement; // outside the page's own root, which redraws itself
+    if (button.parentElement === home) return;
+    Object.assign(
+      button.style,
+      bar
+        ? { position: "static", right: "", top: "", zIndex: "", order: "98", marginLeft: "auto", marginRight: "6px", alignSelf: "center", flex: "none" }
+        : { position: "fixed", right: "44px", top: "1px", zIndex: "2147483647", marginLeft: "", marginRight: "" }, // the chat button has the corner
+    );
+    home.append(button);
+    window.dispatchEvent(new Event("resize")); // the toolbar lays its tools out again
+  };
+  place();
+  setInterval(place, 300);
   show();
   setInterval(show, 2000);
 });

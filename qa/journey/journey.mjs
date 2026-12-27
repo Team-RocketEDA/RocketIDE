@@ -1,6 +1,8 @@
-// The whole MVP journey in a headless browser, one line per part: GREEN, or RED with what is missing and who owns it.
-//   ROCKET_ENGINE=... node app/ziro/src/journey/journey.mjs            (starts its own app on 8580-8582, after --reset)
-//   ROCKET_URL=http://127.0.0.1:8580/#codetoken=... node .../journey.mjs   (against a running one)
+// The whole journey in a headless browser, one line per part: GREEN, or RED with what is missing and who owns it.
+//   node qa/journey/journey.mjs                                 (--reset, then one app on 8580-8583 for all parts)
+//   ROCKET_URL='http://127.0.0.1:8580/?klayout=8583#codetoken=...' node qa/journey/journey.mjs   (a running one)
+// The first page is loaded alone and timed (a slow first start is a finding); then the parts, three at a time, each
+// in its own browser profile. A red that is still loading says LOADING. ROCKET_ENGINE and PCB_TOOLCHAIN as for ./run.
 // Screenshots go to ~/.cache/ide-hourly/HHMM/. ROCKET_PLAYWRIGHT names a playwright-core folder, ROCKET_CHROME a browser.
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -19,7 +21,7 @@ fs.mkdirSync(shots, { recursive: true });
 let app = null;
 async function start() {
   if (process.env.ROCKET_URL) return process.env.ROCKET_URL;
-  const env = { ...process.env, ROCKET_PORT: '8580', ROCKET_LAYOUT_PORT: '8581', ROCKET_SIMS_PORT: '8582' };
+  const env = { ...process.env, ROCKET_PORT: '8580', ROCKET_LAYOUT_PORT: '8581', ROCKET_SIMS_PORT: '8582', ROCKET_VIEW_PORT: '8583' };
   execFileSync(path.join(repo, 'run'), ['--reset'], { env, stdio: 'ignore' });
   app = spawn(path.join(repo, 'run'), ['--web'], { env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
   return new Promise((done, failed) => {
@@ -32,7 +34,7 @@ async function start() {
     app.stdout.on('data', read);
     app.stderr.on('data', read);
     app.on('exit', (code) => failed(new Error(`the app stopped (${code}): ${out.slice(-600)}`)));
-    setTimeout(() => failed(new Error(`the app did not start: ${out.slice(-600)}`)), 180000).unref();
+    setTimeout(() => failed(new Error(`the app did not start: ${out.slice(-600)}`)), 600000).unref();
   });
 }
 
@@ -54,14 +56,13 @@ const PARTS = [
   ['schematic and drill down', 'pcb-icm-4', async (page, shot) => {
     await openSchematic(page);
     await page.waitForFunction(() => (document.body.innerText.match(/\(page \d+\)/g) ?? []).length >= 12, null, { timeout: 20000 }).catch(() => {});
-    const before = await pages(page);
-    want(before >= 12, `the chip's hierarchy shows ${before} pages`);
+    want((await pages(page)) >= 12, `the chip's hierarchy shows ${await pages(page)} pages`);
     await shot('chip');
     await page.mouse.dblclick(760, 462); // inside the digital block at the opening zoom, clear of its note
     await wait(page, 8000);
     await shot('digital');
-    want(/Schematic Editor/.test(await page.title()), `the double-click left the schematic: ${await page.title()}`);
-    want((await pages(page)) > before, 'no sheets from Yosys inside digital (no new pages in the hierarchy)');
+    want(/^digital /.test(await page.title()), `the double-click did not enter digital: ${await page.title()}`);
+    want((await bodyText(page)).includes('u_sine_rom (page'), 'digital has no sheets made from the Verilog');
   }],
   ['code Run: engine lint and testbench', 'pcb-icm-2', async (page, shot) => {
     await tool(page, 'Code Editor');
@@ -74,10 +75,10 @@ const PARTS = [
     want(text.includes('PASS lint (rocket-engine)') && text.includes('PASS testbench (rocket-engine)'), 'engine lint or testbench did not pass');
   }],
   ['layout, DRC, LVS', 'pcb-icm-20', async (page, shot) => {
-    await tool(page, 'IC Layout');
+    await tool(page, 'PCB Editor'); // in a chip project the PCB editor is the IC layout
     await wait(page, 4000);
     await shot('layout');
-    want((await page.locator('iframe').count()) === 0, "IC Layout is still our own web page in a frame, not KiCad's shell");
+    want((await page.locator('iframe').count()) === 0, "the layout is our own web page in a frame, not KiCad's shell");
     await tool(page, 'Inspect');
     await page.getByText(/Design Rules Checker/).first().click();
     await wait(page, 1500);
@@ -130,32 +131,79 @@ const PARTS = [
   }],
 ];
 
-const url = await start();
-const browser = await chromium.launch({ headless: true, executablePath: chrome });
-const results = await Promise.all(
-  PARTS.map(async ([name, owner, part], index) => {
-    const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
-    const page = await context.newPage();
-    page.setDefaultTimeout(12000);
+const FIRST_LOAD = 600000;
+const AT_ONCE = 3;
+const seconds = (since) => Math.round((Date.now() - since) / 100) / 10;
+/** A page of its own profile, which knows what it is still fetching. */
+async function open(browser) {
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+  const page = await context.newPage();
+  const pending = new Set();
+  page.on('request', (r) => pending.add(r));
+  page.on('requestfinished', (r) => pending.delete(r));
+  page.on('requestfailed', (r) => pending.delete(r));
+  return { context, page, pending };
+}
+async function load(page, url, limit) {
+  await page.goto(url, { timeout: limit, waitUntil: 'load' });
+  await page.getByText('Schematic Editor').first().waitFor({ timeout: limit });
+}
+
+const startedAt = Date.now();
+let browser;
+let report = execFileSync('git', ['-C', repo, 'log', '-1', '--format=%h %s'], { encoding: 'utf8' });
+let red = false;
+try {
+  const url = await start();
+  if (app) report += `server answered after ${seconds(startedAt)} s\n`;
+  browser = await chromium.launch({ headless: true, executablePath: chrome });
+  const first = await open(browser);
+  const began = Date.now();
+  await load(first.page, url, FIRST_LOAD).catch((error) => {
+    throw new Error(`LOADING: the first page did not finish in ${seconds(began)} s (${first.pending.size} requests open): ${error.message.split('\n')[0]}`);
+  });
+  report += `first page loaded after ${seconds(began)} s\n`;
+  await first.context.close();
+
+  const run = async ([name, owner, part], index) => {
+    const { context, page, pending } = await open(browser);
+    page.setDefaultTimeout(30000);
     const shot = (step) => page.screenshot({ path: path.join(shots, `${index + 1}-${step}.png`) });
     const began = Date.now();
     let why = '';
+    let loaded = false;
     try {
-      await page.goto(url);
-      await page.getByText('Schematic Editor').first().waitFor({ timeout: 45000 });
+      await load(page, url, 180000);
+      loaded = true;
       await wait(page, 1500);
-      await Promise.race([part(page, shot), new Promise((_, no) => setTimeout(() => no(new Error('over 75 s')), 75000).unref())]);
+      await Promise.race([part(page, shot), new Promise((_, no) => setTimeout(() => no(new Error('over 180 s')), 180000).unref())]);
     } catch (error) {
-      why = error.message.split('\n')[0];
+      const loading = !loaded || pending.size > 0;
+      why = `${loading ? `LOADING, not yet a broken feature (${pending.size} requests open): ` : ''}${error.message.split('\n')[0]}`;
       await shot('red').catch(() => {});
     }
     await context.close().catch(() => {});
-    return `${why ? 'RED  ' : 'GREEN'} ${name} (${Math.round((Date.now() - began) / 1000)} s)${why ? `: ${why}  [owner ${owner}]` : ''}`;
-  }),
-);
-await browser.close();
-if (app) process.kill(-app.pid);
-const report = `${execFileSync('git', ['-C', repo, 'log', '-1', '--format=%h %s'], { encoding: 'utf8' })}${results.join('\n')}\n`;
+    return `${why ? 'RED  ' : 'GREEN'} ${name} (${seconds(began)} s)${why ? `: ${why}  [owner ${owner}]` : ''}`;
+  };
+  const results = [];
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: AT_ONCE }, async () => {
+      while (next < PARTS.length) {
+        const index = next++;
+        results[index] = await run(PARTS[index], index);
+      }
+    }),
+  );
+  red = results.some((r) => r.startsWith('RED'));
+  report += `${results.join('\n')}\n`;
+} catch (error) {
+  red = true;
+  report += `RED  ${error.message}\n`;
+} finally {
+  await browser?.close();
+  if (app && app.exitCode === null) process.kill(-app.pid);
+}
 fs.writeFileSync(path.join(shots, 'journey.txt'), report);
 console.log(`${report}screenshots: ${shots}`);
-process.exit(results.some((r) => r.startsWith('RED')) ? 1 : 0);
+process.exit(red ? 1 : 0);
